@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/*
+ * Celie Social Hub design tokens - American Retro editorial.
+ * Cherry Wine #7D292F, Butter Cream #F4EBD8, Espresso #392923, Olive Green #62684E.
+ */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Brand */
+  --color-cherry: #7d292f;
+  --color-cherry-dark: #651f25;
+  --color-cherry-50: #f6e8e6;
+  --color-cherry-100: #edd2cf;
+  --color-cream: #f4ebd8;
+  --color-cream-dark: #ebdfc5;
+  --color-espresso: #392923;
+  --color-olive: #62684e;
+  --color-olive-50: #ebeddf;
+  --color-ochre: #8a6209;
+  --color-ochre-50: #f7edd2;
+  --color-ink-blue: #2f5f94;
+  --color-ink-blue-50: #e3ebf3;
+
+  /* Semantic */
+  --color-background: #fbf7ee;
+  --color-surface: #fffdf8;
+  --color-sidebar: #f4ebd8;
+  --color-foreground: #392923;
+  --color-muted: #f3ecdd;
+  --color-muted-foreground: #75655a;
+  --color-subtle: #a3958a;
+  --color-border: #e4dbc8;
+  --color-border-strong: #cfc2a8;
+  --color-input: #d8ccb4;
+  --color-ring: #7d292f;
+  --color-accent: #efe5d0;
+  --color-primary: #7d292f;
+  --color-primary-foreground: #fffdf8;
+  --color-secondary: #62684e;
+  --color-secondary-foreground: #fffdf8;
+  --color-success: #4f5a2c;
+  --color-success-50: #ebeddf;
+  --color-warning: #8a6209;
+  --color-warning-50: #f7edd2;
+  --color-danger: #9c2f3a;
+  --color-danger-50: #f6e3e3;
+  --color-info: #2f5f94;
+  --color-info-50: #e3ebf3;
+
+  /* Data viz - validated categorical order (never cycle) */
+  --color-series-1: #a0353f;
+  --color-series-2: #2f6db0;
+  --color-series-3: #a8770f;
+  --color-series-4: #8a4f9e;
+  --color-series-5: #5f7a1f;
+  --color-grid: #ebe3d2;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+
+  --shadow-pop: 0 1px 0 rgb(57 41 35 / 0.04), 0 8px 24px -12px rgb(57 41 35 / 0.28);
+
+  --animate-fade-in: fade-in 120ms ease-out;
+  --animate-slide-in-right: slide-in-right 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-left: slide-in-left 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes slide-in-left {
+  from { transform: translateX(-16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --series-1: #a0353f;
+    --series-2: #2f6db0;
+    --series-3: #a8770f;
+    --series-4: #8a4f9e;
+    --series-5: #5f7a1f;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "ss01", "cv11";
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+  ::selection {
+    background: var(--color-cherry-100);
+    color: var(--color-espresso);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Tracked small-caps micro label used for eyebrows and section labels */
+  .eyebrow {
+    @apply text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-variation-settings: "SOFT" 30, "WONK" 0;
+    letter-spacing: -0.01em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .hairline {
+    @apply border-border;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}

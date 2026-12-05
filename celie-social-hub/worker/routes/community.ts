@@ -76,7 +76,9 @@ const createSchema = z.object({
   channel: z.enum(INQUIRY_CHANNELS),
   contact_name: z.string().trim().min(1).max(120),
   subject: z.string().trim().max(200).nullable().optional(),
-  first_message: z.string().trim().min(1).max(5000),
+  first_message: z.string().trim().min(1).max(5000).optional(),
+  /** Alias for first_message used by the web client. */
+  body: z.string().trim().min(1).max(5000).optional(),
   language: z.enum(CUSTOMER_LANGUAGES).nullable().optional(),
   priority: z.enum(PRIORITIES).default("normal"),
   customer_id: z.string().max(64).nullable().optional(),
@@ -88,6 +90,8 @@ const createSchema = z.object({
 /** Logs an inquiry received outside the webhook (phone, walk-in, Zalo, email, ...). */
 communityRoutes.post("/", requirePermission("community:reply"), async (c) => {
   const body = await parseBody(c, createSchema);
+  const firstMessage = body.first_message ?? body.body;
+  if (!firstMessage) throw badRequest("Enter the customer's first message");
   const user = c.get("user");
   if (body.customer_id) assertInScope(user, await first(c.env.DB, `SELECT id, branch_id FROM customers WHERE id = ?`, [body.customer_id]), "Customer");
   const id = newId("inq");
@@ -101,7 +105,7 @@ communityRoutes.post("/", requirePermission("community:reply"), async (c) => {
     external_user_id: null,
     customer_id: body.customer_id ?? null,
     contact_name: body.contact_name,
-    subject: body.subject ?? body.first_message.slice(0, 120),
+    subject: body.subject || firstMessage.slice(0, 120),
     status: "open",
     priority: body.priority,
     language: body.language ?? null,
@@ -115,7 +119,7 @@ communityRoutes.post("/", requirePermission("community:reply"), async (c) => {
     id: newId("msg"),
     inquiry_id: id,
     direction: "inbound",
-    body: body.first_message,
+    body: firstMessage,
     author_user_id: user.id,
     delivery: "logged_manual",
     delivery_status: "n/a",
@@ -169,12 +173,21 @@ communityRoutes.patch("/:id", requirePermission("community:reply"), async (c) =>
   return c.json({ data: await loadInquiry(c, id) });
 });
 
-const messageSchema = z.object({
-  mode: z.enum(["manual_log", "meta_api", "note"]),
-  body: z.string().trim().min(1).max(2000),
-  direction: z.enum(["inbound", "outbound"]).default("outbound"),
-  mark_pending: z.boolean().default(true),
-});
+const messageSchema = z
+  .object({
+    mode: z.enum(["manual_log", "meta_api", "note"]).optional(),
+    /** Alias used by the web client: `send_via` + `direction: "note"` instead of `mode`. */
+    send_via: z.enum(["manual_log", "meta_api"]).optional(),
+    body: z.string().trim().min(1).max(2000),
+    direction: z.enum(["inbound", "outbound", "note"]).default("outbound"),
+    mark_pending: z.boolean().default(true),
+  })
+  .transform((m) => ({
+    mode: m.mode ?? (m.direction === "note" ? "note" : (m.send_via ?? "manual_log")),
+    body: m.body,
+    direction: m.direction === "note" ? ("outbound" as const) : m.direction,
+    mark_pending: m.mark_pending,
+  }));
 
 /**
  * Adds one message to one thread:

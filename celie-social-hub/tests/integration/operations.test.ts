@@ -29,6 +29,14 @@ describe("community inbox", () => {
     expect(detail.api_unavailable_reason).toMatch(/native app/);
     const api = await op.post(`/api/inquiries/${inq.id}/messages`, { mode: "meta_api", body: "Hi" });
     expect(api.status).toBe(503);
+
+    // Web client payload shape: { direction, body, send_via } and { channel, contact_name, body }.
+    const webInq = await op.post("/api/inquiries", { channel: "walk_in", contact_name: "Walk-in guest", subject: null, language: "en", body: "Do you do Russian manicure?" });
+    expect(webInq.status).toBe(201);
+    const webNote = await op.post(`/api/inquiries/${webInq.body.data.id}/messages`, { direction: "note", body: "Asked for Mai" });
+    expect(webNote.body.data.direction).toBe("note");
+    const webLog = await op.post(`/api/inquiries/${webInq.body.data.id}/messages`, { direction: "outbound", body: "Yes, from 350k", send_via: "manual_log" });
+    expect(webLog.body.data.delivery).toBe("logged_manual");
   });
 
   it("ingests signed Meta webhooks idempotently and rejects bad signatures", async () => {
