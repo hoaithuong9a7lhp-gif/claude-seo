@@ -118,6 +118,15 @@ export async function apiDelete<T = unknown>(path: string, body?: unknown): Prom
   return r?.data as T;
 }
 
+/**
+ * POST/PATCH/PUT returning the whole response envelope. Use it for the few endpoints that send
+ * useful fields next to `data`: `warnings` (booking overlaps), `hint` (booking completed), `total`
+ * (segment preview) and `possible_duplicates` (customer created).
+ */
+export function apiSend<T, Extra extends object = Record<string, never>>(method: "POST" | "PATCH" | "PUT", path: string, body: unknown = {}): Promise<{ data: T } & Partial<Extra>> {
+  return request<{ data: T } & Partial<Extra>>(method, path, { body });
+}
+
 export async function apiUpload<T = unknown>(path: string, form: FormData): Promise<T> {
   const r = await request<{ data: T }>("POST", path, { body: form });
   return r?.data as T;

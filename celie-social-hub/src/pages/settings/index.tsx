@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/data/PageHeader";
 import { Notice } from "@/components/data/Notice";
@@ -7,7 +7,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ApprovalForm, BrandVoiceForm, BusinessForm, OperationsForms, SETTINGS_KEY, type AllSettings } from "./SettingsForms";
-import { BranchesPanel, IntegrationsPanel, ServicesPanel } from "./Panels";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { BranchesPanel, IntegrationsPanel } from "./Panels";
 
 const TABS = [
   { value: "studio", label: "Studio" },
@@ -57,7 +60,18 @@ export default function SettingsPage() {
             {tab === "voice" && data && <BrandVoiceForm value={data.brand_voice} readOnly={!canWrite} />}
             {tab === "approval" && data && <ApprovalForm value={data.approval} readOnly={!canWrite} />}
             {tab === "operations" && data && <OperationsForms tasks={data.tasks} crm={data.crm} readOnly={!canWrite} />}
-            {tab === "services" && <ServicesPanel canWrite={canWrite} />}
+            {tab === "services" && (
+              <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <p className="max-w-xl text-sm text-muted-foreground">
+                  Services, durations and prices are managed next to the appointment book. Prices are used to quote bookings and to calculate campaign cashback from the actual service value.
+                </p>
+                <Button asChild variant="outline">
+                  <Link to="/bookings?tab=services">
+                    Open the service menu <ArrowRight />
+                  </Link>
+                </Button>
+              </Card>
+            )}
             {tab === "branches" && <BranchesPanel canWrite={canWrite} />}
             {tab === "integrations" && <IntegrationsPanel />}
           </>

@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Store } from "lucide-react";
-import { SERVICE_CATEGORIES, humanize } from "@shared/constants";
-import { formatVND } from "@shared/format";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FormField, FormGrid } from "@/components/data/FormField";
 import { ModeBadge } from "@/components/data/ModeBadge";
@@ -15,7 +13,6 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { enumOptions } from "@/hooks/useListQuery";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useIntegrationStatus, type IntegrationInfo } from "@/lib/integrations";
@@ -165,155 +162,6 @@ function BranchDialog({ branch, open, onOpenChange, onSaved }: { branch: Branch 
             </Button>
             <Button type="submit" loading={save.isPending}>
               {branch ? "Save branch" : "Add branch"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Service menu
-// ---------------------------------------------------------------------------
-
-interface Service {
-  id: string;
-  name: string;
-  name_en: string | null;
-  category: string;
-  duration_min: number;
-  price: number;
-  active: boolean;
-  branch_id: string | null;
-}
-
-const SERVICES_KEY = ["/services", "all"] as const;
-
-export function ServicesPanel({ canWrite }: { canWrite: boolean }) {
-  const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: SERVICES_KEY, queryFn: () => apiGet<Service[]>("/services", { active: "all" }) });
-  const [editing, setEditing] = useState<Service | "new" | null>(null);
-  const invalidate = () => void qc.invalidateQueries({ queryKey: ["/services"] });
-  const toggle = useMutation({
-    mutationFn: (s: Service) => apiPatch(`/services/${s.id}`, { active: !s.active }),
-    onSuccess: invalidate,
-    onError: (e) => notifyError(e, "Could not update the service"),
-  });
-  const columns: Column<Service>[] = [
-    {
-      key: "name",
-      header: "Service",
-      cell: (s) => (
-        <div className="min-w-0">
-          <div className="truncate font-medium">{s.name}</div>
-          {s.name_en && <div className="truncate text-[11.5px] text-muted-foreground">{s.name_en}</div>}
-        </div>
-      ),
-    },
-    { key: "category", header: "Category", cell: (s) => humanize(s.category), className: "hidden sm:table-cell", headerClassName: "hidden sm:table-cell" },
-    { key: "duration", header: "Duration", cell: (s) => <span className="num">{s.duration_min} min</span> },
-    { key: "price", header: "Price", cell: (s) => <span className="num">{formatVND(s.price)}</span>, className: "text-right", headerClassName: "text-right" },
-    {
-      key: "active",
-      header: "On menu",
-      cell: (s) =>
-        canWrite ? (
-          <Switch checked={s.active} onCheckedChange={() => toggle.mutate(s)} onClick={(e) => e.stopPropagation()} aria-label={`${s.active ? "Hide" : "Show"} ${s.name}`} />
-        ) : (
-          <StatusBadge status={s.active ? "active" : "inactive"} />
-        ),
-    },
-  ];
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Prices are used to quote bookings and to calculate campaign cashback from the actual service value. Hidden services stay on past bookings.
-        </p>
-        {canWrite && (
-          <Button onClick={() => setEditing("new")}>
-            <Plus /> Add service
-          </Button>
-        )}
-      </div>
-      <DataTable columns={columns} rows={data ?? []} rowKey={(s) => s.id} loading={isLoading} onRowClick={canWrite ? (s) => setEditing(s) : undefined} empty={<EmptyState title="No services yet" />} />
-      <ServiceDialog
-        service={editing === "new" ? null : editing}
-        open={editing !== null}
-        onOpenChange={(o) => !o && setEditing(null)}
-        onSaved={() => {
-          setEditing(null);
-          invalidate();
-        }}
-      />
-    </div>
-  );
-}
-
-function ServiceDialog({ service, open, onOpenChange, onSaved }: { service: Service | null; open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void }) {
-  const [f, setF] = useState({ name: "", name_en: "", category: "manicure", duration_min: "60", price: "", active: true });
-  useEffect(() => {
-    if (open)
-      setF({
-        name: service?.name ?? "",
-        name_en: service?.name_en ?? "",
-        category: service?.category ?? "manicure",
-        duration_min: String(service?.duration_min ?? 60),
-        price: service ? String(service.price) : "",
-        active: service?.active ?? true,
-      });
-  }, [open, service]);
-  const save = useMutation({
-    mutationFn: () => {
-      const body = { name: f.name.trim(), name_en: f.name_en.trim() || null, category: f.category, duration_min: Number(f.duration_min), price: Number(f.price), active: f.active };
-      return service ? apiPatch(`/services/${service.id}`, body) : apiPost("/services", body);
-    },
-    onSuccess: () => {
-      notifySuccess(service ? "Service saved" : "Service added");
-      onSaved();
-    },
-    onError: (e) => notifyError(e, "Could not save the service"),
-  });
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
-        <form
-          className="grid gap-4"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            save.mutate();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{service ? "Edit service" : "Add a service"}</DialogTitle>
-          </DialogHeader>
-          <FormGrid>
-            <FormField label="Name (Vietnamese)" htmlFor="svc-name" required>
-              <Input id="svc-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={120} required />
-            </FormField>
-            <FormField label="Name (English)" htmlFor="svc-name-en">
-              <Input id="svc-name-en" value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} maxLength={120} />
-            </FormField>
-            <FormField label="Category" htmlFor="svc-cat">
-              <SelectField id="svc-cat" value={f.category} onValueChange={(v) => setF({ ...f, category: v ?? "other" })} options={enumOptions(SERVICE_CATEGORIES)} />
-            </FormField>
-            <FormField label="Duration (minutes)" htmlFor="svc-dur">
-              <Input id="svc-dur" type="number" min={5} max={600} value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: e.target.value })} required />
-            </FormField>
-            <FormField label="Price (VND)" htmlFor="svc-price" required hint={f.price ? formatVND(Number(f.price)) : undefined}>
-              <Input id="svc-price" type="number" min={0} step={1000} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} required />
-            </FormField>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm">
-              <Switch checked={f.active} onCheckedChange={(v) => setF({ ...f, active: v })} /> On the menu
-            </label>
-          </FormGrid>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={save.isPending} disabled={!f.name.trim() || f.price === ""}>
-              {service ? "Save service" : "Add service"}
             </Button>
           </DialogFooter>
         </form>
