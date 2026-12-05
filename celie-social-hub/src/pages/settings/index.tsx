@@ -10,7 +10,7 @@ import { ApprovalForm, BrandVoiceForm, BusinessForm, OperationsForms, SETTINGS_K
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { BranchesPanel, IntegrationsPanel } from "./Panels";
+import { BranchesPanel, EncryptionKeysPanel, IntegrationsPanel } from "./Panels";
 
 const TABS = [
   { value: "studio", label: "Studio" },
@@ -73,7 +73,12 @@ export default function SettingsPage() {
               </Card>
             )}
             {tab === "branches" && <BranchesPanel canWrite={canWrite} />}
-            {tab === "integrations" && <IntegrationsPanel />}
+            {tab === "integrations" && (
+              <div className="space-y-4">
+                <IntegrationsPanel />
+                {canWrite && <EncryptionKeysPanel />}
+              </div>
+            )}
           </>
         )}
       </div>

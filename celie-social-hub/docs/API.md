@@ -47,6 +47,9 @@ Permissions are listed per endpoint (see `shared/permissions.ts`).
 | PUT | `/settings/:key` | settings:write - keys: `brand_voice`, `approval`, `business`, `tasks`, `crm` |
 | GET | `/audit-logs` | audit:read - filters `actor_user_id, entity_type, entity_id, action, from, to` |
 | GET | `/audit-logs/export.csv` | audit:read |
+| GET | `/system/encryption` | settings:write - `{ current_key_id, previous_key_configured, outdated, outdated_total }` |
+| POST | `/system/encryption/reencrypt` | settings:write - `{ limit? }` -> `{ updated, remaining }`; rewrites values under the current `DATA_ENCRYPTION_KEY` |
+| POST | `/system/encryption/reindex` | settings:write - `{ after_id?, limit? }` -> `{ processed, next_after_id }`; recomputes customer lookup hashes after a `BLIND_INDEX_KEY` change |
 
 ## Integrations & webhooks
 

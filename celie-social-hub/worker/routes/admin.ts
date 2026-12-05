@@ -14,6 +14,7 @@ import { revokeUserSessions } from "../lib/session";
 import { nowIso } from "../lib/time";
 import { parseBody, parseWith, zIsoDate } from "../lib/validation";
 import { SETTINGS_SCHEMAS, getAllSettings, getSetting, isSettingKey, putSetting } from "../domain/settings";
+import { encryptionStatus, reencryptBatch, reindexBatch } from "../domain/keys";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -322,4 +323,26 @@ adminRoutes.get("/audit-logs/export.csv", requirePermission("audit:read"), async
       rows,
     ),
   );
+});
+
+// ---------------------------------------------------------------------------
+// Key rotation (see docs/SECURITY.md#key-rotation)
+// ---------------------------------------------------------------------------
+
+const batchLimit = z.number().int().min(1).max(500).default(200);
+
+adminRoutes.get("/system/encryption", requirePermission("settings:write"), async (c) => c.json({ data: await encryptionStatus(c.env) }));
+
+adminRoutes.post("/system/encryption/reencrypt", requirePermission("settings:write"), async (c) => {
+  const { limit } = await parseBody(c, z.object({ limit: batchLimit }));
+  const result = await reencryptBatch(c.env, limit);
+  await audit(c, { action: "system.reencrypted", entity_type: "system", summary: `Re-encrypted ${result.updated} value(s) with the current key`, metadata: result });
+  return c.json({ data: result });
+});
+
+adminRoutes.post("/system/encryption/reindex", requirePermission("settings:write"), async (c) => {
+  const body = await parseBody(c, z.object({ after_id: z.string().max(64).nullable().optional(), limit: batchLimit }));
+  const result = await reindexBatch(c.env, body.after_id ?? null, body.limit);
+  await audit(c, { action: "system.reindexed", entity_type: "system", summary: `Recomputed lookup hashes for ${result.processed} customer(s)`, metadata: result });
+  return c.json({ data: result });
 });

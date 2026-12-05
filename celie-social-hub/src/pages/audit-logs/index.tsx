@@ -71,6 +71,7 @@ const ACTION_GROUPS = [
   { value: "role.", label: "Roles" },
   { value: "settings.", label: "Settings" },
   { value: "integration", label: "Integrations" },
+  { value: "system.", label: "System & keys" },
 ] as const;
 
 export default function AuditLogsPage() {

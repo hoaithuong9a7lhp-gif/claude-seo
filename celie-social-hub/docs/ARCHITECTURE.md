@@ -131,7 +131,7 @@ and `GET /api/public/media/:id` (HMAC-signed, expiring URL used by Instagram's m
 
 | Data | Storage |
 |---|---|
-| Customer phone / email / Zalo, private notes | AES-256-GCM (`DATA_ENCRYPTION_KEY`), format `v1.<kid>.<iv>.<ciphertext>`; key id allows rotation with `DATA_ENCRYPTION_KEY_PREVIOUS` |
+| Customer phone / email / Zalo, private notes | AES-256-GCM (`DATA_ENCRYPTION_KEY`), format `v1.<kid>.<iv>.<ciphertext>`; key id allows rotation with `DATA_ENCRYPTION_KEY_PREVIOUS`, then re-encryption via `POST /api/system/encryption/reencrypt` (see SECURITY.md) |
 | Phone / email lookup | HMAC-SHA256 blind index (`BLIND_INDEX_KEY`) on normalised value - dedupe without plaintext |
 | Display | Masked hints (`***-***-4821`, `l***@gmail.com`); full reveal requires `customers:pii` and is audited |
 | OAuth tokens, payout references, creator contact/payout details | AES-256-GCM |

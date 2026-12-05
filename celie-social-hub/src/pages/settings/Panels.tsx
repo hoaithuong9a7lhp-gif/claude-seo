@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Store } from "lucide-react";
+import { KeyRound, Plus, Store } from "lucide-react";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FormField, FormGrid } from "@/components/data/FormField";
 import { ModeBadge } from "@/components/data/ModeBadge";
 import { Notice } from "@/components/data/Notice";
 import { StatusBadge } from "@/components/data/StatusBadge";
 import { EmptyState } from "@/components/data/EmptyState";
+import { ConfirmDialog } from "@/components/data/ConfirmDialog";
 import { DateText, Mono } from "@/components/data/Text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -225,5 +226,106 @@ export function IntegrationsPanel() {
         })}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Encryption keys (rotation helpers; owner/admin only)
+// ---------------------------------------------------------------------------
+
+interface EncryptionStatus {
+  current_key_id: string;
+  previous_key_configured: boolean;
+  outdated: Record<string, number>;
+  outdated_total: number;
+}
+
+const ENCRYPTION_KEY = ["/system/encryption"] as const;
+
+export function EncryptionKeysPanel() {
+  const qc = useQueryClient();
+  const status = useQuery({ queryKey: ENCRYPTION_KEY, queryFn: () => apiGet<EncryptionStatus>("/system/encryption") });
+  const [confirm, setConfirm] = useState<"reencrypt" | "reindex" | null>(null);
+  const s = status.data;
+
+  async function reencryptAll() {
+    let remaining = s?.outdated_total ?? 0;
+    let updated = 0;
+    for (let i = 0; i < 200 && remaining > 0; i++) {
+      const data = await apiPost<{ updated: number; remaining: number }>("/system/encryption/reencrypt", { limit: 200 });
+      updated += data.updated;
+      remaining = data.remaining;
+      if (data.updated === 0) break;
+    }
+    notifySuccess(`Re-encrypted ${updated} value(s)`, remaining ? `${remaining} could not be updated; try again.` : "Every value now uses the current key.");
+  }
+
+  async function reindexAll() {
+    let after: string | null = null;
+    let processed = 0;
+    for (let i = 0; i < 1000; i++) {
+      const data: { processed: number; next_after_id: string | null } = await apiPost("/system/encryption/reindex", { after_id: after, limit: 200 });
+      processed += data.processed;
+      after = data.next_after_id;
+      if (!after) break;
+    }
+    notifySuccess(`Rebuilt lookup indexes for ${processed} customer(s)`);
+  }
+
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <KeyRound className="size-4 text-muted-foreground" /> Data encryption keys
+        </h3>
+        {s && (
+          <span className="font-mono text-[11.5px] text-muted-foreground">
+            current key <span className="text-foreground">{s.current_key_id}</span>
+          </span>
+        )}
+      </div>
+      <p className="text-[12.5px] text-muted-foreground">
+        Contact details, notes, payout references and access tokens are encrypted. After rotating DATA_ENCRYPTION_KEY, re-encrypt existing values, then remove DATA_ENCRYPTION_KEY_PREVIOUS. After changing BLIND_INDEX_KEY, rebuild the lookup indexes so duplicate checks keep working.
+      </p>
+      {status.isError ? (
+        <p className="text-[12.5px] text-danger">Key status could not be loaded.</p>
+      ) : s ? (
+        <p className="text-[12.5px]">
+          {s.outdated_total === 0
+            ? "Every encrypted value uses the current key."
+            : `${s.outdated_total} value(s) still use an older key${s.previous_key_configured ? "" : " and DATA_ENCRYPTION_KEY_PREVIOUS is not set, so they cannot be read"}.`}
+        </p>
+      ) : null}
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">
+        <Button variant="outline" size="sm" disabled={!s || s.outdated_total === 0 || !s.previous_key_configured} onClick={() => setConfirm("reencrypt")}>
+          Re-encrypt with current key
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setConfirm("reindex")}>
+          Rebuild lookup indexes
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirm !== null}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={confirm === "reencrypt" ? "Re-encrypt stored values?" : "Rebuild customer lookup indexes?"}
+        description={
+          confirm === "reencrypt"
+            ? "Every value encrypted with the previous key is rewritten with the current key. It is safe to repeat and is recorded in the audit log."
+            : "Phone and email lookup hashes are recomputed with the current BLIND_INDEX_KEY. Only needed after that key changes. Recorded in the audit log."
+        }
+        confirmLabel={confirm === "reencrypt" ? "Re-encrypt" : "Rebuild indexes"}
+        onConfirm={async () => {
+          try {
+            if (confirm === "reencrypt") await reencryptAll();
+            else await reindexAll();
+            setConfirm(null);
+          } catch (e) {
+            notifyError(e, "The operation stopped part-way; it is safe to run again");
+          } finally {
+            void qc.invalidateQueries({ queryKey: ENCRYPTION_KEY });
+          }
+        }}
+      />
+    </Card>
   );
 }

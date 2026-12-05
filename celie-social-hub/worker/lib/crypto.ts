@@ -104,7 +104,12 @@ export async function decrypt(env: KeyEnv, ciphertext: string | null | undefined
   throw configError(`No encryption key matches key id ${kid}. Was DATA_ENCRYPTION_KEY rotated without setting DATA_ENCRYPTION_KEY_PREVIOUS?`);
 }
 
-/** Re-encrypts a value with the current key (used by a rotation job). */
+/** Key id (first 8 hex chars of SHA-256 of the key) that new ciphertexts carry: "v1.<kid>.…". */
+export async function currentKeyId(env: KeyEnv): Promise<string> {
+  return (await loadAesKey(env.DATA_ENCRYPTION_KEY, "DATA_ENCRYPTION_KEY")).kid;
+}
+
+/** Re-encrypts a value with the current key (used by the key-rotation endpoint). */
 export async function reencrypt(env: KeyEnv, ciphertext: string | null): Promise<string | null> {
   return encrypt(env, await decrypt(env, ciphertext));
 }
