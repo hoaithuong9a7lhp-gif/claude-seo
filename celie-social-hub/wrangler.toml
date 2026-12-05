@@ -1,0 +1,93 @@
+# Celie Social Hub - Cloudflare Worker (API + static SPA assets)
+# Docs: docs/DEPLOYMENT.md
+name = "celie-social-hub"
+main = "worker/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist/client"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "celie-hub"
+# Replace with the id printed by `wrangler d1 create celie-hub`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "celie-hub-media"
+
+[[queues.producers]]
+binding = "JOBS"
+queue = "celie-hub-jobs"
+
+[[queues.consumers]]
+queue = "celie-hub-jobs"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "celie-hub-jobs-dlq"
+
+[triggers]
+# */5: dispatch due scheduled posts.  17:05 UTC = 00:05 Asia/Ho_Chi_Minh: daily plan + housekeeping.
+crons = ["*/5 * * * *", "5 17 * * *"]
+
+[vars]
+APP_ENV = "development"
+APP_BASE_URL = "http://localhost:5173"
+META_GRAPH_VERSION = "v23.0"
+AI_PROVIDER = "template"
+AI_MODEL = "claude-opus-5-5"
+SESSION_TTL_HOURS = "12"
+
+[observability]
+enabled = true
+
+# ---------------------------------------------------------------------------
+# Production overrides: `wrangler deploy --env production`
+# ---------------------------------------------------------------------------
+[env.production]
+name = "celie-social-hub"
+
+[env.production.assets]
+directory = "./dist/client"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "celie-hub"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "celie-hub-media"
+
+[[env.production.queues.producers]]
+binding = "JOBS"
+queue = "celie-hub-jobs"
+
+[[env.production.queues.consumers]]
+queue = "celie-hub-jobs"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "celie-hub-jobs-dlq"
+
+[env.production.triggers]
+crons = ["*/5 * * * *", "5 17 * * *"]
+
+[env.production.vars]
+APP_ENV = "production"
+APP_BASE_URL = "https://hub.celienail.studio"
+META_GRAPH_VERSION = "v23.0"
+AI_PROVIDER = "anthropic"
+AI_MODEL = "claude-opus-5-5"
+SESSION_TTL_HOURS = "12"

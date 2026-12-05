@@ -1,0 +1,22 @@
+# Copy to .dev.vars for `wrangler dev`. In production set each with `wrangler secret put <NAME> --env production`.
+# Generate fresh keys with: npm run keys:generate
+
+# --- Required -----------------------------------------------------------------
+# AES-256-GCM key (base64, 32 bytes) for customer contact data, notes, OAuth tokens, payout references.
+DATA_ENCRYPTION_KEY=
+# Optional previous key, accepted for decryption only during key rotation.
+DATA_ENCRYPTION_KEY_PREVIOUS=
+# HMAC key (base64, 32 bytes) for blind indexes (phone/email dedupe without storing plaintext).
+BLIND_INDEX_KEY=
+# HMAC key (base64, 32 bytes) for short-lived signed media URLs (needed by Instagram publishing).
+MEDIA_URL_SIGNING_KEY=
+# One-time token that allows creating the first owner account via POST /api/auth/bootstrap.
+BOOTSTRAP_TOKEN=
+
+# --- Meta Graph API (live integration; leave empty to keep it "not configured") ---
+META_APP_ID=
+META_APP_SECRET=
+META_WEBHOOK_VERIFY_TOKEN=
+
+# --- AI provider (AI_PROVIDER=anthropic in wrangler.toml [vars]) ---------------
+ANTHROPIC_API_KEY=
