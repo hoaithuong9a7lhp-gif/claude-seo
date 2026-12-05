@@ -49,6 +49,52 @@ SESSION_TTL_HOURS = "12"
 enabled = true
 
 # ---------------------------------------------------------------------------
+# Staging: `wrangler deploy --env staging`. Separate database, bucket and queue,
+# so demo data (npm run db:seed:sql) never touches production.
+# ---------------------------------------------------------------------------
+[env.staging]
+name = "celie-social-hub-staging"
+
+[env.staging.assets]
+directory = "./dist/client"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "celie-hub-staging"
+# Replace with the id printed by `wrangler d1 create celie-hub-staging`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[env.staging.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "celie-hub-media-staging"
+
+[[env.staging.queues.producers]]
+binding = "JOBS"
+queue = "celie-hub-jobs-staging"
+
+[[env.staging.queues.consumers]]
+queue = "celie-hub-jobs-staging"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "celie-hub-jobs-staging-dlq"
+
+[env.staging.triggers]
+crons = ["*/5 * * * *", "5 17 * * *"]
+
+[env.staging.vars]
+APP_ENV = "staging"
+APP_BASE_URL = "https://celie-social-hub-staging.example.workers.dev"
+META_GRAPH_VERSION = "v23.0"
+AI_PROVIDER = "template"
+AI_MODEL = "claude-opus-5-5"
+SESSION_TTL_HOURS = "12"
+
+# ---------------------------------------------------------------------------
 # Production overrides: `wrangler deploy --env production`
 # ---------------------------------------------------------------------------
 [env.production]

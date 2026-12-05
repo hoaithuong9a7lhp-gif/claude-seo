@@ -124,7 +124,7 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
         onQueryChange={(v) => list.setParam("q", v)}
         searchPlaceholder="Creator name or handle"
         filters={[
-          { key: "due", label: "Window", value: p.due, options: DUE_OPTIONS, onChange: (v) => list.setParam("due", v) },
+          { key: "due", label: "Verification windows", value: p.due, options: DUE_OPTIONS, onChange: (v) => list.setParam("due", v) },
           { key: "status", label: "Status", value: p.status, options: enumOptions(COLLABORATION_STATUSES), onChange: (v) => list.setParam("status", v) },
           {
             key: "campaign_id",

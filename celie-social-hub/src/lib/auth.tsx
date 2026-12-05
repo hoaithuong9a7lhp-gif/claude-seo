@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Permission } from "@shared/permissions";
 import { ApiError, apiGet, apiPost } from "./api";
@@ -35,6 +35,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const ME_KEY = ["auth", "me"] as const;
 
+/**
+ * Drops every cached query from the previous session, then sets the signed-in user.
+ * (queryClient.clear() would also remove the "me" query that the provider's observer is attached to,
+ * so the provider would keep showing the old value until something else re-rendered it.)
+ */
+function resetCache(qc: QueryClient, me: Me | null) {
+  void qc.cancelQueries();
+  qc.removeQueries({ predicate: (q) => !(q.queryKey[0] === ME_KEY[0] && q.queryKey[1] === ME_KEY[1]) });
+  qc.setQueryData(ME_KEY, me);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const query = useQuery<Me | null>({
@@ -60,8 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const data = await apiPost<Me>("/auth/login", { email, password });
-      qc.clear();
-      qc.setQueryData(ME_KEY, data);
+      resetCache(qc, data);
       return data;
     },
     [qc],
@@ -71,8 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiPost("/auth/logout");
     } finally {
-      qc.clear();
-      qc.setQueryData(ME_KEY, null);
+      resetCache(qc, null);
     }
   }, [qc]);
 

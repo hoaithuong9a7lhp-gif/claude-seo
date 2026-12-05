@@ -191,9 +191,26 @@ export const TASK_RECURRENCES = ["daily", "weekdays", "weekly"] as const;
 export const DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh";
 export const DEFAULT_BRANCH_ID = "br_tanphu";
 
-/** Human-readable label for any snake_case enum value. */
+/** Words that keep their own capitalisation inside a humanized label. */
+const PROPER_WORDS: Record<string, string> = {
+  vip: "VIP",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  oa: "OA",
+  dm: "DM",
+  ai: "AI",
+  api: "API",
+  sms: "SMS",
+  csv: "CSV",
+  url: "URL",
+};
+
+/** Human-readable label for any snake_case enum value ("instagram_dm" -> "Instagram DM"). */
 export function humanize(value: string | null | undefined): string {
   if (!value) return "";
-  const s = value.replace(/_/g, " ");
+  const s = value
+    .split("_")
+    .map((w) => PROPER_WORDS[w] ?? w)
+    .join(" ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

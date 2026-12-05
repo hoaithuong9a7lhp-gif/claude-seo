@@ -11,7 +11,7 @@ import {
   verificationState,
   type EligibilityContext,
 } from "../../shared/campaign";
-import { CONTENT_LANGUAGES, CONTENT_PILLARS, DELIVERABLE_TYPES } from "../../shared/constants";
+import { CONTENT_LANGUAGES, CONTENT_PILLARS, DELIVERABLE_TYPES, humanize } from "../../shared/constants";
 import { maskEmail, maskPhone } from "../../shared/format";
 import { SYSTEM_ROLE_PERMISSIONS } from "../../shared/permissions";
 import { findSimilar, normalizeForSimilarity, similarity } from "../../shared/similarity";
@@ -177,5 +177,16 @@ describe("helpers", () => {
     expect(sniffMime(new TextEncoder().encode("RIFF____WEBPVP8 "))).toBe("image/webp");
     expect(sniffMime(new TextEncoder().encode("____ftypisom____"))).toBe("video/mp4");
     expect(sniffMime(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+  });
+});
+
+describe("humanize", () => {
+  it("turns enum values into labels and keeps proper capitalisation", () => {
+    expect(humanize("google_maps")).toBe("Google maps");
+    expect(humanize("instagram_dm")).toBe("Instagram DM");
+    expect(humanize("vip")).toBe("VIP");
+    expect(humanize("tiktok")).toBe("TikTok");
+    expect(humanize("zalo_oa")).toBe("Zalo OA");
+    expect(humanize(null)).toBe("");
   });
 });

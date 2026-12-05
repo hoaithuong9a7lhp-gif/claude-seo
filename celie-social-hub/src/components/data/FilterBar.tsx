@@ -55,7 +55,7 @@ export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", f
           value={f.value}
           onValueChange={f.onChange}
           options={f.options}
-          emptyLabel={`All ${f.label.toLowerCase()}`}
+          emptyLabel={allOf(f.label)}
           placeholder={f.label}
         />
       ))}
@@ -67,4 +67,13 @@ export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", f
       {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
+}
+
+/** "Status" -> "All statuses", "Campaign" -> "All campaigns"; labels already plural stay as they are. */
+function allOf(label: string): string {
+  const l = label.toLowerCase();
+  if (/status$/.test(l)) return `All ${l}es`;
+  if (/(s|people|consent)$/.test(l)) return `All ${l}`;
+  if (/[^aeiou]y$/.test(l)) return `All ${l.slice(0, -1)}ies`;
+  return `All ${l}s`;
 }

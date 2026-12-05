@@ -17,9 +17,16 @@ export function toQueryString(params: Record<string, string | number | boolean |
 }
 
 export function initials(name: string | null | undefined): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  // Ignore bracketed asides ("Linh (Owner)", "Sophie (guest)") and punctuation such as "@" or "–".
+  const parts = (name ?? "")
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .split(/\s+/)
+    .map((p) => p.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = [...parts[0]][0];
+  const last = parts.length > 1 ? [...parts[parts.length - 1]][0] : "";
+  return (first + last).toUpperCase();
 }
 
 export function pluralize(n: number, one: string, many = `${one}s`): string {

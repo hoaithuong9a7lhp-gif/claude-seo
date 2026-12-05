@@ -56,9 +56,11 @@ export default function AnalyticsPage() {
         placeholder="Custom range"
         className="w-40"
       />
-      <Input type="date" aria-label="From" value={from} max={to} onChange={(e) => e.target.value && set({ from: e.target.value })} className="w-[9.5rem]" />
-      <span className="text-xs text-muted-foreground">to</span>
-      <Input type="date" aria-label="To" value={to} min={from} max={today} onChange={(e) => e.target.value && set({ to: e.target.value === today ? undefined : e.target.value })} className="w-[9.5rem]" />
+      <div className="flex items-center gap-1.5">
+        <Input type="date" aria-label="From" value={from} max={to} onChange={(e) => e.target.value && set({ from: e.target.value })} className="w-[9.5rem]" />
+        <span className="text-xs text-muted-foreground">to</span>
+        <Input type="date" aria-label="To" value={to} min={from} max={today} onChange={(e) => e.target.value && set({ to: e.target.value === today ? undefined : e.target.value })} className="w-[9.5rem]" />
+      </div>
     </div>
   );
 

@@ -202,7 +202,7 @@ function TodayTasks({ tasks, canWrite }: { tasks: DashboardTask[]; canWrite: boo
       </CardHeader>
       <CardContent className="p-0">
         {tasks.length === 0 ? (
-          <EmptyState icon={<ListChecks />} title="Nothing planned for today" description="Generate today's plan from Daily tasks, or add a task there." className="py-10" />
+          <EmptyState icon={<ListChecks />} title="Nothing assigned to you today" description="Tasks for other people are in Daily tasks, where you can also generate today's plan or add a task." className="py-10" />
         ) : (
           <ul className="divide-y divide-border">
             {tasks.slice(0, 8).map((t) => (
