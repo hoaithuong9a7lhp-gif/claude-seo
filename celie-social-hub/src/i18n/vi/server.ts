@@ -204,6 +204,11 @@ export const VI_SERVER_PATTERNS: readonly ServerPattern[] = [
   [/^Reason: ([\s\S]+)$/, (m) => `Lý do: ${m[1]}`],
   [/^Re-encrypted (\d+) value\(s\) with the current key$/, (m) => `Đã mã hóa lại ${viNumber(m[1])} giá trị bằng khóa hiện tại`],
   [/^Recomputed lookup hashes for (\d+) customer\(s\)$/, (m) => `Đã tính lại mã tra cứu cho ${viNumber(m[1])} khách hàng`],
+  // integration.meta.connect_failed stores the thrown message; key configuration errors can surface there
+  [
+    /^(?:\S+ is not set\. Run "npm run keys:generate"|\S+ must be base64\.$|\S+ must decode to exactly 32 bytes|No encryption key matches key id )[\s\S]*$/,
+    (m) => translateError(m[0]),
+  ],
   // Shared with error messages: reply eligibility, eligibility checks, upstream errors on publish jobs
   ...REPLY_PATTERNS,
   ...ELIGIBILITY_PATTERNS,

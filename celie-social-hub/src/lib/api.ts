@@ -42,11 +42,14 @@ export class ApiError extends Error {
     return this.details.map((d) => {
       if (typeof d === "string") return translateServerMessage(d);
       if (d && typeof d === "object" && "message" in d) {
-        const o = d as { path?: string; message: string; label?: string; detail?: string };
+        const o = d as { path?: string; message: string };
         const message = translateServerMessage(o.message);
-        if (o.path) return `${fieldLabel(o.path)}: ${message}`;
-        if (o.label) return `${translateServerMessage(o.label)}${o.detail ? ` — ${translateServerMessage(o.detail)}` : ""}`;
-        return message;
+        return o.path ? `${fieldLabel(o.path)}: ${message}` : message;
+      }
+      // Eligibility checks and similar: { label, detail? }.
+      if (d && typeof d === "object" && "label" in d) {
+        const o = d as { label: string; detail?: string | null };
+        return `${translateServerMessage(o.label)}${o.detail ? ` — ${translateServerMessage(o.detail)}` : ""}`;
       }
       return JSON.stringify(d);
     });

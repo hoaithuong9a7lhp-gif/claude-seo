@@ -58,10 +58,10 @@ export const VI_ENUMS: Record<string, string> = {
   closed: "Đã đóng",
   pending: "Đang chờ",
   approved: "Đã duyệt",
-  rejected: "Từ chối",
+  rejected: "Đã từ chối",
   cancelled: "Đã hủy",
   completed: "Hoàn thành",
-  submitted: "Đã nộp",
+  submitted: "Đã gửi",
   verified: "Đã xác minh",
   failed: "Thất bại",
   unapproved: "Đã thu hồi duyệt",
@@ -224,6 +224,20 @@ export const VI_ENUMS: Record<string, string> = {
   on_track: "Đúng tiến độ",
   due_soon: "Sắp đến hạn",
   overdue: "Quá hạn",
+
+  // Request values shown in forms and validation messages
+  grant: "Ghi nhận đồng ý",
+  withdraw: "Rút lại đồng ý",
+  update: "Cập nhật",
+  customer_request: "Khách yêu cầu",
+  staff_correction: "Nhân viên sửa sai",
+  retention_policy: "Hết thời hạn lưu trữ",
+  marketing: "Tiếp thị",
+  service: "Dịch vụ",
+  none: "Không có",
+  light: "Vừa phải",
+  expressive: "Thoải mái",
+  manual_log: "Ghi tay",
 
   // System roles (ids)
   owner: "Chủ tiệm",

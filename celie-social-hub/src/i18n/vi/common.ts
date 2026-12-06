@@ -224,6 +224,13 @@ export const COMMON: Record<string, string> = {
   From: "Từ",
   To: "Đến",
 
+  // Language names (LANGUAGE_LABELS)
+  Vietnamese: "Tiếng Việt",
+  English: "Tiếng Anh",
+  Chinese: "Tiếng Trung",
+  Korean: "Tiếng Hàn",
+  Japanese: "Tiếng Nhật",
+
   // Nouns for pluralize()
   customer: "khách hàng",
   customers: "khách hàng",
