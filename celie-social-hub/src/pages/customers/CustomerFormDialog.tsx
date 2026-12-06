@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ACQUISITION_SOURCES, CONSENT_CHANNELS, CONSENT_SOURCES, CUSTOMER_LANGUAGES, DATA_SOURCES, LEAD_STATUSES } from "@shared/constants";
-import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
+import { LANGUAGE_LABELS, humanize, t, tn } from "@/lib/i18n";
 import { ChipInput, FormField, FormGrid, FormSection, Notice, StatusBadge } from "@/components/data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -194,15 +194,18 @@ export function CustomerFormDialog({
       if (editing) void qc.invalidateQueries({ queryKey: ["customer", customer!.id] });
       const similar = row._similar ?? [];
       notifySuccess(
-        editing ? "Customer updated" : "Customer added",
+        editing ? t("Customer updated") : t("Customer added"),
         editing
           ? undefined
           : similar.length
-            ? `Referral code ${row.referral_code}. Similar existing record${similar.length === 1 ? "" : "s"}: ${similar
-                .slice(0, 3)
-                .map((d) => d.display_name)
-                .join(", ")}.`
-            : `Referral code ${row.referral_code}`,
+            ? tn(similar.length, "Referral code {code}. Similar existing record: {names}.", "Referral code {code}. Similar existing records: {names}.", {
+                code: row.referral_code,
+                names: similar
+                  .slice(0, 3)
+                  .map((d) => d.display_name)
+                  .join(", "),
+              })
+            : t("Referral code {code}", { code: row.referral_code }),
       );
       onOpenChange(false);
       onSaved?.(row);
@@ -219,7 +222,7 @@ export function CustomerFormDialog({
         setFormError(lines.length ? `${e.message} — ${lines.join("; ")}` : e.message);
         return;
       }
-      notifyError(e, editing ? "Could not update the customer" : "Could not add the customer");
+      notifyError(e, editing ? t("Could not update the customer") : t("Could not add the customer"));
     },
   });
 
@@ -230,7 +233,7 @@ export function CustomerFormDialog({
     setFormError(null);
     setDuplicates(null);
     if (consentInvalid) {
-      setFormError("Marketing consent needs at least one channel and how it was given.");
+      setFormError(t("Marketing consent needs at least one channel and how it was given."));
       return;
     }
     save.mutate(false);
@@ -244,103 +247,107 @@ export function CustomerFormDialog({
       <DialogContent size="lg">
         <form onSubmit={submit} className="contents">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${customer!.display_name}` : intl ? "New international customer" : "New local customer"}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit {name}", { name: customer!.display_name }) : intl ? t("New international customer") : t("New local customer")}</DialogTitle>
             <DialogDescription>
               {editing
-                ? "Consent is changed from the consent panel so each change is recorded."
-                : "Add someone who visited, booked, or asked to hear from the studio. Contact details are encrypted and shown masked."}
+                ? t("Consent is changed from the consent panel so each change is recorded.")
+                : t("Add someone who visited, booked, or asked to hear from the studio. Contact details are encrypted and shown masked.")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="max-h-[68vh] space-y-5 overflow-y-auto pr-1 scrollbar-thin">
-            <FormSection title="Who">
+            <FormSection title={t("Who")}>
               <FormGrid cols={2}>
-                <FormField label="Display name" htmlFor="cf-name" required>
+                <FormField label={t("Display name")} htmlFor="cf-name" required>
                   <Input id="cf-name" value={f.display_name} onChange={(e) => set("display_name", e.target.value)} maxLength={120} required autoFocus />
                 </FormField>
-                <FormField label="Customer type">
+                <FormField label={t("Customer type")}>
                   <SelectField
                     value={f.customer_type}
                     onValueChange={(v) => set("customer_type", (v as CustomerType) ?? f.customer_type)}
                     options={[
-                      { value: "local", label: "Local" },
-                      { value: "international", label: "International" },
+                      { value: "local", label: t("Local") },
+                      { value: "international", label: t("International") },
                     ]}
-                    aria-label="Customer type"
+                    aria-label={t("Customer type")}
                   />
                 </FormField>
-                <FormField label="Preferred language">
+                <FormField label={t("Preferred language")}>
                   <SelectField
                     value={f.preferred_language}
                     onValueChange={(v) => set("preferred_language", v ?? "vi")}
                     options={enumOptions(CUSTOMER_LANGUAGES, LANGUAGE_LABELS)}
-                    aria-label="Preferred language"
+                    aria-label={t("Preferred language")}
                   />
                 </FormField>
-                <FormField label="Social handle" htmlFor="cf-handle" hint="Only a handle the customer shared with you.">
-                  <Input id="cf-handle" value={f.social_handle} onChange={(e) => set("social_handle", e.target.value)} placeholder="@handle" maxLength={80} />
+                <FormField label={t("Social handle")} htmlFor="cf-handle" hint={t("Only a handle the customer shared with you.")}>
+                  <Input id="cf-handle" value={f.social_handle} onChange={(e) => set("social_handle", e.target.value)} placeholder={t("@handle")} maxLength={80} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
             <FormSection
-              title="Contact details"
+              title={t("Contact details")}
               description={
                 editing
                   ? canPii
-                    ? "Current values stay as they are unless you type a replacement."
-                    : "Changing contact details needs the customer contact permission."
-                  : "Encrypted at rest. Used for exact duplicate checks without storing them in plain text."
+                    ? t("Current values stay as they are unless you type a replacement.")
+                    : t("Changing contact details needs the customer contact permission.")
+                  : t("Encrypted at rest. Used for exact duplicate checks without storing them in plain text.")
               }
             >
               {editing && !canPii ? (
                 <p className="text-[12.5px] text-muted-foreground">
-                  Phone {customer!.phone_hint ?? "—"} · Email {customer!.email_hint ?? "—"} · Zalo {customer!.has_zalo ? "on file" : "—"}
+                  {t("Phone {phone} · Email {email} · Zalo {zalo}", {
+                    phone: customer!.phone_hint ?? "—",
+                    email: customer!.email_hint ?? "—",
+                    zalo: customer!.has_zalo ? t("on file") : "—",
+                  })}
                 </p>
               ) : (
                 <FormGrid cols={3}>
-                  <FormField label="Phone" htmlFor="cf-phone">
+                  <FormField label={t("Phone")} htmlFor="cf-phone">
                     <Input
                       id="cf-phone"
                       inputMode="tel"
                       value={f.phone}
                       onChange={(e) => set("phone", e.target.value)}
-                      placeholder={editing ? (customer!.phone_hint ?? "Not on file") : "+84 90…"}
+                      placeholder={editing ? (customer!.phone_hint ?? t("Not on file")) : "+84 90…"}
                       maxLength={40}
                     />
                   </FormField>
-                  <FormField label="Email" htmlFor="cf-email">
+                  <FormField label={t("Email")} htmlFor="cf-email">
                     <Input
                       id="cf-email"
                       type="email"
                       value={f.email}
                       onChange={(e) => set("email", e.target.value)}
-                      placeholder={editing ? (customer!.email_hint ?? "Not on file") : "name@example.com"}
+                      placeholder={editing ? (customer!.email_hint ?? t("Not on file")) : "name@example.com"}
                       maxLength={200}
                     />
                   </FormField>
-                  <FormField label="Zalo" htmlFor="cf-zalo">
-                    <Input id="cf-zalo" value={f.zalo} onChange={(e) => set("zalo", e.target.value)} placeholder={editing ? (customer!.has_zalo ? "On file" : "Not on file") : "Zalo number"} maxLength={60} />
+                  <FormField label={t("Zalo")} htmlFor="cf-zalo">
+                    <Input id="cf-zalo" value={f.zalo} onChange={(e) => set("zalo", e.target.value)} placeholder={editing ? (customer!.has_zalo ? t("On file") : t("Not on file")) : t("Zalo number")} maxLength={60} />
                   </FormField>
                 </FormGrid>
               )}
             </FormSection>
 
-            <FormSection title={intl ? "Visit" : "Area"}>
+            <FormSection title={intl ? t("Visit") : t("Area")}>
               <FormGrid cols={intl ? 3 : 2}>
-                <FormField label={intl ? "Staying near" : "Self-reported area"} htmlFor="cf-area" hint={intl ? "Hotel or district, if shared." : "As the customer described it, e.g. Tân Phú."}>
+                <FormField label={intl ? t("Staying near") : t("Self-reported area")} htmlFor="cf-area" hint={intl ? t("Hotel or district, if shared.") : t("As the customer described it, e.g. Tân Phú.")}>
                   <Input id="cf-area" value={f.self_reported_area} onChange={(e) => set("self_reported_area", e.target.value)} maxLength={80} />
                 </FormField>
                 {intl && (
                   <>
-                    <FormField label="Country" htmlFor="cf-country" hint="2-letter code, e.g. KR, US.">
+                    <FormField label={t("Country")} htmlFor="cf-country" hint={t("2-letter code, e.g. KR, US.")}>
                       <Input id="cf-country" value={f.country} onChange={(e) => set("country", e.target.value.toUpperCase().slice(0, 2))} maxLength={2} className="uppercase" />
                     </FormField>
                     <div />
-                    <FormField label="Stay from" htmlFor="cf-stay-start">
+                    <FormField label={t("Stay from")} htmlFor="cf-stay-start">
                       <Input id="cf-stay-start" type="date" value={f.stay_start} onChange={(e) => set("stay_start", e.target.value)} />
                     </FormField>
-                    <FormField label="Stay until" htmlFor="cf-stay-end" error={f.stay_start && f.stay_end && f.stay_end < f.stay_start ? "Must be on or after the start" : undefined}>
+                    <FormField label={t("Stay until")} htmlFor="cf-stay-end" error={f.stay_start && f.stay_end && f.stay_end < f.stay_start ? t("Must be on or after the start") : undefined}>
                       <Input id="cf-stay-end" type="date" value={f.stay_end} min={f.stay_start || undefined} onChange={(e) => set("stay_end", e.target.value)} />
                     </FormField>
                   </>
@@ -348,60 +355,60 @@ export function CustomerFormDialog({
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Source and status">
+            <FormSection title={t("Source and status")}>
               <FormGrid cols={2}>
-                <FormField label="How they found us">
-                  <SelectField value={f.acquisition_source} onValueChange={(v) => set("acquisition_source", v ?? "other")} options={enumOptions(ACQUISITION_SOURCES, ACQUISITION_LABELS)} aria-label="Acquisition source" />
+                <FormField label={t("How they found us")}>
+                  <SelectField value={f.acquisition_source} onValueChange={(v) => set("acquisition_source", v ?? "other")} options={enumOptions(ACQUISITION_SOURCES, ACQUISITION_LABELS)} aria-label={t("Acquisition source")} />
                 </FormField>
-                <FormField label="Source detail" htmlFor="cf-src-detail" hint="e.g. hotel name, event, creator.">
+                <FormField label={t("Source detail")} htmlFor="cf-src-detail" hint={t("e.g. hotel name, event, creator.")}>
                   <Input id="cf-src-detail" value={f.acquisition_detail} onChange={(e) => set("acquisition_detail", e.target.value)} maxLength={200} />
                 </FormField>
-                <FormField label="Lead status">
-                  <SelectField value={f.lead_status} onValueChange={(v) => set("lead_status", v ?? "new")} options={enumOptions(LEAD_STATUSES)} aria-label="Lead status" />
+                <FormField label={t("Lead status")}>
+                  <SelectField value={f.lead_status} onValueChange={(v) => set("lead_status", v ?? "new")} options={enumOptions(LEAD_STATUSES)} aria-label={t("Lead status")} />
                 </FormField>
-                <FormField label="Record came from">
-                  <SelectField value={f.data_source} onValueChange={(v) => set("data_source", v ?? "manual_entry")} options={enumOptions(DATA_SOURCES, DATA_SOURCE_LABELS)} aria-label="Data source" />
+                <FormField label={t("Record came from")}>
+                  <SelectField value={f.data_source} onValueChange={(v) => set("data_source", v ?? "manual_entry")} options={enumOptions(DATA_SOURCES, DATA_SOURCE_LABELS)} aria-label={t("Data source")} />
                 </FormField>
                 {!editing && (
-                  <FormField label="Referral code used" htmlFor="cf-ref" hint="Code from the friend who referred them, if any.">
+                  <FormField label={t("Referral code used")} htmlFor="cf-ref" hint={t("Code from the friend who referred them, if any.")}>
                     <Input id="cf-ref" value={f.referral_code_used} onChange={(e) => set("referral_code_used", e.target.value.toUpperCase())} maxLength={20} className="font-mono uppercase" />
                   </FormField>
                 )}
-                <FormField label="Next follow-up" htmlFor="cf-follow" hint={!editing && f.marketing_consent ? "Leave empty to use the CRM default." : "Studio time (Asia/Ho_Chi_Minh)."}>
+                <FormField label={t("Next follow-up")} htmlFor="cf-follow" hint={!editing && f.marketing_consent ? t("Leave empty to use the CRM default.") : t("Studio time (Asia/Ho_Chi_Minh).")}>
                   <Input id="cf-follow" type="datetime-local" value={f.next_follow_up_at} onChange={(e) => set("next_follow_up_at", e.target.value)} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Preferences">
+            <FormSection title={t("Preferences")}>
               <FormGrid cols={2}>
-                <FormField label="Favourite styles">
-                  <ChipInput value={f.styles} onChange={(v) => set("styles", v)} placeholder="e.g. chrome, french tip" max={20} />
+                <FormField label={t("Favourite styles")}>
+                  <ChipInput value={f.styles} onChange={(v) => set("styles", v)} placeholder={t("e.g. chrome, french tip")} max={20} />
                 </FormField>
-                <FormField label="Favourite colours">
-                  <ChipInput value={f.colors} onChange={(v) => set("colors", v)} placeholder="e.g. cherry, nude" max={20} />
+                <FormField label={t("Favourite colours")}>
+                  <ChipInput value={f.colors} onChange={(v) => set("colors", v)} placeholder={t("e.g. cherry, nude")} max={20} />
                 </FormField>
-                <FormField label="Preferred technician" htmlFor="cf-tech">
+                <FormField label={t("Preferred technician")} htmlFor="cf-tech">
                   <Input id="cf-tech" value={f.preferred_technician} onChange={(e) => set("preferred_technician", e.target.value)} maxLength={80} />
                 </FormField>
-                <FormField label="Tags">
-                  <ChipInput value={f.tags} onChange={(v) => set("tags", v)} placeholder="Add tag" max={20} />
+                <FormField label={t("Tags")}>
+                  <ChipInput value={f.tags} onChange={(v) => set("tags", v)} placeholder={t("Add tag")} max={20} />
                 </FormField>
               </FormGrid>
-              <FormField label="Private notes" htmlFor="cf-notes" hint="Encrypted. Avoid health details unless the customer asked you to note them." className="mt-3">
+              <FormField label={t("Private notes")} htmlFor="cf-notes" hint={t("Encrypted. Avoid health details unless the customer asked you to note them.")} className="mt-3">
                 <Textarea id="cf-notes" rows={3} value={f.notes} onChange={(e) => set("notes", e.target.value)} maxLength={5000} />
               </FormField>
             </FormSection>
 
             {!editing && (
-              <FormSection title="Marketing consent" description="Only record consent the customer actually gave. Without it, contact is limited to service messages.">
+              <FormSection title={t("Marketing consent")} description={t("Only record consent the customer actually gave. Without it, contact is limited to service messages.")}>
                 <label className="flex items-center gap-2 text-[13px]">
-                  <Switch checked={f.marketing_consent} onCheckedChange={(v) => set("marketing_consent", v)} aria-label="Customer agreed to marketing contact" />
-                  The customer agreed to hear from the studio about offers and news
+                  <Switch checked={f.marketing_consent} onCheckedChange={(v) => set("marketing_consent", v)} aria-label={t("Customer agreed to marketing contact")} />
+                  {t("The customer agreed to hear from the studio about offers and news")}
                 </label>
                 {f.marketing_consent && (
                   <div className="mt-3 space-y-3 rounded-md border border-border bg-cream/40 p-3">
-                    <FormField label="Consented channels" required error={!f.consent_channels.length ? "Select at least one channel" : undefined}>
+                    <FormField label={t("Consented channels")} required error={!f.consent_channels.length ? t("Select at least one channel") : undefined}>
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {CONSENT_CHANNELS.map((ch) => (
                           <label key={ch} className="flex items-center gap-1.5 text-[13px]">
@@ -412,16 +419,16 @@ export function CustomerFormDialog({
                       </div>
                     </FormField>
                     <FormGrid cols={2}>
-                      <FormField label="How consent was given" required error={!f.consent_source ? "Required" : undefined}>
+                      <FormField label={t("How consent was given")} required error={!f.consent_source ? t("Required") : undefined}>
                         <SelectField
                           value={f.consent_source}
                           onValueChange={(v) => set("consent_source", v ?? "")}
                           options={enumOptions(CONSENT_SOURCES, CONSENT_SOURCE_LABELS)}
-                          placeholder="Choose…"
-                          aria-label="Consent source"
+                          placeholder={t("Choose…")}
+                          aria-label={t("Consent source")}
                         />
                       </FormField>
-                      <FormField label="Evidence" htmlFor="cf-evidence" hint="e.g. signed card #, form ID, message date.">
+                      <FormField label={t("Evidence")} htmlFor="cf-evidence" hint={t("e.g. signed card #, form ID, message date.")}>
                         <Input id="cf-evidence" value={f.consent_evidence} onChange={(e) => set("consent_evidence", e.target.value)} maxLength={500} />
                       </FormField>
                     </FormGrid>
@@ -431,7 +438,7 @@ export function CustomerFormDialog({
             )}
 
             {formError && (
-              <Notice tone={duplicates?.length ? "warning" : "danger"} title={duplicates?.length ? "Possible duplicate" : undefined}>
+              <Notice tone={duplicates?.length ? "warning" : "danger"} title={duplicates?.length ? t("Possible duplicate") : undefined}>
                 {formError}
               </Notice>
             )}
@@ -440,15 +447,15 @@ export function CustomerFormDialog({
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             {duplicates && duplicates.length > 0 && !editing && (
               <Button type="button" variant="outline" onClick={() => save.mutate(true)} loading={save.isPending && save.variables === true}>
-                Create anyway
+                {t("Create anyway")}
               </Button>
             )}
             <Button type="submit" loading={save.isPending && save.variables === false} disabled={!f.display_name.trim()}>
-              {editing ? "Save changes" : "Add customer"}
+              {editing ? t("Save changes") : t("Add customer")}
             </Button>
           </DialogFooter>
         </form>
@@ -467,10 +474,10 @@ export function DuplicateList({ items, className, action }: { items: DuplicateMa
               {d.display_name}
             </Link>
             <div className="text-[11.5px] text-muted-foreground">
-              {humanize(d.customer_type)} · {[d.phone_hint, d.email_hint].filter(Boolean).join(" · ") || "no contact on file"}
+              {humanize(d.customer_type)} · {[d.phone_hint, d.email_hint].filter(Boolean).join(" · ") || t("no contact on file")}
             </div>
           </div>
-          <span className="text-[11.5px] text-muted-foreground">Matched on {d.matched_on.map((m) => MATCH_LABELS[m] ?? m).join(", ")}</span>
+          <span className="text-[11.5px] text-muted-foreground">{t("Matched on {fields}", { fields: d.matched_on.map((m) => MATCH_LABELS[m] ?? m).join(", ") })}</span>
           <StatusBadge status={d.lead_status} />
           {action?.(d)}
         </li>

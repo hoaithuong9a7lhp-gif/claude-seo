@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ExternalLink, Link2, Pencil, RefreshCw, Unlink } from "lucide-react";
 import { API_CAPABLE_PLATFORMS, type CustomerLanguage } from "@shared/constants";
-import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
+import { LANGUAGE_LABELS, humanize, t, tServer } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -61,7 +61,7 @@ export function ProfileSheet({
       <SheetContent side="right" width="lg">
         {isLoading || !p ? (
           <div className="space-y-3 p-5">
-            <SheetTitle className="sr-only">Loading profile</SheetTitle>
+            <SheetTitle className="sr-only">{t("Loading profile")}</SheetTitle>
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-4 w-72" />
             <Skeleton className="mt-6 h-64" />
@@ -74,28 +74,28 @@ export function ProfileSheet({
                 <div className="min-w-0">
                   <SheetTitle className="truncate">{p.display_name}</SheetTitle>
                   <SheetDescription>
-                    {platformLabel(p.platform)} · {humanize(p.account_type)} account
+                    {t("{platform} · {type} account", { platform: platformLabel(p.platform), type: humanize(p.account_type) })}
                   </SheetDescription>
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <StatusBadge status={p.connection_status} />
                 <StatusBadge status={p.status} />
-                {isHumanOnly(p.platform) && <Badge tone="brand">Human-operated only</Badge>}
+                {isHumanOnly(p.platform) && <Badge tone="brand">{t("Human-operated only")}</Badge>}
               </div>
             </SheetHeader>
             <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
               <TabsList className="px-5 pt-3">
-                <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="connection">Connection</TabsTrigger>
-                <TabsTrigger value="metrics">Metrics</TabsTrigger>
+                <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
+                <TabsTrigger value="connection">{t("Connection")}</TabsTrigger>
+                <TabsTrigger value="metrics">{t("Metrics")}</TabsTrigger>
               </TabsList>
               <SheetBody>
                 <TabsContent value="overview" className="pt-0">
                   <dl className="divide-y divide-border">
-                    <Row label="Account owner">{p.account_owner}</Row>
-                    <Row label="Owner authorization">{p.owner_authorization_at ? <DateText value={p.owner_authorization_at} /> : null}</Row>
-                    <Row label="Profile URL">
+                    <Row label={t("Account owner")}>{p.account_owner}</Row>
+                    <Row label={t("Owner authorization")}>{p.owner_authorization_at ? <DateText value={p.owner_authorization_at} /> : null}</Row>
+                    <Row label={t("Profile URL")}>
                       {p.profile_url ? (
                         <a href={p.profile_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-cherry hover:underline">
                           {p.profile_url.replace(/^https?:\/\//, "")}
@@ -103,12 +103,12 @@ export function ProfileSheet({
                         </a>
                       ) : null}
                     </Row>
-                    <Row label="Language">{LANGUAGE_LABELS[p.preferred_language as CustomerLanguage] ?? p.preferred_language}</Row>
-                    <Row label="Target community">{p.target_community}</Row>
-                    <Row label="Operator">{p.assigned_operator_name}</Row>
-                    <Row label="Posting rhythm">{describeSchedule(p.content_schedule)}</Row>
-                    <Row label="Internal notes">{p.internal_notes ? <span className="whitespace-pre-wrap">{p.internal_notes}</span> : null}</Row>
-                    <Row label="Last updated">
+                    <Row label={t("Language")}>{LANGUAGE_LABELS[p.preferred_language as CustomerLanguage] ?? p.preferred_language}</Row>
+                    <Row label={t("Target community")}>{p.target_community}</Row>
+                    <Row label={t("Operator")}>{p.assigned_operator_name}</Row>
+                    <Row label={t("Posting rhythm")}>{describeSchedule(p.content_schedule)}</Row>
+                    <Row label={t("Internal notes")}>{p.internal_notes ? <span className="whitespace-pre-wrap">{p.internal_notes}</span> : null}</Row>
+                    <Row label={t("Last updated")}>
                       <DateText value={p.updated_at} />
                     </Row>
                   </dl>
@@ -124,7 +124,7 @@ export function ProfileSheet({
             {can("profiles:write") && (
               <SheetFooter>
                 <Button variant="outline" onClick={() => onEdit(p)}>
-                  <Pencil /> Edit profile
+                  <Pencil /> {t("Edit profile")}
                 </Button>
               </SheetFooter>
             )}
@@ -158,40 +158,44 @@ function ConnectionPanel({ profile: p, onConnectMeta }: { profile: SocialProfile
     mutationFn: () => apiPost<SocialProfile>(`/social-profiles/${p.id}/link`, { integration_account_id: accountId }),
     onSuccess: (u) => {
       refresh(u);
-      notifySuccess("Profile linked", "Approved content can now be published through the Meta API.");
+      notifySuccess(t("Profile linked"), t("Approved content can now be published through the Meta API."));
     },
-    onError: (e) => notifyError(e, "Could not link the account"),
+    onError: (e) => notifyError(e, t("Could not link the account")),
   });
   const unlink = useMutation({
     mutationFn: () => apiPost<SocialProfile>(`/social-profiles/${p.id}/unlink`),
     onSuccess: (u) => {
       refresh(u);
-      notifySuccess("Profile unlinked", "Future posts to this profile become manual posting tasks.");
+      notifySuccess(t("Profile unlinked"), t("Future posts to this profile become manual posting tasks."));
     },
-    onError: (e) => notifyError(e, "Could not unlink"),
+    onError: (e) => notifyError(e, t("Could not unlink")),
   });
   const sync = useMutation({
     mutationFn: () => apiPost<{ metric_date: string; followers: number | null; reach: number | null; warnings: string[] }>(`/social-profiles/${p.id}/sync`),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["social-profile-metrics", p.id] });
-      notifySuccess("Insights synced from Meta", r.warnings.length ? r.warnings.join(" ") : `Followers: ${formatNumber(r.followers)}`);
+      notifySuccess(t("Insights synced from Meta"), r.warnings.length ? r.warnings.map((w) => tServer(w)).join(" ") : t("Followers: {n}", { n: formatNumber(r.followers) }));
     },
-    onError: (e) => notifyError(e, "Sync failed"),
+    onError: (e) => notifyError(e, t("Sync failed")),
   });
 
   if (isHumanOnly(p.platform)) {
     return (
-      <Notice tone="policy" title="Human-operated only">
-        Personal profiles are never connected to an API. Scheduling content for this profile creates a manual posting task for{" "}
-        {p.assigned_operator_name ?? "the assigned operator"}; friend requests, messages and interactions stay with the person who owns the profile.
+      <Notice tone="policy" title={t("Human-operated only")}>
+        {t(
+          "Personal profiles are never connected to an API. Scheduling content for this profile creates a manual posting task for {operator}; friend requests, messages and interactions stay with the person who owns the profile.",
+          { operator: p.assigned_operator_name ?? t("the assigned operator") },
+        )}
       </Notice>
     );
   }
   if (!apiCapable) {
     return (
-      <Notice tone="info" title="Managed manually">
-        {platformLabel(p.platform)} has no official publishing integration in the hub. Scheduled posts become manual posting tasks, and metrics are entered by
-        hand from the platform's own insights screen.
+      <Notice tone="info" title={t("Managed manually")}>
+        {t(
+          "{platform} has no official publishing integration in the hub. Scheduled posts become manual posting tasks, and metrics are entered by hand from the platform's own insights screen.",
+          { platform: platformLabel(p.platform) },
+        )}
       </Notice>
     );
   }
@@ -199,12 +203,12 @@ function ConnectionPanel({ profile: p, onConnectMeta }: { profile: SocialProfile
   return (
     <div className="space-y-5">
       <dl className="divide-y divide-border">
-        <Row label="Status">
+        <Row label={t("Status")}>
           <StatusBadge status={p.connection_status} />
         </Row>
-        <Row label="Method">{p.connection_method === "meta_oauth" ? "Official Facebook Login (OAuth)" : "Manual"}</Row>
-        <Row label="Linked asset">{p.integration_account_name}</Row>
-        <Row label="Permissions granted">
+        <Row label={t("Method")}>{p.connection_method === "meta_oauth" ? t("Official Facebook Login (OAuth)") : t("Manual")}</Row>
+        <Row label={t("Linked asset")}>{p.integration_account_name}</Row>
+        <Row label={t("Permissions granted")}>
           {p.authorized_permissions.length ? (
             <div className="flex flex-wrap gap-1">
               {p.authorized_permissions.map((s) => (
@@ -215,12 +219,12 @@ function ConnectionPanel({ profile: p, onConnectMeta }: { profile: SocialProfile
             </div>
           ) : null}
         </Row>
-        <Row label="Last synced">{p.last_synced_at ? <DateText value={p.last_synced_at} relative /> : null}</Row>
+        <Row label={t("Last synced")}>{p.last_synced_at ? <DateText value={p.last_synced_at} relative /> : null}</Row>
       </dl>
 
       {!metaLive && (
-        <Notice tone="warning" title="Meta app not configured">
-          Meta app not configured - profiles are managed manually; nothing is posted automatically. {status.data?.meta.detail}
+        <Notice tone="warning" title={t("Meta app not configured")}>
+          {t("Meta app not configured - profiles are managed manually; nothing is posted automatically.")} {tServer(status.data?.meta.detail)}
         </Notice>
       )}
 
@@ -229,37 +233,39 @@ function ConnectionPanel({ profile: p, onConnectMeta }: { profile: SocialProfile
           {p.integration_account_id ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => sync.mutate()} loading={sync.isPending}>
-                <RefreshCw /> Sync insights now
+                <RefreshCw /> {t("Sync insights now")}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => unlink.mutate()} loading={unlink.isPending}>
-                <Unlink /> Unlink
+                <Unlink /> {t("Unlink")}
               </Button>
             </div>
           ) : candidates.length ? (
             <>
-              <FormField label="Link to a connected asset" htmlFor="link-acct" hint="Only assets you authorized through Facebook Login are listed.">
+              <FormField label={t("Link to a connected asset")} htmlFor="link-acct" hint={t("Only assets you authorized through Facebook Login are listed.")}>
                 <SelectField
                   id="link-acct"
                   value={accountId}
                   onValueChange={setAccountId}
-                  placeholder="Choose a Page or Instagram account"
+                  placeholder={t("Choose a Page or Instagram account")}
                   options={candidates.map((a) => ({ value: a.id, label: a.username ? `${a.name} (@${a.username})` : a.name }))}
                 />
               </FormField>
               <div className="flex gap-2">
                 <Button size="sm" disabled={!accountId} onClick={() => link.mutate()} loading={link.isPending}>
-                  <Link2 /> Link profile
+                  <Link2 /> {t("Link profile")}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={onConnectMeta}>
-                  Connect more assets
+                  {t("Connect more assets")}
                 </Button>
               </div>
             </>
           ) : (
             <div className="space-y-2 text-sm">
-              <p className="text-muted-foreground">No matching asset has been authorized yet. Sign in with Facebook to grant the studio access to this Page or Instagram professional account.</p>
+              <p className="text-muted-foreground">
+                {t("No matching asset has been authorized yet. Sign in with Facebook to grant the studio access to this Page or Instagram professional account.")}
+              </p>
               <Button size="sm" onClick={onConnectMeta}>
-                Connect with Facebook Login
+                {t("Connect with Facebook Login")}
               </Button>
             </div>
           )}
@@ -270,11 +276,11 @@ function ConnectionPanel({ profile: p, onConnectMeta }: { profile: SocialProfile
 }
 
 const METRIC_FIELDS = [
-  { key: "followers", label: "Followers" },
-  { key: "reach", label: "Reach" },
-  { key: "impressions", label: "Impressions" },
-  { key: "engagements", label: "Engagements" },
-  { key: "profile_views", label: "Profile views" },
+  { key: "followers", label: t("Followers") },
+  { key: "reach", label: t("Reach") },
+  { key: "impressions", label: t("Impressions") },
+  { key: "engagements", label: t("Engagements") },
+  { key: "profile_views", label: t("Profile views") },
 ] as const;
 
 function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
@@ -296,9 +302,9 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
     onSuccess: () => {
       setValues({});
       void qc.invalidateQueries({ queryKey: ["social-profile-metrics", p.id] });
-      notifySuccess("Metrics recorded", "Saved as a manual entry.");
+      notifySuccess(t("Metrics recorded"), t("Saved as a manual entry."));
     },
-    onError: (e) => notifyError(e, "Could not record metrics"),
+    onError: (e) => notifyError(e, t("Could not record metrics")),
   });
 
   function onSubmit(e: FormEvent) {
@@ -325,15 +331,15 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
     <div className="space-y-6">
       {followerSeries.length > 1 && (
         <div>
-          <h4 className="eyebrow mb-2">Followers</h4>
-          <div className="h-40" role="img" aria-label="Line chart of followers over time">
+          <h4 className="eyebrow mb-2">{t("Followers")}</h4>
+          <div className="h-40" role="img" aria-label={t("Line chart of followers over time")}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={followerSeries} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} strokeWidth={1} />
                 <XAxis dataKey="date" {...axisProps} tickFormatter={(v: string) => formatShortDate(v)} minTickGap={24} />
                 <YAxis {...axisProps} width={48} tickFormatter={compactTick} domain={["auto", "auto"]} />
                 <Tooltip content={<ChartTooltip labelFormatter={(l) => formatShortDate(String(l))} />} />
-                <Line type="monotone" dataKey="followers" name="Followers" stroke={SERIES[0]} strokeWidth={CHART.lineWidth} dot={false} activeDot={{ r: 3 }} />
+                <Line type="monotone" dataKey="followers" name={t("Followers")} stroke={SERIES[0]} strokeWidth={CHART.lineWidth} dot={false} activeDot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -343,11 +349,11 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
       {can("profiles:write") && (
         <form onSubmit={onSubmit} className="space-y-3 rounded-md border border-border p-4">
           <div>
-            <h4 className="text-[13px] font-semibold">Record metrics manually</h4>
-            <p className="text-xs text-muted-foreground">Copy the numbers from the platform's own insights screen. Leave a field empty if you don't have it.</p>
+            <h4 className="text-[13px] font-semibold">{t("Record metrics manually")}</h4>
+            <p className="text-xs text-muted-foreground">{t("Copy the numbers from the platform's own insights screen. Leave a field empty if you don't have it.")}</p>
           </div>
           <FormGrid cols={3}>
-            <FormField label="Date" htmlFor="m-date" required>
+            <FormField label={t("Date")} htmlFor="m-date" required>
               <Input id="m-date" type="date" value={date} max={todayStudio()} onChange={(e) => setDate(e.target.value)} />
             </FormField>
             {METRIC_FIELDS.map((f) => (
@@ -364,7 +370,7 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
             ))}
           </FormGrid>
           <Button type="submit" size="sm" loading={save.isPending} disabled={!date || METRIC_FIELDS.every((f) => !values[f.key])}>
-            Save entry
+            {t("Save entry")}
           </Button>
         </form>
       )}
@@ -372,18 +378,18 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
       {metrics.isLoading ? (
         <Skeleton className="h-32" />
       ) : rows.length === 0 ? (
-        <EmptyState title="No metrics yet" description="Enter numbers manually, or link the profile through the Meta API and sync insights." className="py-8" />
+        <EmptyState title={t("No metrics yet")} description={t("Enter numbers manually, or link the profile through the Meta API and sync insights.")} className="py-8" />
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
+              <TableHead>{t("Date")}</TableHead>
               {METRIC_FIELDS.map((f) => (
                 <TableHead key={f.key} className="text-right">
                   {f.label}
                 </TableHead>
               ))}
-              <TableHead>Source</TableHead>
+              <TableHead>{t("Source")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -399,8 +405,8 @@ function MetricsPanel({ profile: p }: { profile: SocialProfile }) {
                   {r.source === "meta_insights" ? (
                     <ModeBadge mode="live" label="Meta" />
                   ) : (
-                    <span className="text-xs text-muted-foreground" title={r.recorded_by_name ? `Entered by ${r.recorded_by_name}` : undefined}>
-                      Manual
+                    <span className="text-xs text-muted-foreground" title={r.recorded_by_name ? t("Entered by {name}", { name: r.recorded_by_name }) : undefined}>
+                      {t("Manual")}
                     </span>
                   )}
                 </TableCell>

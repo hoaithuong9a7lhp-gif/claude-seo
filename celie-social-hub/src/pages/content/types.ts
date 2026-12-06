@@ -111,8 +111,6 @@ export interface CampaignOption {
   disclosure_text?: string | null;
 }
 
-export const LANG_SHORT: Record<ContentLanguage, string> = { vi: "Tiếng Việt", en: "English", zh: "中文" };
-
 export function pct(score: number | null | undefined): string {
   return `${Math.round((score ?? 0) * 100)}%`;
 }

@@ -11,6 +11,7 @@ import { Notice } from "@/components/data/Notice";
 import { DateText } from "@/components/data/Text";
 import { apiPatch, apiPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { humanize, t, tServer, tx } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { isLocked, type AdminUser, type Branch, type Role } from "./types";
 
@@ -70,18 +71,18 @@ export function UserFormDialog({
     },
     onSuccess: (r) => {
       if (user) {
-        notifySuccess("User saved", f.status === "disabled" || f.role_id !== user.role_id ? "Their active sessions were signed out." : undefined);
+        notifySuccess(t("User saved"), f.status === "disabled" || f.role_id !== user.role_id ? t("Their active sessions were signed out.") : undefined);
         onSaved();
       } else {
         onCreated(r as { user: AdminUser; temporary_password: string });
       }
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not save the user"),
+    onError: (e) => notifyError(e, t("Could not save the user")),
   });
 
-  const roleOptions = roles.filter((r) => r.id !== "owner" || iAmOwner || user?.role_id === "owner").map((r) => ({ value: r.id, label: r.name }));
-  const branchOptions = branches.map((b) => ({ value: b.id, label: `${b.name}${b.status !== "active" ? ` (${b.status})` : ""}` }));
+  const roleOptions = roles.filter((r) => r.id !== "owner" || iAmOwner || user?.role_id === "owner").map((r) => ({ value: r.id, label: tServer(r.name) }));
+  const branchOptions = branches.map((b) => ({ value: b.id, label: `${b.name}${b.status !== "active" ? ` (${humanize(b.status).toLocaleLowerCase()})` : ""}` }));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -93,55 +94,55 @@ export function UserFormDialog({
       <DialogContent size="md">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit user" : "Add a team member"}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit user") : t("Add a team member")}</DialogTitle>
             <DialogDescription>
-              {editing ? user?.email : "A temporary password is generated and shown once. The person must change it the first time they sign in."}
+              {editing ? user?.email : t("A temporary password is generated and shown once. The person must change it the first time they sign in.")}
             </DialogDescription>
           </DialogHeader>
           {!editing && (
-            <FormField label="Work email" htmlFor="u-email" required>
+            <FormField label={t("Work email")} htmlFor="u-email" required>
               <Input id="u-email" type="email" value={f.email} onChange={(e) => set("email", e.target.value)} maxLength={200} required autoFocus />
             </FormField>
           )}
-          <FormField label="Name" htmlFor="u-name" required>
+          <FormField label={t("Name")} htmlFor="u-name" required>
             <Input id="u-name" value={f.display_name} onChange={(e) => set("display_name", e.target.value)} maxLength={120} required />
           </FormField>
           <FormGrid>
-            <FormField label="Role" htmlFor="u-role" required hint={self ? "You cannot change your own role." : undefined}>
-              <SelectField id="u-role" value={f.role_id} onValueChange={(v) => set("role_id", v ?? "")} options={roleOptions} placeholder="Choose a role" disabled={self} />
+            <FormField label={t("Role")} htmlFor="u-role" required hint={self ? t("You cannot change your own role.") : undefined}>
+              <SelectField id="u-role" value={f.role_id} onValueChange={(v) => set("role_id", v ?? "")} options={roleOptions} placeholder={t("Choose a role")} disabled={self} />
             </FormField>
-            <FormField label="Branch" htmlFor="u-branch" hint="Limits the person to one branch's records. Leave empty for all branches.">
-              <SelectField id="u-branch" value={f.branch_id} onValueChange={(v) => set("branch_id", v ?? "")} options={branchOptions} emptyLabel="All branches" />
+            <FormField label={t("Branch")} htmlFor="u-branch" hint={t("Limits the person to one branch's records. Leave empty for all branches.")}>
+              <SelectField id="u-branch" value={f.branch_id} onValueChange={(v) => set("branch_id", v ?? "")} options={branchOptions} emptyLabel={t("All branches")} />
             </FormField>
           </FormGrid>
           {editing && (
-            <FormField label="Status" htmlFor="u-status" hint={self ? "You cannot disable your own account." : "Disabling signs the person out everywhere."}>
+            <FormField label={t("Status")} htmlFor="u-status" hint={self ? t("You cannot disable your own account.") : t("Disabling signs the person out everywhere.")}>
               <SelectField
                 id="u-status"
                 value={f.status}
                 onValueChange={(v) => set("status", v ?? "active")}
                 options={[
-                  { value: "active", label: "Active" },
-                  { value: "disabled", label: "Disabled" },
+                  { value: "active", label: t("Active") },
+                  { value: "disabled", label: t("Disabled") },
                 ]}
                 disabled={self}
               />
             </FormField>
           )}
           {user && isLocked(user) && (
-            <Notice tone="warning" title="Locked after failed sign-in attempts">
-              Locked until <DateText value={user.locked_until} />.
+            <Notice tone="warning" title={t("Locked after failed sign-in attempts")}>
+              {tx("Locked until {date}.", { date: <DateText value={user.locked_until} /> })}
               <label className="mt-2 flex items-center gap-2 text-foreground">
-                <Checkbox checked={f.unlock} onCheckedChange={(v) => set("unlock", v === true)} /> Unlock now
+                <Checkbox checked={f.unlock} onCheckedChange={(v) => set("unlock", v === true)} /> {t("Unlock now")}
               </label>
             </Notice>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" loading={save.isPending} disabled={!f.display_name.trim() || !f.role_id || (!editing && !f.email.trim())}>
-              {editing ? "Save changes" : "Create user"}
+              {editing ? t("Save changes") : t("Create user")}
             </Button>
           </DialogFooter>
         </form>
@@ -159,10 +160,10 @@ export function TemporaryPasswordDialog({ value, onClose }: { value: { name: str
       <DialogContent size="sm" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <KeyRound className="size-4 text-cherry" /> Temporary password
+            <KeyRound className="size-4 text-cherry" /> {t("Temporary password")}
           </DialogTitle>
           <DialogDescription>
-            For {value?.name} ({value?.email}). You will not be able to see it again after closing this window.
+            {t("For {name} ({email}). You will not be able to see it again after closing this window.", { name: value?.name ?? "", email: value?.email ?? "" })}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">
@@ -171,23 +172,23 @@ export function TemporaryPasswordDialog({ value, onClose }: { value: { name: str
             type="button"
             variant="outline"
             size="icon"
-            aria-label="Copy password"
+            aria-label={t("Copy password")}
             onClick={async () => {
               if (!value) return;
               try {
                 await navigator.clipboard.writeText(value.password);
                 setCopied(true);
               } catch {
-                notifyError(new Error("Copy failed. Select the password and copy it manually."));
+                notifyError(new Error(t("Copy failed. Select the password and copy it manually.")));
               }
             }}
           >
             {copied ? <Check /> : <Copy />}
           </Button>
         </div>
-        <Notice tone="policy">Share it in person or through a private channel, never in a group chat. The person must choose a new password the first time they sign in.</Notice>
+        <Notice tone="policy">{t("Share it in person or through a private channel, never in a group chat. The person must choose a new password the first time they sign in.")}</Notice>
         <DialogFooter>
-          <Button onClick={onClose}>I have shared it securely</Button>
+          <Button onClick={onClose}>{t("I have shared it securely")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

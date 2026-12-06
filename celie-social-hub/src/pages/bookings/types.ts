@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export interface BookingRow {
   id: string;
   branch_id: string | null;
@@ -50,31 +52,14 @@ export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
 };
 
 export const STATUS_ACTION_LABELS: Record<BookingStatus, string> = {
-  requested: "Move back to requested",
-  confirmed: "Confirm",
-  completed: "Mark completed…",
-  cancelled: "Cancel…",
-  no_show: "Mark no-show…",
+  requested: t("Move back to requested"),
+  confirmed: t("Confirm"),
+  completed: t("Mark completed…"),
+  cancelled: t("Cancel…"),
+  no_show: t("Mark no-show…"),
 };
 
+/** Only labels that differ from humanize(); every other source uses the generic enum label. */
 export const BOOKING_SOURCE_LABELS: Record<string, string> = {
-  walk_in: "Walk-in",
-  phone: "Phone",
-  facebook: "Facebook",
-  instagram: "Instagram",
-  zalo: "Zalo",
-  website: "Website",
-  referral: "Referral",
-  creator: "Creator",
-  other: "Other",
-};
-
-export const SERVICE_CATEGORY_LABELS: Record<string, string> = {
-  manicure: "Manicure",
-  pedicure: "Pedicure",
-  gel: "Gel",
-  extensions: "Extensions",
-  nail_art: "Nail art",
-  care: "Care",
-  other: "Other",
+  walk_in: t("Walk-in"),
 };

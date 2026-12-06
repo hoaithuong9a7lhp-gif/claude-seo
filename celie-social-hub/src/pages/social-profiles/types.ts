@@ -1,3 +1,6 @@
+import { weekdayNamesMonFirst } from "@/lib/dates";
+import { t, tn } from "@/lib/i18n";
+
 export interface ContentSchedule {
   days: number[];
   times: string[];
@@ -58,23 +61,25 @@ export interface ProfileMetric {
   created_at: string;
 }
 
+const DAY_NAMES = weekdayNamesMonFirst();
+
 /** Display order Monday-first; values follow JS getDay() (0 = Sunday). */
 export const WEEKDAYS: { value: number; short: string }[] = [
-  { value: 1, short: "Mon" },
-  { value: 2, short: "Tue" },
-  { value: 3, short: "Wed" },
-  { value: 4, short: "Thu" },
-  { value: 5, short: "Fri" },
-  { value: 6, short: "Sat" },
-  { value: 0, short: "Sun" },
+  { value: 1, short: DAY_NAMES[0] },
+  { value: 2, short: DAY_NAMES[1] },
+  { value: 3, short: DAY_NAMES[2] },
+  { value: 4, short: DAY_NAMES[3] },
+  { value: 5, short: DAY_NAMES[4] },
+  { value: 6, short: DAY_NAMES[5] },
+  { value: 0, short: DAY_NAMES[6] },
 ];
 
 export function describeSchedule(s: ContentSchedule | null | undefined): string {
-  if (!s || (!s.days.length && !s.times.length && !s.posts_per_week)) return "No posting rhythm set";
+  if (!s || (!s.days.length && !s.times.length && !s.posts_per_week)) return t("No posting rhythm set");
   const days = WEEKDAYS.filter((d) => s.days.includes(d.value)).map((d) => d.short);
   const parts = [];
-  if (s.posts_per_week) parts.push(`${s.posts_per_week} posts / week`);
-  if (days.length) parts.push(days.length === 7 ? "every day" : days.join(", "));
-  if (s.times.length) parts.push(`at ${s.times.join(", ")}`);
+  if (s.posts_per_week) parts.push(tn(s.posts_per_week, "{n} post / week", "{n} posts / week"));
+  if (days.length) parts.push(days.length === 7 ? t("every day") : days.join(", "));
+  if (s.times.length) parts.push(t("at {times}", { times: s.times.join(", ") }));
   return parts.join(" · ");
 }

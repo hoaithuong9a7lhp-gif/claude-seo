@@ -1,3 +1,5 @@
+import { INTL_LOCALE } from "@/lib/i18n";
+
 export interface MediaAsset {
   id: string;
   branch_id: string | null;
@@ -19,8 +21,11 @@ export interface MediaAsset {
   used_in_content?: number;
 }
 
+const kbFmt = new Intl.NumberFormat(INTL_LOCALE, { maximumFractionDigits: 0, useGrouping: false });
+const mbFmt = new Intl.NumberFormat(INTL_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n < 1024 * 1024) return `${kbFmt.format(n / 1024)} KB`;
+  return `${mbFmt.format(n / 1024 / 1024)} MB`;
 }

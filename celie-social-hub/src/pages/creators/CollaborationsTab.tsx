@@ -14,14 +14,15 @@ import { enumOptions, useListQuery } from "@/hooks/useListQuery";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatRelative } from "@/lib/dates";
+import { t, tx } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useCollaborationActions } from "./CollaborationDialogs";
 import { PLATFORM_NAMES, VERIFICATION_STATE_LABELS, deliverablesSummary, type Collaboration } from "./types";
 
 const DUE_OPTIONS = [
-  { value: "open", label: "Open (not yet verified)" },
-  { value: "due_soon", label: "Due soon" },
-  { value: "overdue", label: "Overdue" },
+  { value: "open", label: t("Open (not yet verified)") },
+  { value: "due_soon", label: t("Due soon") },
+  { value: "overdue", label: t("Overdue") },
 ];
 
 export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId: string) => void }) {
@@ -39,7 +40,7 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
   const columns: Column<Collaboration>[] = [
     {
       key: "creator",
-      header: "Creator",
+      header: t("Creator"),
       cell: (c) => (
         <button
           type="button"
@@ -56,12 +57,12 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
         </button>
       ),
     },
-    { key: "campaign", header: "Campaign", className: "hidden md:table-cell", headerClassName: "hidden md:table-cell", cell: (c) => <span className="text-muted-foreground">{c.campaign_name ?? "—"}</span> },
-    { key: "deliverables", header: "Agreed deliverables", className: "hidden lg:table-cell", headerClassName: "hidden lg:table-cell", cell: (c) => <span className="line-clamp-2 max-w-64">{deliverablesSummary(c.agreed_deliverables)}</span> },
-    { key: "status", header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
+    { key: "campaign", header: t("Campaign"), className: "hidden md:table-cell", headerClassName: "hidden md:table-cell", cell: (c) => <span className="text-muted-foreground">{c.campaign_name ?? "—"}</span> },
+    { key: "deliverables", header: t("Agreed deliverables"), className: "hidden lg:table-cell", headerClassName: "hidden lg:table-cell", cell: (c) => <span className="line-clamp-2 max-w-64">{deliverablesSummary(c.agreed_deliverables)}</span> },
+    { key: "status", header: t("Status"), cell: (c) => <StatusBadge status={c.status} /> },
     {
       key: "window",
-      header: "Verification window",
+      header: t("Verification window"),
       sortKey: "verification_due_at",
       cell: (c) =>
         c.verification_state === "closed" ? (
@@ -70,16 +71,16 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
               {c.verified_by_name ?? "—"} · <DateText value={c.verified_at} withTime={false} />
             </span>
           ) : (
-            <span className="text-subtle">Closed</span>
+            <span className="text-subtle">{t("Closed")}</span>
           )
         ) : c.verification_state === "not_started" ? (
-          <span className="text-[12.5px] text-muted-foreground">Starts at the service date</span>
+          <span className="text-[12.5px] text-muted-foreground">{t("Starts at the service date")}</span>
         ) : (
           <div className="flex flex-col items-start gap-0.5">
             <StatusBadge status={c.verification_state} label={VERIFICATION_STATE_LABELS[c.verification_state]} />
             {c.verification_due_at && (
               <span className={cn("text-[11.5px]", c.verification_state === "overdue" ? "text-danger" : "text-muted-foreground")}>
-                due {formatRelative(c.verification_due_at)} · <DateText value={c.verification_due_at} withTime={false} />
+                {tx("due {relative} · {date}", { relative: formatRelative(c.verification_due_at), date: <DateText value={c.verification_due_at} withTime={false} /> })}
               </span>
             )}
           </div>
@@ -87,14 +88,14 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
     },
     {
       key: "links",
-      header: "Links",
+      header: t("Links"),
       className: "hidden md:table-cell text-right",
       headerClassName: "hidden md:table-cell text-right",
       cell: (c) => <span className="num">{c.deliverable_links?.length ?? 0}</span>,
     },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       className: "w-10 text-right",
       cell: (c) => {
         const items = actions.menuItems(c);
@@ -102,7 +103,7 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.creator_name ?? "collaboration"}`} onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Actions for {name}", { name: c.creator_name ?? t("collaboration") })} onClick={(e) => e.stopPropagation()}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
@@ -115,20 +116,21 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
 
   return (
     <>
-      <Notice tone="policy" className="mb-4" title="Manual verification">
-        After the service, the creator has the campaign's verification window (7 days by default) to publish what was agreed. A reviewer opens every link and confirms a
-        clear sponsorship disclosure. Nothing is fetched or scraped, and reviews or ratings are never part of a deliverable.
+      <Notice tone="policy" className="mb-4" title={t("Manual verification")}>
+        {t(
+          "After the service, the creator has the campaign's verification window (7 days by default) to publish what was agreed. A reviewer opens every link and confirms a clear sponsorship disclosure. Nothing is fetched or scraped, and reviews or ratings are never part of a deliverable.",
+        )}
       </Notice>
       <FilterBar
         q={p.q}
         onQueryChange={(v) => list.setParam("q", v)}
-        searchPlaceholder="Creator name or handle"
+        searchPlaceholder={t("Creator name or handle")}
         filters={[
-          { key: "due", label: "Verification windows", value: p.due, options: DUE_OPTIONS, onChange: (v) => list.setParam("due", v) },
-          { key: "status", label: "Status", value: p.status, options: enumOptions(COLLABORATION_STATUSES), onChange: (v) => list.setParam("status", v) },
+          { key: "due", label: t("Verification windows"), value: p.due, options: DUE_OPTIONS, onChange: (v) => list.setParam("due", v) },
+          { key: "status", label: t("Status"), value: p.status, options: enumOptions(COLLABORATION_STATUSES), onChange: (v) => list.setParam("status", v) },
           {
             key: "campaign_id",
-            label: "Campaign",
+            label: t("Campaign"),
             value: p.campaign_id,
             options: (campaigns.data ?? []).map((c) => ({ value: c.id, label: c.name })),
             onChange: (v) => list.setParam("campaign_id", v),
@@ -148,8 +150,8 @@ export function CollaborationsTab({ onOpenCreator }: { onOpenCreator: (creatorId
         empty={
           <EmptyState
             icon={<Handshake />}
-            title={p.q || p.due || p.status || p.campaign_id ? "No collaborations match these filters" : "No collaborations yet"}
-            description="Collaborations are agreed separately with approved creators, from the creator's detail panel."
+            title={p.q || p.due || p.status || p.campaign_id ? t("No collaborations match these filters") : t("No collaborations yet")}
+            description={t("Collaborations are agreed separately with approved creators, from the creator's detail panel.")}
           />
         }
       />

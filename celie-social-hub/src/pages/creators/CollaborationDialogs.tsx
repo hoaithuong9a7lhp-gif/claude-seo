@@ -16,13 +16,14 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { apiPost, isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, fromLocalInput, toLocalInput } from "@/lib/dates";
+import { t, tx } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { DELIVERABLE_LABELS, deliverablesSummary, type Collaboration, type DeliverableLink } from "./types";
 
 type Action = "service" | "deliverables" | "verify" | "reopen" | "cancel";
 
-const DELIVERABLE_OPTIONS = DELIVERABLE_TYPES.map((t) => ({ value: t, label: DELIVERABLE_LABELS[t] }));
+const DELIVERABLE_OPTIONS = DELIVERABLE_TYPES.map((type) => ({ value: type, label: DELIVERABLE_LABELS[type] }));
 
 function useInvalidateCollaborations() {
   const qc = useQueryClient();
@@ -65,7 +66,7 @@ export function useCollaborationActions() {
     mutationFn: ({ action, id }: { action: "reopen" | "cancel"; id: string }) => apiPost<Collaboration>(`/collaborations/${id}/${action}`),
     onSuccess: (_r, v) => {
       invalidate();
-      notifySuccess(v.action === "reopen" ? "Collaboration reopened" : "Collaboration cancelled", v.action === "reopen" ? "It is back in review with its submitted links." : undefined);
+      notifySuccess(v.action === "reopen" ? t("Collaboration reopened") : t("Collaboration cancelled"), v.action === "reopen" ? t("It is back in review with its submitted links.") : undefined);
     },
   });
 
@@ -76,15 +77,15 @@ export function useCollaborationActions() {
     if (!a.service && !a.deliverables && !a.verify && !a.reopen && !a.cancel) return null;
     return (
       <>
-        {a.service && <DropdownMenuItem onSelect={() => open("service", c)}>Service completed…</DropdownMenuItem>}
-        {a.deliverables && <DropdownMenuItem onSelect={() => open("deliverables", c)}>{c.status === "submitted" ? "Update deliverable links…" : "Record deliverable links…"}</DropdownMenuItem>}
-        {a.verify && <DropdownMenuItem onSelect={() => open("verify", c)}>Verify or reject…</DropdownMenuItem>}
-        {a.reopen && <DropdownMenuItem onSelect={() => open("reopen", c)}>Reopen for review…</DropdownMenuItem>}
+        {a.service && <DropdownMenuItem onSelect={() => open("service", c)}>{t("Service completed…")}</DropdownMenuItem>}
+        {a.deliverables && <DropdownMenuItem onSelect={() => open("deliverables", c)}>{c.status === "submitted" ? t("Update deliverable links…") : t("Record deliverable links…")}</DropdownMenuItem>}
+        {a.verify && <DropdownMenuItem onSelect={() => open("verify", c)}>{t("Verify or reject…")}</DropdownMenuItem>}
+        {a.reopen && <DropdownMenuItem onSelect={() => open("reopen", c)}>{t("Reopen for review…")}</DropdownMenuItem>}
         {a.cancel && (
           <>
             {(a.service || a.deliverables || a.verify || a.reopen) && <DropdownMenuSeparator />}
             <DropdownMenuItem destructive onSelect={() => open("cancel", c)}>
-              Cancel collaboration…
+              {t("Cancel collaboration…")}
             </DropdownMenuItem>
           </>
         )}
@@ -100,20 +101,20 @@ export function useCollaborationActions() {
       <ConfirmDialog
         open={state?.action === "reopen" || state?.action === "cancel"}
         onOpenChange={close}
-        title={state?.action === "reopen" ? "Reopen this collaboration?" : "Cancel this collaboration?"}
+        title={state?.action === "reopen" ? t("Reopen this collaboration?") : t("Cancel this collaboration?")}
         description={
           state?.action === "reopen"
-            ? "It returns to “submitted” so a reviewer can check the links again (e.g. after the creator added a missing disclosure)."
-            : "The agreed deliverables are no longer expected. Verified collaborations cannot be cancelled."
+            ? t("It returns to “submitted” so a reviewer can check the links again (e.g. after the creator added a missing disclosure).")
+            : t("The agreed deliverables are no longer expected. Verified collaborations cannot be cancelled.")
         }
-        confirmLabel={state?.action === "reopen" ? "Reopen" : "Cancel collaboration"}
+        confirmLabel={state?.action === "reopen" ? t("Reopen") : t("Cancel collaboration")}
         destructive={state?.action === "cancel"}
         onConfirm={async () => {
           if (!state || (state.action !== "reopen" && state.action !== "cancel")) return;
           try {
             await simple.mutateAsync({ action: state.action, id: state.collab.id });
           } catch (e) {
-            notifyError(e, "Could not update the collaboration");
+            notifyError(e, t("Could not update the collaboration"));
             throw e;
           }
         }}
@@ -137,35 +138,35 @@ function ServiceCompletedDialog({ collab, onOpenChange, onDone }: { collab: Coll
     mutationFn: () => apiPost<Collaboration>(`/collaborations/${collab!.id}/service-completed`, { service_date: fromLocalInput(date) }),
     onSuccess: (r) => {
       onDone();
-      notifySuccess("Service recorded", r.verification_due_at ? `Deliverables are due for verification by ${formatDate(r.verification_due_at)}.` : undefined);
+      notifySuccess(t("Service recorded"), r.verification_due_at ? t("Deliverables are due for verification by {date}.", { date: formatDate(r.verification_due_at) }) : undefined);
       onOpenChange(false);
     },
     onError: (e) => {
-      const t = errorText(e);
-      if (t) setError(t);
-      else notifyError(e, "Could not record the service");
+      const msg = errorText(e);
+      if (msg) setError(msg);
+      else notifyError(e, t("Could not record the service"));
     },
   });
   return (
     <Dialog open={!!collab} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Service completed</DialogTitle>
+          <DialogTitle>{t("Service completed")}</DialogTitle>
           <DialogDescription>
             {collab?.creator_name ? `${collab.creator_name} · ` : ""}
-            {deliverablesSummary(collab?.agreed_deliverables)}. The verification window starts at the service date (7 days unless the campaign says otherwise).
+            {deliverablesSummary(collab?.agreed_deliverables)}. {t("The verification window starts at the service date (7 days unless the campaign says otherwise).")}
           </DialogDescription>
         </DialogHeader>
-        <FormField label="Service date" htmlFor="sc-date" required hint="Studio time (UTC+7).">
+        <FormField label={t("Service date")} htmlFor="sc-date" required hint={t("Studio time (UTC+7).")}>
           <Input id="sc-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
         </FormField>
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button disabled={!date} loading={save.isPending} onClick={() => save.mutate()}>
-            Record service
+            {t("Record service")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -209,13 +210,13 @@ function DeliverablesDialog({ collab, onOpenChange, onDone }: { collab: Collabor
       }),
     onSuccess: () => {
       onDone();
-      notifySuccess("Deliverable links recorded", "A reviewer now opens each link and checks the disclosure.");
+      notifySuccess(t("Deliverable links recorded"), t("A reviewer now opens each link and checks the disclosure."));
       onOpenChange(false);
     },
     onError: (e) => {
-      const t = errorText(e);
-      if (t) setError(t);
-      else notifyError(e, "Could not save the links");
+      const msg = errorText(e);
+      if (msg) setError(msg);
+      else notifyError(e, t("Could not save the links"));
     },
   });
 
@@ -223,35 +224,36 @@ function DeliverablesDialog({ collab, onOpenChange, onDone }: { collab: Collabor
     <Dialog open={!!collab} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Deliverable links</DialogTitle>
+          <DialogTitle>{t("Deliverable links")}</DialogTitle>
           <DialogDescription>
-            Paste the public link of each post the creator published. Agreed: {deliverablesSummary(collab?.agreed_deliverables)}. Links are checked by a person — nothing is
-            fetched or scraped automatically.
+            {t("Paste the public link of each post the creator published. Agreed: {deliverables}. Links are checked by a person — nothing is fetched or scraped automatically.", {
+              deliverables: deliverablesSummary(collab?.agreed_deliverables),
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           {rows.map((r, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_11rem_auto]">
-              <SelectField aria-label="Deliverable type" value={r.type} onValueChange={(v) => update(i, { type: (v ?? r.type) as DeliverableType })} options={DELIVERABLE_OPTIONS} />
-              <Input aria-label="Post URL" type="url" placeholder="https://" value={r.url} onChange={(e) => update(i, { url: e.target.value })} className={cn(r.url && !isHttpUrl(r.url) && "border-danger")} />
-              <Input aria-label="Posted at" type="datetime-local" value={r.posted_at} onChange={(e) => update(i, { posted_at: e.target.value })} />
-              <Button type="button" variant="ghost" size="icon" aria-label="Remove link" onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))} disabled={rows.length === 1}>
+              <SelectField aria-label={t("Deliverable type")} value={r.type} onValueChange={(v) => update(i, { type: (v ?? r.type) as DeliverableType })} options={DELIVERABLE_OPTIONS} />
+              <Input aria-label={t("Post URL")} type="url" placeholder="https://" value={r.url} onChange={(e) => update(i, { url: e.target.value })} className={cn(r.url && !isHttpUrl(r.url) && "border-danger")} />
+              <Input aria-label={t("Posted at")} type="datetime-local" value={r.posted_at} onChange={(e) => update(i, { posted_at: e.target.value })} />
+              <Button type="button" variant="ghost" size="icon" aria-label={t("Remove link")} onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))} disabled={rows.length === 1}>
                 <Trash2 />
               </Button>
             </div>
           ))}
           <Button type="button" variant="outline" size="sm" onClick={() => setRows((prev) => [...prev, { url: "", type: prev[prev.length - 1]?.type ?? "instagram_post", posted_at: "" }])} disabled={rows.length >= 20}>
-            <Plus /> Add link
+            <Plus /> {t("Add link")}
           </Button>
         </div>
-        {invalid && <Notice tone="warning">Every link must be a full http(s) URL.</Notice>}
+        {invalid && <Notice tone="warning">{t("Every link must be a full http(s) URL.")}</Notice>}
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button disabled={!filled.length || invalid} loading={save.isPending} onClick={() => save.mutate()}>
-            Submit for verification
+            {t("Submit for verification")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -292,13 +294,16 @@ function VerifyCollaborationDialog({ collab, onOpenChange, onDone }: { collab: C
     mutationFn: () => apiPost<Collaboration>(`/collaborations/${collab!.id}/verify`, { decision, disclosure_confirmed: disclosure, notes: notes.trim() || null }),
     onSuccess: () => {
       onDone();
-      notifySuccess(decision === "verified" ? "Deliverables verified" : "Deliverables rejected", decision === "verified" ? "The linked enrollment can now be verified for cashback." : "The creator can fix the posts; reopen when they do.");
+      notifySuccess(
+        decision === "verified" ? t("Deliverables verified") : t("Deliverables rejected"),
+        decision === "verified" ? t("The linked enrollment can now be verified for cashback.") : t("The creator can fix the posts; reopen when they do."),
+      );
       onOpenChange(false);
     },
     onError: (e) => {
-      const t = errorText(e);
-      if (t) setError(t);
-      else notifyError(e, "Could not save the decision");
+      const msg = errorText(e);
+      if (msg) setError(msg);
+      else notifyError(e, t("Could not save the decision"));
     },
   });
 
@@ -306,26 +311,27 @@ function VerifyCollaborationDialog({ collab, onOpenChange, onDone }: { collab: C
     <Dialog open={!!collab} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Verify deliverables</DialogTitle>
+          <DialogTitle>{t("Verify deliverables")}</DialogTitle>
           <DialogDescription>
-            {collab?.creator_name ? `${collab.creator_name} · ` : ""}Agreed: {deliverablesSummary(collab?.agreed_deliverables)}.
+            {collab?.creator_name ? `${collab.creator_name} · ` : ""}
+            {t("Agreed: {deliverables}.", { deliverables: deliverablesSummary(collab?.agreed_deliverables) })}
             {collab?.verification_due_at && (
               <>
                 {" "}
-                Due <DateText value={collab.verification_due_at} />.
+                {tx("Due {date}.", { date: <DateText value={collab.verification_due_at} /> })}
               </>
             )}
           </DialogDescription>
         </DialogHeader>
 
-        <Notice tone="policy" title="Open each link yourself">
-          Check that every agreed deliverable is live and shows a clear sponsorship disclosure. Do not ask for, or judge on, reviews or ratings.
+        <Notice tone="policy" title={t("Open each link yourself")}>
+          {t("Check that every agreed deliverable is live and shows a clear sponsorship disclosure. Do not ask for, or judge on, reviews or ratings.")}
         </Notice>
 
         <ul className="divide-y divide-border rounded-md border border-border">
           {links.map((l, i) => (
             <li key={`${l.url}-${i}`} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-              <Checkbox checked={opened.has(i)} onCheckedChange={(v) => markOpened(i, !!v)} aria-label={`Checked link ${i + 1}`} />
+              <Checkbox checked={opened.has(i)} onCheckedChange={(v) => markOpened(i, !!v)} aria-label={t("Checked link {n}", { n: i + 1 })} />
               <span className="w-32 shrink-0 text-xs text-muted-foreground">{DELIVERABLE_LABELS[l.type] ?? l.type}</span>
               <a
                 href={l.url}
@@ -340,14 +346,14 @@ function VerifyCollaborationDialog({ collab, onOpenChange, onDone }: { collab: C
               {l.posted_at && <DateText value={l.posted_at} className="text-xs text-muted-foreground" />}
             </li>
           ))}
-          {!links.length && <li className="px-3 py-2 text-sm text-muted-foreground">No links recorded.</li>}
+          {!links.length && <li className="px-3 py-2 text-sm text-muted-foreground">{t("No links recorded.")}</li>}
         </ul>
-        {!allOpened && links.length > 0 && <p className="text-xs text-muted-foreground">Open every link (or tick it after checking) before verifying.</p>}
+        {!allOpened && links.length > 0 && <p className="text-xs text-muted-foreground">{t("Open every link (or tick it after checking) before verifying.")}</p>}
 
-        <div className="flex gap-2" role="radiogroup" aria-label="Decision">
+        <div className="flex gap-2" role="radiogroup" aria-label={t("Decision")}>
           {(["verified", "rejected"] as const).map((d) => (
             <Button key={d} type="button" variant={decision === d ? (d === "rejected" ? "destructive" : "default") : "outline"} role="radio" aria-checked={decision === d} onClick={() => setDecision(d)}>
-              {d === "verified" ? "Verify" : "Reject"}
+              {d === "verified" ? t("Verify") : t("Reject")}
             </Button>
           ))}
         </div>
@@ -355,21 +361,21 @@ function VerifyCollaborationDialog({ collab, onOpenChange, onDone }: { collab: C
         <label className="flex items-start gap-2 rounded-md border border-border px-3 py-2 text-sm">
           <Checkbox checked={disclosure} onCheckedChange={(v) => setDisclosure(!!v)} className="mt-0.5" />
           <span>
-            <span className="font-medium">Every post shows a clear sponsorship disclosure</span>
+            <span className="font-medium">{t("Every post shows a clear sponsorship disclosure")}</span>
             <span className="block text-xs text-muted-foreground">
-              {collab?.disclosure_required ? "Required to verify. If it is missing, reject and ask the creator to add it." : "Disclosure is not required for this collaboration."}
+              {collab?.disclosure_required ? t("Required to verify. If it is missing, reject and ask the creator to add it.") : t("Disclosure is not required for this collaboration.")}
             </span>
           </span>
         </label>
 
-        <FormField label="Notes" htmlFor="vc-notes" required={decision === "rejected"} hint={decision === "rejected" ? "Explain what is missing." : "Optional."}>
+        <FormField label={t("Notes")} htmlFor="vc-notes" required={decision === "rejected"} hint={decision === "rejected" ? t("Explain what is missing.") : t("Optional.")}>
           <Textarea id="vc-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </FormField>
         {error && <Notice tone="danger">{error}</Notice>}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={decision === "rejected" ? "destructive" : "default"}
@@ -377,7 +383,7 @@ function VerifyCollaborationDialog({ collab, onOpenChange, onDone }: { collab: C
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            {decision === "verified" ? "Verify deliverables" : "Reject deliverables"}
+            {decision === "verified" ? t("Verify deliverables") : t("Reject deliverables")}
           </Button>
         </DialogFooter>
       </DialogContent>

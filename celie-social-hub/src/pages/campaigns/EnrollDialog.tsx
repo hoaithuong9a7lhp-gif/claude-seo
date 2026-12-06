@@ -14,6 +14,7 @@ import { Notice } from "@/components/data/Notice";
 import { enumOptions } from "@/hooks/useListQuery";
 import { apiList, apiPost, isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { humanize, t, tn } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { EligibilityChecklist, checksFromDetails } from "./fields";
@@ -27,8 +28,8 @@ interface CheckResult {
 function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }
@@ -90,7 +91,7 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
       setResult(r);
       setFailure(null);
     },
-    onError: (e) => notifyError(e, "Could not check eligibility"),
+    onError: (e) => notifyError(e, t("Could not check eligibility")),
   });
 
   const enroll = useMutation({
@@ -99,7 +100,7 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
       void qc.invalidateQueries({ queryKey: [`/campaigns/${campaign.id}/enrollments`] });
       void qc.invalidateQueries({ queryKey: ["campaign", campaign.id] });
       void qc.invalidateQueries({ queryKey: ["/campaigns"] });
-      notifySuccess(`Enrolled in slot #${e.slot_number}`, `${e.customer_name} — record the service once it is completed.`);
+      notifySuccess(t("Enrolled in slot #{n}", { n: e.slot_number }), t("{name} — record the service once it is completed.", { name: e.customer_name }));
       onOpenChange(false);
     },
     onError: (e) => {
@@ -109,7 +110,7 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
         if (failed.length) setResult(null);
         return;
       }
-      notifyError(e, "Could not enroll the customer");
+      notifyError(e, t("Could not enroll the customer"));
     },
   });
 
@@ -121,39 +122,40 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Enroll a customer</DialogTitle>
+          <DialogTitle>{t("Enroll a customer")}</DialogTitle>
           <DialogDescription>
-            Eligibility is checked first and every check is shown. Enrollment takes the next free slot of {campaign.total_slots}.
+            {t("Eligibility is checked first and every check is shown. Enrollment takes the next free slot of {total}.", { total: campaign.total_slots })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="-mx-5 max-h-[64vh] space-y-4 overflow-y-auto border-t border-border px-5 py-4 scrollbar-thin">
-          <FormField label="Customer" htmlFor="en-search" required hint={customer ? undefined : "Search by name, social handle, referral code, or an exact phone number or email."}>
+          <FormField label={t("Customer")} htmlFor="en-search" required hint={customer ? undefined : t("Search by name, social handle, referral code, or an exact phone number or email.")}>
             {customer ? (
               <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2">
                 <div className="min-w-0 text-sm">
                   <div className="font-medium">{customer.display_name}</div>
                   <div className="text-xs text-muted-foreground">
-                    {customer.customer_type} · {customer.self_reported_area || "no area on record"} · consent {customer.marketing_consent ? "yes" : "no"}
-                    {customer.referral_code ? ` · code ${customer.referral_code}` : ""}
+                    {humanize(customer.customer_type)} · {customer.self_reported_area || t("no area on record")} · {customer.marketing_consent ? t("consent yes") : t("consent no")}
+                    {customer.referral_code ? ` · ${t("code {code}", { code: customer.referral_code })}` : ""}
                   </div>
                 </div>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setCustomer(null)}>
-                  Change
+                  {t("Change")}
                 </Button>
               </div>
             ) : (
               <div className="space-y-1.5">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
+                  {/* i18n-ignore: sample name and referral code */}
                   <Input id="en-search" className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Linh, CELIE-4821…" autoComplete="off" />
                 </div>
                 {q.length >= 2 && (
                   <ul className="max-h-56 divide-y divide-border overflow-y-auto rounded-md border border-border bg-surface scrollbar-thin">
                     {customers.isLoading ? (
-                      <li className="px-3 py-2 text-sm text-muted-foreground">Searching…</li>
+                      <li className="px-3 py-2 text-sm text-muted-foreground">{t("Searching…")}</li>
                     ) : (customers.data?.data ?? []).length === 0 ? (
-                      <li className="px-3 py-2 text-sm text-muted-foreground">No customers found. Add the customer in Customers first.</li>
+                      <li className="px-3 py-2 text-sm text-muted-foreground">{t("No customers found. Add the customer in Customers first.")}</li>
                     ) : (
                       customers.data!.data.map((cu) => (
                         <li key={cu.id}>
@@ -165,8 +167,8 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
                             <span className="min-w-0">
                               <span className="font-medium">{cu.display_name}</span>
                               <span className="block text-xs text-muted-foreground">
-                                {cu.customer_type} · {cu.self_reported_area || "no area"}
-                                {cu.completed_bookings ? ` · ${cu.completed_bookings} completed visit(s)` : ""}
+                                {humanize(cu.customer_type)} · {cu.self_reported_area || t("no area")}
+                                {cu.completed_bookings ? ` · ${tn(cu.completed_bookings, "{n} completed visit", "{n} completed visits")}` : ""}
                               </span>
                             </span>
                             {cu.referral_code && <Badge tone="muted">{cu.referral_code}</Badge>}
@@ -182,34 +184,34 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
 
           <FormGrid>
             <FormField
-              label="Referral code"
+              label={t("Referral code")}
               htmlFor="en-ref"
               required={campaign.eligibility_criteria.requires_referral_code}
-              hint={campaign.referral_enabled ? "The referring customer's code, if any." : "Referral attribution is off for this campaign."}
+              hint={campaign.referral_enabled ? t("The referring customer's code, if any.") : t("Referral attribution is off for this campaign.")}
             >
               <Input id="en-ref" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} maxLength={20} autoComplete="off" />
             </FormField>
-            <FormField label="Service category" htmlFor="en-cat" hint="Optional; checked against eligible categories.">
-              <SelectField id="en-cat" value={category} onValueChange={setCategory} options={categoryOptions} emptyLabel="Not specified" />
+            <FormField label={t("Service category")} htmlFor="en-cat" hint={t("Optional; checked against eligible categories.")}>
+              <SelectField id="en-cat" value={category} onValueChange={setCategory} options={categoryOptions} emptyLabel={t("Not specified")} />
             </FormField>
             {can("creators:read") && (
               <FormField
-                label="Creator"
+                label={t("Creator")}
                 htmlFor="en-creator"
                 required={campaign.eligibility_criteria.requires_creator_collaboration}
-                hint="Only approved creators who agreed to sponsorship disclosure can enroll."
+                hint={t("Only approved creators who agreed to sponsorship disclosure can enroll.")}
                 className="sm:col-span-2"
               >
                 <SelectField
                   id="en-creator"
                   value={creatorId}
                   onValueChange={setCreatorId}
-                  emptyLabel="No creator"
-                  options={(creators.data?.data ?? []).map((cr) => ({ value: cr.id, label: `${cr.display_name} · @${cr.handle} (${cr.primary_platform})` }))}
+                  emptyLabel={t("No creator")}
+                  options={(creators.data?.data ?? []).map((cr) => ({ value: cr.id, label: `${cr.display_name} · @${cr.handle} (${humanize(cr.primary_platform)})` }))}
                 />
               </FormField>
             )}
-            <FormField label="Notes" htmlFor="en-notes" className="sm:col-span-2">
+            <FormField label={t("Notes")} htmlFor="en-notes" className="sm:col-span-2">
               <Textarea id="en-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
             </FormField>
           </FormGrid>
@@ -218,7 +220,9 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
             <div className="space-y-2">
               <div className={cn("flex items-center gap-2 text-sm font-medium", result.eligible ? "text-success" : "text-danger")}>
                 <UserCheck className="size-4" />
-                {result.eligible ? "Eligible — every check passed" : `Not eligible — ${result.checks.filter((c) => !c.passed).length} check(s) failed`}
+                {result.eligible
+                  ? t("Eligible — every check passed")
+                  : tn(result.checks.filter((c) => !c.passed).length, "Not eligible — {n} check failed", "Not eligible — {n} checks failed")}
               </div>
               <EligibilityChecklist checks={result.checks} />
             </div>
@@ -229,7 +233,7 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
               {failure.checks.length > 0 ? (
                 <EligibilityChecklist checks={failure.checks} className="mt-2" />
               ) : (
-                "The enrollment was refused. Check the campaign status and the customer's details."
+                t("The enrollment was refused. Check the campaign status and the customer's details.")
               )}
             </Notice>
           )}
@@ -237,13 +241,13 @@ export function EnrollDialog({ open, onOpenChange, campaign }: { open: boolean; 
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="button" variant="outline" disabled={!customer} loading={check.isPending} onClick={() => check.mutate()}>
-            Check eligibility
+            {t("Check eligibility")}
           </Button>
           <Button type="button" disabled={!customer || !result?.eligible} loading={enroll.isPending} onClick={() => enroll.mutate()}>
-            Enroll
+            {t("Enroll")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 import { notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +14,9 @@ import { cn } from "@/lib/utils";
 function checks(pw: string, context: string[]) {
   const lower = pw.toLowerCase();
   return [
-    { label: "At least 12 characters", ok: pw.length >= 12 },
-    { label: "Not a single repeated character", ok: pw.length > 0 && !/^(.)\1+$/.test(pw) },
-    { label: "Does not contain your name or email", ok: pw.length > 0 && !context.some((c) => c.length >= 4 && lower.includes(c.toLowerCase())) },
+    { label: t("At least 12 characters"), ok: pw.length >= 12 },
+    { label: t("Not a single repeated character"), ok: pw.length > 0 && !/^(.)\1+$/.test(pw) },
+    { label: t("Does not contain your name or email"), ok: pw.length > 0 && !context.some((c) => c.length >= 4 && lower.includes(c.toLowerCase())) },
   ];
 }
 
@@ -36,18 +37,18 @@ export default function ChangePasswordPage() {
     e.preventDefault();
     setErrors([]);
     if (next !== confirm) {
-      setErrors(["The new passwords do not match."]);
+      setErrors([t("The new passwords do not match.")]);
       return;
     }
     setSubmitting(true);
     try {
       await apiPost("/auth/change-password", { current_password: current, new_password: next });
       await refresh();
-      notifySuccess("Password changed", "Other sessions for your account were signed out.");
+      notifySuccess(t("Password changed"), t("Other sessions for your account were signed out."));
       navigate("/", { replace: true });
     } catch (err) {
       if (err instanceof ApiError) setErrors([err.message, ...err.detailLines]);
-      else setErrors(["Could not reach the server."]);
+      else setErrors([t("Could not reach the server.")]);
     } finally {
       setSubmitting(false);
     }
@@ -57,12 +58,12 @@ export default function ChangePasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
       <div className="w-full max-w-md">
         <span className="display text-3xl italic text-cherry">Celie</span>
-        <p className="eyebrow mt-8">{forced ? "One more step" : "Account security"}</p>
-        <h1 className="display mt-2 text-3xl">{forced ? "Set your own password" : "Change password"}</h1>
+        <p className="eyebrow mt-8">{forced ? t("One more step") : t("Account security")}</p>
+        <h1 className="display mt-2 text-3xl">{forced ? t("Set your own password") : t("Change password")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {forced
-            ? "Your account was created with a temporary password. Choose a new one to continue."
-            : "Changing your password signs out your other sessions."}
+            ? t("Your account was created with a temporary password. Choose a new one to continue.")
+            : t("Changing your password signs out your other sessions.")}
         </p>
 
         <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
@@ -77,11 +78,11 @@ export default function ChangePasswordPage() {
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="current">{forced ? "Temporary password" : "Current password"}</Label>
+            <Label htmlFor="current">{forced ? t("Temporary password") : t("Current password")}</Label>
             <Input id="current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new">New password</Label>
+            <Label htmlFor="new">{t("New password")}</Label>
             <Input id="new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
             <ul className="mt-2 space-y-1 text-xs">
               {rules.map((r) => (
@@ -93,21 +94,21 @@ export default function ChangePasswordPage() {
             </ul>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="confirm">Confirm new password</Label>
+            <Label htmlFor="confirm">{t("Confirm new password")}</Label>
             <Input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={mismatch} />
-            {mismatch && <p className="text-xs text-danger">Passwords do not match.</p>}
+            {mismatch && <p className="text-xs text-danger">{t("Passwords do not match.")}</p>}
           </div>
           <div className="flex items-center gap-2 pt-1">
             <Button type="submit" loading={submitting} disabled={!current || !next || !confirm || mismatch || rules.some((r) => !r.ok)}>
-              Save new password
+              {t("Save new password")}
             </Button>
             {forced ? (
               <Button type="button" variant="ghost" onClick={() => void logout().then(() => navigate("/login", { replace: true }))}>
-                Sign out
+                {t("Sign out")}
               </Button>
             ) : (
               <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
-                Cancel
+                {t("Cancel")}
               </Button>
             )}
           </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/data/EmptyState";
 import { SERIES } from "@/lib/chart";
@@ -54,7 +55,7 @@ export interface MeterRow {
  * Ranked horizontal meters for one measure (a single-series bar chart in plain HTML):
  * text in text colours, the bar carries magnitude only.
  */
-export function MeterList({ rows, max, color = SERIES[0], empty = "No data in this range", labelWidth = "9rem", ariaLabel }: { rows: MeterRow[]; max?: number; color?: string; empty?: string; labelWidth?: string; ariaLabel?: string }) {
+export function MeterList({ rows, max, color = SERIES[0], empty = t("No data in this range"), labelWidth = "9rem", ariaLabel }: { rows: MeterRow[]; max?: number; color?: string; empty?: string; labelWidth?: string; ariaLabel?: string }) {
   if (rows.length === 0 || rows.every((r) => r.value === 0)) return <EmptyState title={empty} className="py-8" />;
   const top = Math.max(1, max ?? Math.max(...rows.map((r) => r.value)));
   return (

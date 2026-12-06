@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CREATOR_PLATFORMS, CUSTOMER_LANGUAGES } from "@shared/constants";
-import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { LANGUAGE_LABELS, t } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,12 +52,13 @@ function initialState(c?: Creator | null): FormState {
 }
 
 const SOURCE_OPTIONS = [
-  { value: "self_reported", label: "Self-reported by the creator" },
-  { value: "manual_check", label: "Checked by hand on the public profile" },
+  { value: "self_reported", label: t("Self-reported by the creator") },
+  { value: "manual_check", label: t("Checked by hand on the public profile") },
 ];
 
-export const DISCLOSURE_AGREEMENT =
-  "I will clearly label every post about Celie Nail Studio as sponsored (for example #ad / #quảngcáo, or the platform's paid-partnership label). I am never asked for a review or rating.";
+export const DISCLOSURE_AGREEMENT = t(
+  "I will clearly label every post about Celie Nail Studio as sponsored (for example #ad / #quảngcáo, or the platform's paid-partnership label). I am never asked for a review or rating.",
+);
 
 export function CreatorFormDialog({ open, onOpenChange, creator }: { open: boolean; onOpenChange: (o: boolean) => void; creator?: Creator | null }) {
   const qc = useQueryClient();
@@ -93,10 +94,10 @@ export function CreatorFormDialog({ open, onOpenChange, creator }: { open: boole
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: ["/creators"] });
       void qc.invalidateQueries({ queryKey: ["creator", c.id] });
-      notifySuccess(editing ? "Creator updated" : "Creator added", editing ? undefined : "The application is waiting for review.");
+      notifySuccess(editing ? t("Creator updated") : t("Creator added"), editing ? undefined : t("The application is waiting for review."));
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not save the creator"),
+    onError: (e) => notifyError(e, t("Could not save the creator")),
   });
 
   const followersInvalid = !!f.follower_count.trim() && !/^\d+$/.test(f.follower_count.trim());
@@ -112,29 +113,29 @@ export function CreatorFormDialog({ open, onOpenChange, creator }: { open: boole
       <DialogContent size="lg">
         <form onSubmit={onSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${creator!.display_name}` : "Add a creator"}</DialogTitle>
-            <DialogDescription>Real local creators who applied or agreed to be contacted. Every application is reviewed by a person.</DialogDescription>
+            <DialogTitle>{editing ? t("Edit {name}", { name: creator!.display_name }) : t("Add a creator")}</DialogTitle>
+            <DialogDescription>{t("Real local creators who applied or agreed to be contacted. Every application is reviewed by a person.")}</DialogDescription>
           </DialogHeader>
 
           <div className="-mx-5 max-h-[64vh] space-y-6 overflow-y-auto border-t border-border px-5 py-4 scrollbar-thin">
-            <FormSection title="Profile">
+            <FormSection title={t("Profile")}>
               <FormGrid>
-                <FormField label="Display name" htmlFor="cr-name" required>
+                <FormField label={t("Display name")} htmlFor="cr-name" required>
                   <Input id="cr-name" value={f.display_name} onChange={(e) => set("display_name", e.target.value)} maxLength={120} required />
                 </FormField>
-                <FormField label="Primary platform" htmlFor="cr-platform" required>
+                <FormField label={t("Primary platform")} htmlFor="cr-platform" required>
                   <SelectField id="cr-platform" value={f.primary_platform} onValueChange={(v) => set("primary_platform", v ?? "instagram")} options={enumOptions(CREATOR_PLATFORMS, PLATFORM_NAMES)} />
                 </FormField>
-                <FormField label="Handle" htmlFor="cr-handle" required>
+                <FormField label={t("Handle")} htmlFor="cr-handle" required>
                   <Input id="cr-handle" value={f.handle} onChange={(e) => set("handle", e.target.value)} maxLength={80} placeholder="@" required />
                 </FormField>
-                <FormField label="Profile URL" htmlFor="cr-url">
+                <FormField label={t("Profile URL")} htmlFor="cr-url">
                   <Input id="cr-url" type="url" value={f.profile_url} onChange={(e) => set("profile_url", e.target.value)} placeholder="https://" />
                 </FormField>
-                <FormField label="Followers" htmlFor="cr-followers" error={followersInvalid ? "Whole number only." : null}>
+                <FormField label={t("Followers")} htmlFor="cr-followers" error={followersInvalid ? t("Whole number only.") : null}>
                   <Input id="cr-followers" inputMode="numeric" className="num" value={f.follower_count} onChange={(e) => set("follower_count", e.target.value.replace(/[\s,.]/g, ""))} />
                 </FormField>
-                <FormField label="Follower count source" htmlFor="cr-source">
+                <FormField label={t("Follower count source")} htmlFor="cr-source">
                   <SelectField
                     id="cr-source"
                     value={f.follower_count_source}
@@ -144,51 +145,65 @@ export function CreatorFormDialog({ open, onOpenChange, creator }: { open: boole
                 </FormField>
               </FormGrid>
               <p className="text-xs text-muted-foreground">
-                Follower counts are self-reported or checked by a person on the public profile. The hub never scrapes profiles or follower lists.
+                {t("Follower counts are self-reported or checked by a person on the public profile. The hub never scrapes profiles or follower lists.")}
               </p>
             </FormSection>
 
-            <FormSection title="Audience">
+            <FormSection title={t("Audience")}>
               <FormGrid>
-                <FormField label="Audience area" htmlFor="cr-area" hint="e.g. Tân Phú, District 7, Korean community">
+                <FormField label={t("Audience area")} htmlFor="cr-area" hint={t("e.g. Tân Phú, District 7, Korean community")}>
                   <Input id="cr-area" value={f.audience_area} onChange={(e) => set("audience_area", e.target.value)} maxLength={120} />
                 </FormField>
-                <FormField label="Niches" htmlFor="cr-niches">
-                  <ChipInput id="cr-niches" value={f.niches} onChange={(v) => set("niches", v)} placeholder="nails, beauty, lifestyle…" max={10} />
+                <FormField label={t("Niches")} htmlFor="cr-niches">
+                  <ChipInput id="cr-niches" value={f.niches} onChange={(v) => set("niches", v)} placeholder={t("nails, beauty, lifestyle…")} max={10} />
                 </FormField>
-                <FormField label="Languages" className="sm:col-span-2">
+                <FormField label={t("Languages")} className="sm:col-span-2">
                   <CheckGroup options={enumOptions(CUSTOMER_LANGUAGES, LANGUAGE_LABELS)} value={f.languages} onChange={(v) => set("languages", v)} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Private details" description="Encrypted at rest. Revealing them later is logged with a reason.">
+            <FormSection title={t("Private details")} description={t("Encrypted at rest. Revealing them later is logged with a reason.")}>
               <FormGrid>
-                <FormField label="Contact" htmlFor="cr-contact" hint={editing ? (creator!.has_contact ? `On file (${creator!.contact_hint ?? "hidden"}). Leave empty to keep.` : "None on file.") : "Phone, email or Zalo the creator gave you."}>
+                <FormField
+                  label={t("Contact")}
+                  htmlFor="cr-contact"
+                  hint={
+                    editing
+                      ? creator!.has_contact
+                        ? t("On file ({hint}). Leave empty to keep.", { hint: creator!.contact_hint ?? t("hidden") })
+                        : t("None on file.")
+                      : t("Phone, email or Zalo the creator gave you.")
+                  }
+                >
                   <Input id="cr-contact" value={f.contact} onChange={(e) => set("contact", e.target.value)} maxLength={200} autoComplete="off" />
                 </FormField>
-                <FormField label="Payout details" htmlFor="cr-payout" hint={editing ? (creator!.has_payout_details ? "On file. Leave empty to keep." : "None on file.") : "Only if a paid collaboration is agreed."}>
+                <FormField
+                  label={t("Payout details")}
+                  htmlFor="cr-payout"
+                  hint={editing ? (creator!.has_payout_details ? t("On file. Leave empty to keep.") : t("None on file.")) : t("Only if a paid collaboration is agreed.")}
+                >
                   <Input id="cr-payout" value={f.payout_details} onChange={(e) => set("payout_details", e.target.value)} maxLength={500} autoComplete="off" />
                 </FormField>
-                <FormField label="Application notes" htmlFor="cr-notes" className="sm:col-span-2">
+                <FormField label={t("Application notes")} htmlFor="cr-notes" className="sm:col-span-2">
                   <Textarea id="cr-notes" rows={3} value={f.application_notes} onChange={(e) => set("application_notes", e.target.value)} maxLength={2000} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Sponsorship disclosure">
+            <FormSection title={t("Sponsorship disclosure")}>
               <label className="flex items-start gap-2.5 rounded-md border border-border px-3 py-2.5 text-sm">
                 <Checkbox checked={f.disclosure_agreed} onCheckedChange={(v) => set("disclosure_agreed", !!v)} className="mt-0.5" />
                 <span>
-                  <span className="font-medium">The creator agreed to clear sponsorship disclosure</span>
+                  <span className="font-medium">{t("The creator agreed to clear sponsorship disclosure")}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">“{DISCLOSURE_AGREEMENT}”</span>
                 </span>
               </label>
               {!f.disclosure_agreed && (
                 <Notice tone={approved ? "danger" : "info"}>
                   {approved
-                    ? "Approved creators must keep the disclosure agreement. Pause or end the creator instead."
-                    : "Creators cannot be approved or given collaborations until they agree to disclose sponsorship."}
+                    ? t("Approved creators must keep the disclosure agreement. Pause or end the creator instead.")
+                    : t("Creators cannot be approved or given collaborations until they agree to disclose sponsorship.")}
                 </Notice>
               )}
             </FormSection>
@@ -196,10 +211,10 @@ export function CreatorFormDialog({ open, onOpenChange, creator }: { open: boole
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" loading={save.isPending} disabled={!canSubmit}>
-              {editing ? "Save changes" : "Add creator"}
+              {editing ? t("Save changes") : t("Add creator")}
             </Button>
           </DialogFooter>
         </form>

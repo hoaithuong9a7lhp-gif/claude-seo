@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Scissors } from "lucide-react";
 import { SERVICE_CATEGORIES } from "@shared/constants";
+import { humanize, t } from "@/lib/i18n";
 import { formatVND } from "@/lib/format";
 import { DataTable, EmptyState, FormField, FormGrid, MoneyText, Notice, type Column } from "@/components/data";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,7 @@ import { ApiError, apiPatch, apiPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { useServices } from "./BookingFormDialog";
-import { SERVICE_CATEGORY_LABELS, type Service } from "./types";
+import type { Service } from "./types";
 
 /** The service menu. Anyone can read it; editing is a settings permission. */
 export function ServicesPanel() {
@@ -27,7 +28,7 @@ export function ServicesPanel() {
   const columns: Column<Service>[] = [
     {
       key: "name",
-      header: "Service",
+      header: t("Service"),
       cell: (s) => (
         <div className="min-w-0">
           <div className="truncate font-medium text-foreground">{s.name}</div>
@@ -35,17 +36,17 @@ export function ServicesPanel() {
         </div>
       ),
     },
-    { key: "cat", header: "Category", cell: (s) => SERVICE_CATEGORY_LABELS[s.category] ?? s.category },
-    { key: "dur", header: "Duration", cell: (s) => <span className="num">{s.duration_min} min</span>, className: "text-right", headerClassName: "text-right" },
-    { key: "price", header: "Price", cell: (s) => <MoneyText value={s.price} />, className: "text-right", headerClassName: "text-right" },
-    { key: "active", header: "Status", cell: (s) => (s.active ? <Badge tone="success">On menu</Badge> : <Badge tone="muted">Hidden</Badge>) },
+    { key: "cat", header: t("Category"), cell: (s) => humanize(s.category) },
+    { key: "dur", header: t("Duration"), cell: (s) => <span className="num">{t("{n} min", { n: s.duration_min })}</span>, className: "text-right", headerClassName: "text-right" },
+    { key: "price", header: t("Price"), cell: (s) => <MoneyText value={s.price} />, className: "text-right", headerClassName: "text-right" },
+    { key: "active", header: t("Status"), cell: (s) => (s.active ? <Badge tone="success">{t("On menu")}</Badge> : <Badge tone="muted">{t("Hidden")}</Badge>) },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       className: "w-10 text-right",
       cell: (s) =>
         canEdit ? (
-          <Button size="icon-sm" variant="ghost" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>
+          <Button size="icon-sm" variant="ghost" aria-label={t("Edit {name}", { name: s.name })} onClick={() => setEditing(s)}>
             <Pencil />
           </Button>
         ) : null,
@@ -55,10 +56,10 @@ export function ServicesPanel() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12.5px] text-muted-foreground">Menu prices fill in the quoted price on new bookings. Hidden services stay on past bookings.</p>
+        <p className="text-[12.5px] text-muted-foreground">{t("Menu prices fill in the quoted price on new bookings. Hidden services stay on past bookings.")}</p>
         {canEdit && (
           <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus /> Add service
+            <Plus /> {t("Add service")}
           </Button>
         )}
       </div>
@@ -68,9 +69,9 @@ export function ServicesPanel() {
         rowKey={(s) => s.id}
         loading={services.isLoading}
         rowClassName={(s) => (s.active ? undefined : "opacity-60")}
-        empty={<EmptyState icon={<Scissors />} title="No services yet" description={canEdit ? "Add the studio's menu so bookings can use it." : "An admin can add the studio's menu."} />}
+        empty={<EmptyState icon={<Scissors />} title={t("No services yet")} description={canEdit ? t("Add the studio's menu so bookings can use it.") : t("An admin can add the studio's menu.")} />}
       />
-      {!canEdit && <p className="text-[11.5px] text-muted-foreground">Only owners and admins can change the menu.</p>}
+      {!canEdit && <p className="text-[11.5px] text-muted-foreground">{t("Only owners and admins can change the menu.")}</p>}
       <ServiceDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} service={editing === "new" ? null : editing} />
     </div>
   );
@@ -111,12 +112,12 @@ function ServiceDialog({ open, onOpenChange, service }: { open: boolean; onOpenC
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/services"] });
-      notifySuccess(service ? "Service updated" : "Service added");
+      notifySuccess(service ? t("Service updated") : t("Service added"));
       onOpenChange(false);
     },
     onError: (e) => {
       if (e instanceof ApiError) setError(e.detailLines.length ? `${e.message} — ${e.detailLines.join("; ")}` : e.message);
-      else notifyError(e, "Could not save the service");
+      else notifyError(e, t("Could not save the service"));
     },
   });
 
@@ -135,38 +136,38 @@ function ServiceDialog({ open, onOpenChange, service }: { open: boolean; onOpenC
           }}
         >
           <DialogHeader>
-            <DialogTitle>{service ? `Edit ${service.name}` : "Add service"}</DialogTitle>
-            <DialogDescription>Price changes apply to new bookings only; existing quotes stay as they are.</DialogDescription>
+            <DialogTitle>{service ? t("Edit {name}", { name: service.name }) : t("Add service")}</DialogTitle>
+            <DialogDescription>{t("Price changes apply to new bookings only; existing quotes stay as they are.")}</DialogDescription>
           </DialogHeader>
           <FormGrid cols={2}>
-            <FormField label="Name (Vietnamese)" htmlFor="sv-name" required>
+            <FormField label={t("Name (Vietnamese)")} htmlFor="sv-name" required>
               <Input id="sv-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
             </FormField>
-            <FormField label="Name (English)" htmlFor="sv-name-en">
+            <FormField label={t("Name (English)")} htmlFor="sv-name-en">
               <Input id="sv-name-en" value={nameEn} onChange={(e) => setNameEn(e.target.value)} maxLength={120} />
             </FormField>
-            <FormField label="Category">
-              <SelectField value={category} onValueChange={(v) => setCategory(v ?? "other")} options={enumOptions(SERVICE_CATEGORIES, SERVICE_CATEGORY_LABELS)} aria-label="Category" />
+            <FormField label={t("Category")}>
+              <SelectField value={category} onValueChange={(v) => setCategory(v ?? "other")} options={enumOptions(SERVICE_CATEGORIES)} aria-label={t("Category")} />
             </FormField>
-            <FormField label="Duration (min)" htmlFor="sv-dur" required>
+            <FormField label={t("Duration (min)")} htmlFor="sv-dur" required>
               <Input id="sv-dur" type="number" min={5} max={600} step={5} value={duration} onChange={(e) => setDuration(e.target.value)} required />
             </FormField>
-            <FormField label="Price (VND)" htmlFor="sv-price" required hint={valid ? formatVND(priceNum) : undefined}>
+            <FormField label={t("Price (VND)")} htmlFor="sv-price" required hint={valid ? formatVND(priceNum) : undefined}>
               <Input id="sv-price" type="number" min={0} step={1000} value={price} onChange={(e) => setPrice(e.target.value)} required />
             </FormField>
-            <FormField label="On the menu">
+            <FormField label={t("On the menu")}>
               <label className="flex h-8 items-center gap-2 text-[13px]">
-                <Switch checked={active} onCheckedChange={setActive} aria-label="Active" /> {active ? "Shown for new bookings" : "Hidden"}
+                <Switch checked={active} onCheckedChange={setActive} aria-label={t("Active")} /> {active ? t("Shown for new bookings") : t("Hidden")}
               </label>
             </FormField>
           </FormGrid>
           {error && <Notice tone="danger">{error}</Notice>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" loading={save.isPending} disabled={!valid}>
-              {service ? "Save service" : "Add service"}
+              {service ? t("Save service") : t("Add service")}
             </Button>
           </DialogFooter>
         </form>

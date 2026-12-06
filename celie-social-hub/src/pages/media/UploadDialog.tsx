@@ -11,6 +11,7 @@ import { FormField, FormGrid } from "@/components/data/FormField";
 import { Notice } from "@/components/data/Notice";
 import { enumOptions } from "@/hooks/useListQuery";
 import { apiUpload, isApiError } from "@/lib/api";
+import { t, tn, tx } from "@/lib/i18n";
 import { notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { formatBytes } from "./types";
@@ -66,11 +67,11 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     const next: Pending[] = [];
     for (const file of Array.from(list)) {
       if (!(ALLOWED_MEDIA_TYPES as readonly string[]).includes(file.type)) {
-        bad.push(`${file.name}: unsupported type`);
+        bad.push(t("{name}: unsupported type", { name: file.name }));
         continue;
       }
       if (file.size > MAX_MEDIA_BYTES) {
-        bad.push(`${file.name}: larger than ${formatBytes(MAX_MEDIA_BYTES)}`);
+        bad.push(t("{name}: larger than {size}", { name: file.name, size: formatBytes(MAX_MEDIA_BYTES) }));
         continue;
       }
       const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
@@ -113,13 +114,13 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         ok++;
         setItems((prev) => prev.map((p) => (p.key === item.key ? { ...p, state: "done" } : p)));
       } catch (e) {
-        const message = isApiError(e) ? e.message : "Upload failed";
+        const message = isApiError(e) ? e.message : t("Upload failed");
         setItems((prev) => prev.map((p) => (p.key === item.key ? { ...p, state: "error", error: message } : p)));
       }
     }
     setBusy(false);
     void qc.invalidateQueries({ queryKey: ["/media"] });
-    if (ok > 0) notifySuccess(`${ok} file${ok === 1 ? "" : "s"} uploaded`);
+    if (ok > 0) notifySuccess(tn(ok, "{n} file uploaded", "{n} files uploaded"));
     setItems((prev) => {
       const remaining = prev.filter((p) => p.state !== "done");
       if (remaining.length === 0) onOpenChange(false);
@@ -134,8 +135,8 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Upload media</DialogTitle>
-          <DialogDescription>JPEG, PNG, WebP, GIF, MP4 or MOV up to {formatBytes(MAX_MEDIA_BYTES)} each. Files are checked by their content, not just their name.</DialogDescription>
+          <DialogTitle>{t("Upload media")}</DialogTitle>
+          <DialogDescription>{t("JPEG, PNG, WebP, GIF, MP4 or MOV up to {size} each. Files are checked by their content, not just their name.", { size: formatBytes(MAX_MEDIA_BYTES) })}</DialogDescription>
         </DialogHeader>
 
         <div
@@ -152,10 +153,13 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         >
           <UploadCloud className="size-6 text-subtle" />
           <p className="text-sm">
-            Drop files here or{" "}
-            <button type="button" className="font-medium text-cherry hover:underline" onClick={() => inputRef.current?.click()}>
-              browse
-            </button>
+            {tx("Drop files here or {browse}", {
+              browse: (
+                <button type="button" className="font-medium text-cherry hover:underline" onClick={() => inputRef.current?.click()}>
+                  {t("browse")}
+                </button>
+              ),
+            })}
           </p>
           <input
             ref={inputRef}
@@ -171,7 +175,7 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         </div>
 
         {rejected.length > 0 && (
-          <Notice tone="danger" title="Some files were skipped">
+          <Notice tone="danger" title={t("Some files were skipped")}>
             <ul>
               {rejected.map((r) => (
                 <li key={r}>{r}</li>
@@ -198,19 +202,19 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                   <Input
                     value={i.alt}
                     onChange={(e) => setItems((prev) => prev.map((p) => (p.key === i.key ? { ...p, alt: e.target.value } : p)))}
-                    placeholder="Alt text — describe the image for screen readers"
+                    placeholder={t("Alt text — describe the image for screen readers")}
                     maxLength={500}
                     className="h-7 text-xs"
                     disabled={i.state === "uploading" || i.state === "done"}
-                    aria-label={`Alt text for ${i.file.name}`}
+                    aria-label={t("Alt text for {name}", { name: i.file.name })}
                   />
                   {i.state === "error" && <p className="text-[11px] text-danger">{i.error}</p>}
-                  {i.state === "uploading" && <p className="text-[11px] text-muted-foreground">Uploading…</p>}
+                  {i.state === "uploading" && <p className="text-[11px] text-muted-foreground">{t("Uploading…")}</p>}
                 </div>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Remove ${i.file.name}`}
+                  aria-label={t("Remove {item}", { item: i.file.name })}
                   disabled={busy}
                   onClick={() => {
                     if (i.preview) URL.revokeObjectURL(i.preview);
@@ -225,26 +229,26 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         )}
 
         <FormGrid>
-          <FormField label="Source" htmlFor="up-source">
+          <FormField label={t("Source")} htmlFor="up-source">
             <SelectField id="up-source" value={source} onValueChange={onSourceChange} options={enumOptions(MEDIA_SOURCES)} />
           </FormField>
-          <FormField label="Usage rights" htmlFor="up-rights" hint={customer ? "Customer photos need recorded consent before they can be posted." : undefined}>
+          <FormField label={t("Usage rights")} htmlFor="up-rights" hint={customer ? t("Customer photos need recorded consent before they can be posted.") : undefined}>
             <SelectField id="up-rights" value={rights} onValueChange={(v) => setRights(v ?? "owned")} options={rightsOptions} />
           </FormField>
-          <FormField label="Rights note" htmlFor="up-note" className="sm:col-span-2" hint="e.g. consent form reference, licence, photographer credit">
+          <FormField label={t("Rights note")} htmlFor="up-note" className="sm:col-span-2" hint={t("e.g. consent form reference, licence, photographer credit")}>
             <Input id="up-note" value={rightsNote} onChange={(e) => setRightsNote(e.target.value)} maxLength={500} />
           </FormField>
-          <FormField label="Tags" htmlFor="up-tags" className="sm:col-span-2">
-            <ChipInput id="up-tags" value={tags} onChange={setTags} placeholder="christmas, french tips" max={20} />
+          <FormField label={t("Tags")} htmlFor="up-tags" className="sm:col-span-2">
+            <ChipInput id="up-tags" value={tags} onChange={setTags} placeholder={t("christmas, french tips")} max={20} />
           </FormField>
         </FormGrid>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button onClick={() => void uploadAll()} loading={busy} disabled={items.length === 0}>
-            Upload {items.length > 0 ? items.length : ""} file{items.length === 1 ? "" : "s"}
+            {items.length > 0 ? tn(items.length, "Upload {n} file", "Upload {n} files") : t("Upload files")}
           </Button>
         </DialogFooter>
       </DialogContent>

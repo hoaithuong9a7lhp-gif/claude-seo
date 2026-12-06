@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { EVENT_TYPES, type ContentPillar } from "@shared/constants";
-import { PILLAR_LABELS, humanize } from "@/lib/i18n";
+import { PILLAR_LABELS, humanize, t } from "@/lib/i18n";
 import { PageHeader } from "@/components/data/PageHeader";
 import { StatusBadge, statusTone } from "@/components/data/StatusBadge";
 import { Notice } from "@/components/data/Notice";
@@ -22,9 +22,9 @@ import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/compo
 import { enumOptions } from "@/hooks/useListQuery";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { addDaysToDate, formatLongDay, formatTime, fromLocalInput, monthGrid, studioDateOf, studioDayStartIso, toLocalInput, todayStudio } from "@/lib/dates";
+import { addDaysToDate, formatLongDay, formatMonthYear, formatTime, fromLocalInput, monthGrid, studioDateOf, studioDayStartIso, toLocalInput, todayStudio, weekdayNamesMonFirst } from "@/lib/dates";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 
 interface CalContent {
   id: string;
@@ -57,8 +57,7 @@ interface CalendarData {
   campaigns: CalCampaign[];
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH_FMT = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const WEEKDAYS = weekdayNamesMonFirst();
 
 const dayOf = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : studioDateOf(v));
 
@@ -75,8 +74,8 @@ const TONE_BAR: Record<string, string> = {
 function parseMonth(v: string | null): { y: number; m: number } {
   const match = v?.match(/^(\d{4})-(\d{2})$/);
   if (match) return { y: Number(match[1]), m: Number(match[2]) - 1 };
-  const t = todayStudio();
-  return { y: Number(t.slice(0, 4)), m: Number(t.slice(5, 7)) - 1 };
+  const today = todayStudio();
+  return { y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 };
 }
 const monthKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, "0")}`;
 
@@ -135,7 +134,7 @@ export default function CalendarPage() {
     const d = new Date(Date.UTC(y, m + delta, 1));
     setParams({ month: monthKey(d.getUTCFullYear(), d.getUTCMonth()) }, { replace: true });
   };
-  const monthTitle = MONTH_FMT.format(new Date(Date.UTC(y, m, 1)));
+  const monthTitle = formatMonthYear(y, m);
   const inMonth = (d: string) => Number(d.slice(5, 7)) - 1 === m;
   const canWrite = can("calendar:write");
 
@@ -148,13 +147,13 @@ export default function CalendarPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Social"
-        title="Content calendar"
-        description="Scheduled posts, shoots and campaign windows in studio time (Asia/Ho Chi Minh)."
+        eyebrow={t("Social")}
+        title={t("Content calendar")}
+        description={t("Scheduled posts, shoots and campaign windows in studio time (Asia/Ho Chi Minh).")}
         actions={
           canWrite ? (
             <Button onClick={() => setEventDialog({ event: null, date: today })}>
-              <Plus /> Add event
+              <Plus /> {t("Add event")}
             </Button>
           ) : undefined
         }
@@ -162,34 +161,34 @@ export default function CalendarPage() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => go(-1)} aria-label="Previous month">
+          <Button variant="outline" size="icon" onClick={() => go(-1)} aria-label={t("Previous month")}>
             <ChevronLeft />
           </Button>
-          <Button variant="outline" size="icon" onClick={() => go(1)} aria-label="Next month">
+          <Button variant="outline" size="icon" onClick={() => go(1)} aria-label={t("Next month")}>
             <ChevronRight />
           </Button>
           <h2 className="display ml-1 text-xl" aria-live="polite">
             {monthTitle}
           </h2>
           <Button variant="ghost" size="sm" onClick={() => setParams({}, { replace: true })}>
-            Today
+            {t("Today")}
           </Button>
-          {isFetching && !isLoading && <span className="eyebrow animate-pulse">Updating</span>}
+          {isFetching && !isLoading && <span className="eyebrow animate-pulse">{t("Updating")}</span>}
         </div>
         <div className="flex items-center gap-4">
           <Legend />
           <Tabs value={view} onValueChange={(v) => setView(v as "month" | "agenda")}>
             <TabsList className="border-b-0">
-              <TabsTrigger value="month">Month</TabsTrigger>
-              <TabsTrigger value="agenda">Agenda</TabsTrigger>
+              <TabsTrigger value="month">{t("Month")}</TabsTrigger>
+              <TabsTrigger value="agenda">{t("Agenda")}</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
       </div>
 
       {error ? (
-        <Notice tone="danger" title="The calendar could not load">
-          {error instanceof Error ? error.message : "Unexpected error"}
+        <Notice tone="danger" title={t("The calendar could not load")}>
+          {error instanceof Error ? error.message : t("Unexpected error")}
         </Notice>
       ) : isLoading ? (
         <Skeleton className="h-[640px] w-full" />
@@ -225,7 +224,7 @@ export default function CalendarPage() {
                         "num flex size-6 items-center justify-center rounded-full text-xs hover:bg-accent",
                         d === today ? "bg-cherry font-semibold text-cream hover:bg-cherry-dark" : inMonth(d) ? "text-foreground" : "text-subtle",
                       )}
-                      aria-label={`Open ${formatLongDay(d)}`}
+                      aria-label={t("Open {day}", { day: formatLongDay(d) })}
                     >
                       {Number(d.slice(8, 10))}
                     </button>
@@ -234,7 +233,7 @@ export default function CalendarPage() {
                         type="button"
                         onClick={() => setEventDialog({ event: null, date: d })}
                         className="rounded-sm p-0.5 text-subtle opacity-0 hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-                        aria-label={`Add event on ${formatLongDay(d)}`}
+                        aria-label={t("Add event on {day}", { day: formatLongDay(d) })}
                       >
                         <Plus className="size-3.5" />
                       </button>
@@ -249,7 +248,7 @@ export default function CalendarPage() {
                   </ul>
                   {more > 0 && (
                     <button type="button" onClick={() => setDayOpen(d)} className="mt-0.5 px-1 text-[11px] text-muted-foreground hover:text-foreground">
-                      +{more} more
+                      {t("+{n} more", { n: more })}
                     </button>
                   )}
                 </div>
@@ -268,7 +267,7 @@ export default function CalendarPage() {
           </SheetHeader>
           <SheetBody>
             {dayOpen && (byDay.get(dayOpen) ?? []).length === 0 ? (
-              <EmptyState icon={<CalendarDays />} title="Nothing planned" className="py-10" />
+              <EmptyState icon={<CalendarDays />} title={t("Nothing planned")} className="py-10" />
             ) : (
               <ul className="space-y-2">
                 {(dayOpen ? byDay.get(dayOpen) ?? [] : []).map((it) => (
@@ -280,7 +279,7 @@ export default function CalendarPage() {
             )}
             {canWrite && dayOpen && (
               <Button variant="outline" size="sm" className="mt-4" onClick={() => setEventDialog({ event: null, date: dayOpen })}>
-                <Plus /> Add event on this day
+                <Plus /> {t("Add event on this day")}
               </Button>
             )}
           </SheetBody>
@@ -296,16 +295,16 @@ function Legend() {
   return (
     <ul className="hidden items-center gap-3 text-[11.5px] text-muted-foreground lg:flex">
       <li className="flex items-center gap-1.5">
-        <span className="h-3 w-1 rounded-full bg-ink-blue" aria-hidden /> Scheduled post
+        <span className="h-3 w-1 rounded-full bg-ink-blue" aria-hidden /> {t("Scheduled post")}
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-3 w-1 rounded-full bg-olive" aria-hidden /> Published
+        <span className="h-3 w-1 rounded-full bg-olive" aria-hidden /> {t("Published")}
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="size-2.5 rounded-xs border border-espresso/30 bg-cream-dark" aria-hidden /> Event
+        <span className="size-2.5 rounded-xs border border-espresso/30 bg-cream-dark" aria-hidden /> {t("Event")}
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-1.5 w-4 rounded-full bg-cherry/70" aria-hidden /> Campaign
+        <span className="h-1.5 w-4 rounded-full bg-cherry/70" aria-hidden /> {t("Campaign")}
       </li>
     </ul>
   );
@@ -367,8 +366,7 @@ function AgendaRow({ it, onClick }: { it: DayItem; onClick: () => void }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{it.item.title}</span>
           <span className="block text-[11.5px] text-muted-foreground">
-            {PILLAR_LABELS[it.item.pillar as ContentPillar] ?? humanize(it.item.pillar)} · {humanize(it.item.format)} · {it.item.target_profile_ids.length} profile
-            {it.item.target_profile_ids.length === 1 ? "" : "s"}
+            {PILLAR_LABELS[it.item.pillar as ContentPillar] ?? humanize(it.item.pillar)} · {humanize(it.item.format)} · {pluralize(it.item.target_profile_ids.length, "profile")}
           </span>
         </span>
         <StatusBadge status={it.item.status} />
@@ -378,7 +376,7 @@ function AgendaRow({ it, onClick }: { it: DayItem; onClick: () => void }) {
   if (it.kind === "event") {
     return (
       <button type="button" onClick={onClick} className={base}>
-        <span className="num w-12 shrink-0 pt-px text-xs text-muted-foreground">{it.item.all_day ? "All day" : formatTime(it.item.starts_at)}</span>
+        <span className="num w-12 shrink-0 pt-px text-xs text-muted-foreground">{it.item.all_day ? t("All day") : formatTime(it.item.starts_at)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{it.item.title}</span>
           <span className="block text-[11.5px] text-muted-foreground">{humanize(it.item.event_type)}</span>
@@ -388,7 +386,7 @@ function AgendaRow({ it, onClick }: { it: DayItem; onClick: () => void }) {
   }
   return (
     <button type="button" onClick={onClick} className={cn(base, "border-l-2 border-l-cherry")}>
-      <span className="w-12 shrink-0 pt-px text-xs text-muted-foreground">Campaign</span>
+      <span className="w-12 shrink-0 pt-px text-xs text-muted-foreground">{t("Campaign")}</span>
       <span className="min-w-0 flex-1 truncate text-sm">{it.item.name}</span>
       <StatusBadge status={it.item.status} />
     </button>
@@ -397,14 +395,14 @@ function AgendaRow({ it, onClick }: { it: DayItem; onClick: () => void }) {
 
 function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<string, DayItem[]>; today: string; onOpen: (it: DayItem) => void }) {
   const withItems = days.filter((d) => (byDay.get(d) ?? []).some((i) => i.kind !== "campaign" || i.edge === "start" || i.edge === "single" || d === days[0]));
-  if (withItems.length === 0) return <EmptyState icon={<CalendarDays />} title="Nothing scheduled this month" description="Approved content appears here once it is scheduled." />;
+  if (withItems.length === 0) return <EmptyState icon={<CalendarDays />} title={t("Nothing scheduled this month")} description={t("Approved content appears here once it is scheduled.")} />;
   return (
     <ol className="space-y-5">
       {withItems.map((d) => (
         <li key={d} className="grid gap-2 md:grid-cols-[11rem_minmax(0,1fr)]">
           <div className={cn("pt-2 text-sm", d === today ? "font-semibold text-cherry" : "text-muted-foreground")}>
-            {formatLongDay(d).replace(/ \d{4}$/, "")}
-            {d === today && <span className="eyebrow ml-2 text-cherry">Today</span>}
+            {formatLongDay(d).replace(/,? \d{4}$/, "")}
+            {d === today && <span className="eyebrow ml-2 text-cherry">{t("Today")}</span>}
           </div>
           <ul className="space-y-1.5">
             {(byDay.get(d) ?? [])
@@ -464,13 +462,13 @@ function EventDialog({ state, onClose, canWrite }: { state: { event: CalEvent | 
       };
       return ev ? apiPatch(`/calendar/events/${ev.id}`, body) : apiPost("/calendar/events", body);
     },
-    onSuccess: () => done(ev ? "Event updated" : "Event added"),
-    onError: (e) => notifyError(e, "Could not save the event"),
+    onSuccess: () => done(ev ? t("Event updated") : t("Event added")),
+    onError: (e) => notifyError(e, t("Could not save the event")),
   });
   const remove = useMutation({
     mutationFn: () => apiDelete(`/calendar/events/${ev!.id}`),
-    onSuccess: () => done("Event deleted"),
-    onError: (e) => notifyError(e, "Could not delete"),
+    onSuccess: () => done(t("Event deleted")),
+    onError: (e) => notifyError(e, t("Could not delete")),
   });
 
   const valid = title.trim() && (allDay ? !!startDate && (!endDate || endDate >= startDate) : !!fromLocalInput(start) && (!end || end >= start));
@@ -479,57 +477,57 @@ function EventDialog({ state, onClose, canWrite }: { state: { event: CalEvent | 
     <Dialog open={!!state} onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>{ev ? (canWrite ? "Edit event" : ev.title) : "Add event"}</DialogTitle>
-          <DialogDescription>Shoots, launches, holidays and meetings that shape the posting plan. Times are studio time.</DialogDescription>
+          <DialogTitle>{ev ? (canWrite ? t("Edit event") : ev.title) : t("Add event")}</DialogTitle>
+          <DialogDescription>{t("Shoots, launches, holidays and meetings that shape the posting plan. Times are studio time.")}</DialogDescription>
         </DialogHeader>
         <fieldset disabled={!canWrite} className="space-y-3.5">
-          <FormField label="Title" htmlFor="ev-title" required>
+          <FormField label={t("Title")} htmlFor="ev-title" required>
             <Input id="ev-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus />
           </FormField>
           <FormGrid>
-            <FormField label="Type" htmlFor="ev-type">
+            <FormField label={t("Type")} htmlFor="ev-type">
               <SelectField id="ev-type" value={type} onValueChange={(v) => setType(v ?? "other")} options={enumOptions(EVENT_TYPES)} disabled={!canWrite} />
             </FormField>
             <label className="flex items-center gap-2 self-end pb-1.5 text-sm">
-              <Switch checked={allDay} onCheckedChange={setAllDay} disabled={!canWrite} /> All day
+              <Switch checked={allDay} onCheckedChange={setAllDay} disabled={!canWrite} /> {t("All day")}
             </label>
             {allDay ? (
               <>
-                <FormField label="Starts" htmlFor="ev-sd" required>
+                <FormField label={t("Starts")} htmlFor="ev-sd" required>
                   <Input id="ev-sd" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 </FormField>
-                <FormField label="Ends (optional)" htmlFor="ev-ed">
+                <FormField label={t("Ends (optional)")} htmlFor="ev-ed">
                   <Input id="ev-ed" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
                 </FormField>
               </>
             ) : (
               <>
-                <FormField label="Starts" htmlFor="ev-s" required>
+                <FormField label={t("Starts")} htmlFor="ev-s" required>
                   <Input id="ev-s" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
                 </FormField>
-                <FormField label="Ends (optional)" htmlFor="ev-e">
+                <FormField label={t("Ends (optional)")} htmlFor="ev-e">
                   <Input id="ev-e" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
                 </FormField>
               </>
             )}
           </FormGrid>
-          <FormField label="Notes" htmlFor="ev-notes">
+          <FormField label={t("Notes")} htmlFor="ev-notes">
             <Textarea id="ev-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
           </FormField>
         </fieldset>
         <DialogFooter className={cn(ev && canWrite && "sm:justify-between")}>
           {ev && canWrite && (
             <Button variant="ghost" className="text-danger" onClick={() => setConfirmDelete(true)}>
-              <Trash2 /> Delete
+              <Trash2 /> {t("Delete")}
             </Button>
           )}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>
-              {canWrite ? "Cancel" : "Close"}
+              {canWrite ? t("Cancel") : t("Close")}
             </Button>
             {canWrite && (
               <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!valid}>
-                {ev ? "Save" : "Add event"}
+                {ev ? t("Save") : t("Add event")}
               </Button>
             )}
           </div>
@@ -537,8 +535,8 @@ function EventDialog({ state, onClose, canWrite }: { state: { event: CalEvent | 
         <ConfirmDialog
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
-          title="Delete this event?"
-          confirmLabel="Delete"
+          title={t("Delete this event?")}
+          confirmLabel={t("Delete")}
           destructive
           onConfirm={() => remove.mutateAsync()}
         />

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiList } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { MediaThumb } from "@/components/data/MediaThumb";
 import { cn } from "@/lib/utils";
 import type { MediaAsset } from "../media/types";
@@ -33,8 +34,8 @@ export function MediaPickerDialog({
     if (open) setSelected(initial);
   }, [open]);
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(timer);
   }, [q]);
 
   const media = useQuery({
@@ -50,12 +51,12 @@ export function MediaPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl">
         <DialogHeader>
-          <DialogTitle>Attach media</DialogTitle>
-          <DialogDescription>Choose up to {MAX} items, in posting order. Media still waiting for consent cannot be attached.</DialogDescription>
+          <DialogTitle>{t("Attach media")}</DialogTitle>
+          <DialogDescription>{t("Choose up to {max} items, in posting order. Media still waiting for consent cannot be attached.", { max: MAX })}</DialogDescription>
         </DialogHeader>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search file name, alt text, tags…" className="pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search file name, alt text, tags…")} className="pl-8" />
         </div>
         <div className="max-h-[52vh] overflow-y-auto scrollbar-thin">
           {media.isLoading ? (
@@ -65,7 +66,7 @@ export function MediaPickerDialog({
               ))}
             </div>
           ) : (media.data?.data ?? []).length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">No media found. Upload files in the Media library.</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">{t("No media found. Upload files in the Media library.")}</p>
           ) : (
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
               {(media.data?.data ?? []).map((m) => {
@@ -83,7 +84,7 @@ export function MediaPickerDialog({
                         blocked && "cursor-not-allowed opacity-50",
                       )}
                       aria-pressed={idx >= 0}
-                      aria-label={`${m.filename}${blocked ? " (pending consent)" : ""}`}
+                      aria-label={blocked ? t("{name} (pending consent)", { name: m.filename }) : m.filename}
                     >
                       <MediaThumb id={m.id} mime={m.mime_type} alt={m.alt_text} />
                       {idx >= 0 && (
@@ -91,7 +92,7 @@ export function MediaPickerDialog({
                           {idx + 1}
                         </span>
                       )}
-                      {blocked && <span className="absolute inset-x-0 bottom-0 bg-espresso/80 px-1 py-0.5 text-center text-[10px] text-cream">Pending consent</span>}
+                      {blocked && <span className="absolute inset-x-0 bottom-0 bg-espresso/80 px-1 py-0.5 text-center text-[10px] text-cream">{t("Pending consent")}</span>}
                     </button>
                     <p className="mt-1 truncate text-[11px] text-muted-foreground">{m.filename}</p>
                   </li>
@@ -102,14 +103,14 @@ export function MediaPickerDialog({
         </div>
         <DialogFooter className="sm:justify-between">
           <span className="self-center text-xs text-muted-foreground">
-            {selected.length} of {MAX} selected
+            {t("{n} of {max} selected", { n: selected.length, max: MAX })}
           </span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button onClick={() => onSave(selected)} loading={saving}>
-              <Check /> Save attachments
+              <Check /> {t("Save attachments")}
             </Button>
           </div>
         </DialogFooter>

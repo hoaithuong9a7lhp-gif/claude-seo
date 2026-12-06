@@ -27,6 +27,7 @@ import { enumOptions, useListQuery } from "@/hooks/useListQuery";
 import { apiGet, apiPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatRelative } from "@/lib/dates";
+import { humanize, t, tn, tx } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { CampaignFormDialog } from "./CampaignFormDialog";
 import { EnrollDialog } from "./EnrollDialog";
@@ -35,9 +36,9 @@ import { MoneyInput } from "./fields";
 import { CAMPAIGN_TRANSITIONS, type Campaign, type Enrollment, type ReferralLeader } from "./types";
 
 const STATUS_COPY: Record<string, string> = {
-  active: "Activating opens enrollment. The economics and disclosure are checked first.",
-  paused: "Pausing stops new enrollments. Existing enrollments continue through verification.",
-  ended: "Ending closes the campaign for good. Ended campaigns can no longer be edited or reactivated.",
+  active: t("Activating opens enrollment. The economics and disclosure are checked first."),
+  paused: t("Pausing stops new enrollments. Existing enrollments continue through verification."),
+  ended: t("Ending closes the campaign for good. Ended campaigns can no longer be edited or reactivated."),
 };
 
 export default function CampaignDetailPage() {
@@ -75,7 +76,15 @@ export default function CampaignDetailPage() {
     onSuccess: (c) => {
       qc.setQueryData(["campaign", id], c);
       void qc.invalidateQueries({ queryKey: ["/campaigns"] });
-      notifySuccess(`Campaign ${c.status === "active" ? "activated" : c.status}`);
+      notifySuccess(
+        c.status === "active"
+          ? t("Campaign activated")
+          : c.status === "paused"
+            ? t("Campaign paused")
+            : c.status === "ended"
+              ? t("Campaign ended")
+              : t("Campaign {status}", { status: humanize(c.status) }),
+      );
     },
   });
 
@@ -92,8 +101,8 @@ export default function CampaignDetailPage() {
     return (
       <>
         <BackLink />
-        <Notice tone="danger" title="Could not load the campaign">
-          {error instanceof Error ? error.message : "The campaign was not found."}
+        <Notice tone="danger" title={t("Could not load the campaign")}>
+          {error instanceof Error ? error.message : t("The campaign was not found.")}
         </Notice>
       </>
     );
@@ -106,36 +115,36 @@ export default function CampaignDetailPage() {
   const canEnroll = perms.can_edit && can("customers:read") && campaign.status === "active" && remaining > 0;
 
   const columns: Column<Enrollment>[] = [
-    { key: "slot", header: "Slot", sortKey: "slot_number", className: "w-16", cell: (e) => <span className="num font-medium">#{e.slot_number}</span> },
+    { key: "slot", header: t("Slot"), sortKey: "slot_number", className: "w-16", cell: (e) => <span className="num font-medium">#{e.slot_number}</span> },
     {
       key: "customer",
-      header: "Customer",
+      header: t("Customer"),
       cell: (e) => (
         <div className="min-w-0">
           <Link to={`/customers/${e.customer_id}`} className="font-medium text-foreground hover:text-cherry hover:underline" onClick={(ev) => ev.stopPropagation()}>
             {e.customer_name}
           </Link>
           <div className="truncate text-[11.5px] text-muted-foreground">
-            {e.customer_type}
-            {e.referrer_name ? ` · referred by ${e.referrer_name}` : ""}
-            {e.creator_name ? ` · creator ${e.creator_name}` : ""}
+            {humanize(e.customer_type)}
+            {e.referrer_name ? ` · ${t("referred by {name}", { name: e.referrer_name })}` : ""}
+            {e.creator_name ? ` · ${t("creator {name}", { name: e.creator_name })}` : ""}
           </div>
         </div>
       ),
     },
-    { key: "status", header: "Status", sortKey: "status", cell: (e) => <StatusBadge status={e.status} /> },
-    { key: "service", header: "Service value", className: "text-right", headerClassName: "text-right", cell: (e) => <MoneyText value={e.service_value} /> },
-    { key: "cashback", header: "Cashback", className: "text-right", headerClassName: "text-right", cell: (e) => <MoneyText value={e.cashback_amount} className="font-medium" /> },
+    { key: "status", header: t("Status"), sortKey: "status", cell: (e) => <StatusBadge status={e.status} /> },
+    { key: "service", header: t("Service value"), className: "text-right", headerClassName: "text-right", cell: (e) => <MoneyText value={e.service_value} /> },
+    { key: "cashback", header: t("Cashback"), className: "text-right", headerClassName: "text-right", cell: (e) => <MoneyText value={e.cashback_amount} className="font-medium" /> },
     {
       key: "payout",
-      header: "Payout",
+      header: t("Payout"),
       className: "hidden md:table-cell",
       headerClassName: "hidden md:table-cell",
       cell: (e) => (e.payout_status ? <StatusBadge status={e.payout_status} /> : <span className="text-subtle">—</span>),
     },
     {
       key: "collab",
-      header: "Collaboration",
+      header: t("Collaboration"),
       className: "hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
       cell: (e) =>
@@ -144,7 +153,7 @@ export default function CampaignDetailPage() {
             <StatusBadge status={e.collaboration_status} />
             {e.verification_due_at && !["verified", "rejected", "cancelled"].includes(e.collaboration_status) && (
               <span className={`text-[11.5px] ${Date.parse(e.verification_due_at) < Date.now() ? "text-danger" : "text-muted-foreground"}`} title={formatDate(e.verification_due_at)}>
-                due {formatRelative(e.verification_due_at)}
+                {t("due {when}", { when: formatRelative(e.verification_due_at) })}
               </span>
             )}
           </div>
@@ -154,7 +163,7 @@ export default function CampaignDetailPage() {
     },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       className: "w-10 text-right",
       cell: (e) => {
         const canComplete = perms.can_edit && e.status === "enrolled";
@@ -164,22 +173,22 @@ export default function CampaignDetailPage() {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for slot ${e.slot_number}`} onClick={(ev) => ev.stopPropagation()}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Actions for slot {n}", { n: e.slot_number })} onClick={(ev) => ev.stopPropagation()}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent onClick={(ev) => ev.stopPropagation()}>
-              {canComplete && <DropdownMenuItem onSelect={() => setCompleting(e)}>Record completed service…</DropdownMenuItem>}
+              {canComplete && <DropdownMenuItem onSelect={() => setCompleting(e)}>{t("Record completed service…")}</DropdownMenuItem>}
               {canVerify && (
                 <DropdownMenuItem onSelect={() => setVerifying(e)}>
-                  <ShieldCheck /> Verify or reject…
+                  <ShieldCheck /> {t("Verify or reject…")}
                 </DropdownMenuItem>
               )}
               {canCancel && (
                 <>
                   {(canComplete || canVerify) && <DropdownMenuSeparator />}
                   <DropdownMenuItem destructive onSelect={() => setCancelling(e)}>
-                    Cancel enrollment…
+                    {t("Cancel enrollment…")}
                   </DropdownMenuItem>
                 </>
               )}
@@ -194,44 +203,46 @@ export default function CampaignDetailPage() {
     <>
       <BackLink />
       <PageHeader
-        eyebrow="Campaign"
+        eyebrow={t("Campaign")}
         title={campaign.name}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={campaign.status} />
             <span>
-              {campaign.starts_at || campaign.ends_at ? `${formatDate(campaign.starts_at)} – ${campaign.ends_at ? formatDate(campaign.ends_at) : "open-ended"}` : "Dates not set"}
+              {campaign.starts_at || campaign.ends_at ? `${formatDate(campaign.starts_at)} – ${campaign.ends_at ? formatDate(campaign.ends_at) : t("open-ended")}` : t("Dates not set")}
             </span>
           </span>
         }
         actions={
           <>
-            {transitions.map((t) => (
-              <Button key={t.to} variant={t.destructive ? "outline" : t.to === "active" ? "default" : "outline"} onClick={() => setPendingStatus(t)}>
-                {t.label}
+            {transitions.map((tr) => (
+              <Button key={tr.to} variant={tr.destructive ? "outline" : tr.to === "active" ? "default" : "outline"} onClick={() => setPendingStatus(tr)}>
+                {tr.label}
               </Button>
             ))}
             {perms.can_edit && campaign.status !== "ended" && (
               <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil /> Edit
+                <Pencil /> {t("Edit")}
               </Button>
             )}
           </>
         }
       />
 
-      <Notice tone="policy" title="Sponsorship disclosure" className="mb-6">
+      <Notice tone="policy" title={t("Sponsorship disclosure")} className="mb-6">
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground">{campaign.disclosure_text}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Every sponsored post must carry this disclosure. Reviews and ratings, including Google reviews, are never required.</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("Every sponsored post must carry this disclosure. Reviews and ratings, including Google reviews, are never required.")}
+        </p>
       </Notice>
 
       <KpiStrip className="mb-6">
-        <KpiTile label="Slots used" value={`${s.slots_used}/${campaign.total_slots}`} hint={`${remaining} remaining`} />
-        <KpiTile label="Awaiting service" value={s.enrolled} />
-        <KpiTile label="Awaiting verification" value={s.service_completed + s.pending_verification} />
-        <KpiTile label="Verified" value={s.verified} hint={s.rejected ? `${s.rejected} rejected` : undefined} />
-        <KpiTile label="Cashback pending" value={formatVND(s.cashback_pending_amount + s.cashback_approved_amount)} hint={`${formatVND(s.cashback_approved_amount)} approved`} href={can("cashback:read") ? `/cashback?campaign_id=${campaign.id}&status=pending,approved` : undefined} />
-        <KpiTile label="Cashback paid" value={formatVND(s.cashback_paid_amount)} hint={`${s.cashback_paid_count} payout(s)`} href={can("cashback:read") ? `/cashback?campaign_id=${campaign.id}&status=paid` : undefined} />
+        <KpiTile label={t("Slots used")} value={`${s.slots_used}/${campaign.total_slots}`} hint={t("{n} remaining", { n: remaining })} />
+        <KpiTile label={t("Awaiting service")} value={s.enrolled} />
+        <KpiTile label={t("Awaiting verification")} value={s.service_completed + s.pending_verification} />
+        <KpiTile label={t("Verified")} value={s.verified} hint={s.rejected ? t("{n} rejected", { n: s.rejected }) : undefined} />
+        <KpiTile label={t("Cashback pending")} value={formatVND(s.cashback_pending_amount + s.cashback_approved_amount)} hint={t("{amount} approved", { amount: formatVND(s.cashback_approved_amount) })} href={can("cashback:read") ? `/cashback?campaign_id=${campaign.id}&status=pending,approved` : undefined} />
+        <KpiTile label={t("Cashback paid")} value={formatVND(s.cashback_paid_amount)} hint={tn(s.cashback_paid_count, "{n} payout", "{n} payouts")} href={can("cashback:read") ? `/cashback?campaign_id=${campaign.id}&status=paid` : undefined} />
       </KpiStrip>
 
       <div className="mb-8 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -243,28 +254,28 @@ export default function CampaignDetailPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <TabsList>
             <TabsTrigger value="enrollments">
-              Enrollments <Badge tone="muted">{s.total_enrollments}</Badge>
+              {t("Enrollments")} <Badge tone="muted">{s.total_enrollments}</Badge>
             </TabsTrigger>
             <TabsTrigger value="referrals">
-              Referrals <Badge tone="muted">{s.referrals}</Badge>
+              {t("Referrals")} <Badge tone="muted">{s.referrals}</Badge>
             </TabsTrigger>
           </TabsList>
           {perms.can_edit && (
-            <Button onClick={() => setEnrolling(true)} disabled={!canEnroll} title={canEnroll ? undefined : campaign.status !== "active" ? "Activate the campaign to enroll customers" : "No slots remaining"}>
-              <UserPlus /> Enroll customer
+            <Button onClick={() => setEnrolling(true)} disabled={!canEnroll} title={canEnroll ? undefined : campaign.status !== "active" ? t("Activate the campaign to enroll customers") : t("No slots remaining")}>
+              <UserPlus /> {t("Enroll customer")}
             </Button>
           )}
         </div>
 
         <TabsContent value="enrollments">
           {perms.can_edit && campaign.status !== "active" && (
-            <p className="mb-3 text-xs text-muted-foreground">Enrollment opens when the campaign is active.</p>
+            <p className="mb-3 text-xs text-muted-foreground">{t("Enrollment opens when the campaign is active.")}</p>
           )}
           <FilterBar
             q={list.params.q}
             onQueryChange={(v) => list.setParam("q", v)}
-            searchPlaceholder="Customer, referral code or creator handle"
-            filters={[{ key: "status", label: "Status", value: list.params.status, options: enumOptions(ENROLLMENT_STATUSES), onChange: (v) => list.setParam("status", v) }]}
+            searchPlaceholder={t("Customer, referral code or creator handle")}
+            filters={[{ key: "status", label: t("Status"), value: list.params.status, options: enumOptions(ENROLLMENT_STATUSES), onChange: (v) => list.setParam("status", v) }]}
             onReset={() => list.setParams({ q: undefined, status: undefined })}
           />
           <DataTable
@@ -277,8 +288,8 @@ export default function CampaignDetailPage() {
             onSortChange={(sort, order) => list.setParams({ sort, order })}
             empty={
               <EmptyState
-                title={list.params.q || list.params.status ? "No enrollments match these filters" : "No enrollments yet"}
-                description={campaign.status === "active" ? "Enroll customers after checking their eligibility." : "Activate the campaign to start enrolling customers."}
+                title={list.params.q || list.params.status ? t("No enrollments match these filters") : t("No enrollments yet")}
+                description={campaign.status === "active" ? t("Enroll customers after checking their eligibility.") : t("Activate the campaign to start enrolling customers.")}
               />
             }
           />
@@ -286,22 +297,22 @@ export default function CampaignDetailPage() {
         </TabsContent>
 
         <TabsContent value="referrals">
-          <SectionHeading title="Referral leaderboard" />
-          {!campaign.referral_enabled && <Notice className="mb-3">Referral attribution is turned off for this campaign.</Notice>}
+          <SectionHeading title={t("Referral leaderboard")} />
+          {!campaign.referral_enabled && <Notice className="mb-3">{t("Referral attribution is turned off for this campaign.")}</Notice>}
           {referrals.isLoading ? (
             <Skeleton className="h-40" />
           ) : (referrals.data ?? []).length === 0 ? (
-            <EmptyState title="No referrals yet" description="Referrals appear when an enrolled customer used another customer's referral code." />
+            <EmptyState title={t("No referrals yet")} description={t("Referrals appear when an enrolled customer used another customer's referral code.")} />
           ) : (
             <div className="rounded-md border border-border bg-surface">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">#</TableHead>
-                    <TableHead>Referrer</TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead className="text-right">Referrals</TableHead>
-                    <TableHead className="text-right">Qualified</TableHead>
+                    <TableHead>{t("Referrer")}</TableHead>
+                    <TableHead>{t("Code")}</TableHead>
+                    <TableHead className="text-right">{t("Referrals")}</TableHead>
+                    <TableHead className="text-right">{t("Qualified")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -321,7 +332,7 @@ export default function CampaignDetailPage() {
                 </TableBody>
               </Table>
               <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                A referral qualifies when the referred customer's enrollment is verified. Referral attribution never depends on reviews or ratings.
+                {t("A referral qualifies when the referred customer's enrollment is verified. Referral attribution never depends on reviews or ratings.")}
               </p>
             </div>
           )}
@@ -336,7 +347,7 @@ export default function CampaignDetailPage() {
       <ConfirmDialog
         open={!!pendingStatus}
         onOpenChange={(o) => !o && setPendingStatus(null)}
-        title={`${pendingStatus?.label ?? ""} “${campaign.name}”?`}
+        title={t("{action} “{name}”?", { action: pendingStatus?.label ?? "", name: campaign.name })}
         description={pendingStatus ? STATUS_COPY[pendingStatus.to] : undefined}
         confirmLabel={pendingStatus?.label}
         destructive={pendingStatus?.destructive}
@@ -344,7 +355,7 @@ export default function CampaignDetailPage() {
           try {
             await changeStatus.mutateAsync(pendingStatus!.to);
           } catch (e) {
-            notifyError(e, "Could not change the campaign status");
+            notifyError(e, t("Could not change the campaign status"));
             throw e;
           }
         }}
@@ -356,7 +367,7 @@ export default function CampaignDetailPage() {
 function BackLink() {
   return (
     <Link to="/campaigns" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-cherry">
-      <ArrowLeft className="size-3.5" /> All campaigns
+      <ArrowLeft className="size-3.5" /> {t("All campaigns")}
     </Link>
   );
 }
@@ -364,32 +375,34 @@ function BackLink() {
 function EconomicsCard({ campaign: c }: { campaign: Campaign }) {
   const crit = c.eligibility_criteria;
   const rules: string[] = [
-    crit.new_customers_only ? "New customers only (no completed visits)" : "New and returning customers",
-    crit.customer_types.length ? `Customer type: ${crit.customer_types.join(", ")}` : "Any customer type",
-    crit.allowed_areas.length ? `Areas: ${crit.allowed_areas.join(", ")}` : "Any area",
-    crit.eligible_service_categories.length ? `Services: ${crit.eligible_service_categories.map((x) => x.replace(/_/g, " ")).join(", ")}` : "Any service",
-    ...(crit.requires_marketing_consent ? ["Marketing consent required"] : []),
-    ...(crit.requires_referral_code ? ["Referral code required"] : []),
-    ...(crit.requires_creator_collaboration ? ["Agreed creator collaboration required"] : []),
+    crit.new_customers_only ? t("New customers only (no completed visits)") : t("New and returning customers"),
+    crit.customer_types.length ? t("Customer type: {types}", { types: crit.customer_types.map(humanize).join(", ") }) : t("Any customer type"),
+    crit.allowed_areas.length ? t("Areas: {areas}", { areas: crit.allowed_areas.join(", ") }) : t("Any area"),
+    crit.eligible_service_categories.length ? t("Services: {services}", { services: crit.eligible_service_categories.map(humanize).join(", ") }) : t("Any service"),
+    ...(crit.requires_marketing_consent ? [t("Marketing consent required")] : []),
+    ...(crit.requires_referral_code ? [t("Referral code required")] : []),
+    ...(crit.requires_creator_collaboration ? [t("Agreed creator collaboration required")] : []),
   ];
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Economics & eligibility</CardTitle>
+        <CardTitle>{t("Economics & eligibility")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="display text-2xl leading-snug">
-          Pay <span className="num text-cherry">{formatVND(c.effective_price)}</span> effective; cashback up to{" "}
-          <span className="num text-cherry">{formatVND(c.max_cashback)}</span>.
+          {tx("Pay {price} effective; cashback up to {cashback}.", {
+            price: <span className="num text-cherry">{formatVND(c.effective_price)}</span>,
+            cashback: <span className="num text-cherry">{formatVND(c.max_cashback)}</span>,
+          })}
         </p>
         <dl className="grid grid-cols-3 gap-3 border-y border-border py-3 text-sm">
-          <Fact label="Max eligible service">
+          <Fact label={t("Max eligible service")}>
             <MoneyText value={c.max_service_value} />
           </Fact>
-          <Fact label="Effective price">
+          <Fact label={t("Effective price")}>
             <MoneyText value={c.effective_price} />
           </Fact>
-          <Fact label="Max cashback">
+          <Fact label={t("Max cashback")}>
             <MoneyText value={c.max_cashback} />
           </Fact>
         </dl>
@@ -402,19 +415,22 @@ function EconomicsCard({ campaign: c }: { campaign: Campaign }) {
           ))}
         </ul>
         <dl className="grid grid-cols-3 gap-3 text-sm">
-          <Fact label="Verification window">{c.verification_window_days} days</Fact>
-          <Fact label="Creator verification">{c.requires_creator_verification ? "Required" : "Not required"}</Fact>
-          <Fact label="Referrals">{c.referral_enabled ? "Tracked" : "Off"}</Fact>
+          <Fact label={t("Verification window")}>{tn(c.verification_window_days, "{n} day", "{n} days")}</Fact>
+          <Fact label={t("Creator verification")}>{c.requires_creator_verification ? t("Required") : t("Not required")}</Fact>
+          <Fact label={t("Referrals")}>{c.referral_enabled ? t("Tracked") : t("Off")}</Fact>
         </dl>
         {c.description && <p className="text-sm text-muted-foreground">{c.description}</p>}
         {c.terms && (
           <details className="text-sm">
-            <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Terms</summary>
+            <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">{t("Terms")}</summary>
             <p className="mt-2 whitespace-pre-wrap">{c.terms}</p>
           </details>
         )}
         <p className="text-[11.5px] text-muted-foreground">
-          Created <DateText value={c.created_at} withTime={false} /> · updated <DateText value={c.updated_at} relative />
+          {tx("Created {created} · updated {updated}", {
+            created: <DateText value={c.created_at} withTime={false} />,
+            updated: <DateText value={c.updated_at} relative />,
+          })}
         </p>
       </CardContent>
     </Card>
@@ -434,7 +450,7 @@ function QuoteCard({ campaign }: { campaign: Campaign }) {
   const [value, setValue] = useState<number | null>(campaign.max_service_value);
   const quote = useMutation({
     mutationFn: (service_value: number) => apiPost<CashbackQuote>(`/campaigns/${campaign.id}/cashback-quote`, { service_value }),
-    onError: (e) => notifyError(e, "Could not calculate the cashback"),
+    onError: (e) => notifyError(e, t("Could not calculate the cashback")),
   });
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -445,27 +461,33 @@ function QuoteCard({ campaign }: { campaign: Campaign }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-1.5">
-          <Calculator className="size-3.5" /> Cashback calculator
+          <Calculator className="size-3.5" /> {t("Cashback calculator")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <form onSubmit={onSubmit} className="flex items-end gap-2">
-          <FormField label="Service value" htmlFor="qc-value" className="flex-1">
+          <FormField label={t("Service value")} htmlFor="qc-value" className="flex-1">
             <MoneyInput id="qc-value" value={value} onChange={setValue} />
           </FormField>
           <Button type="submit" variant="outline" loading={quote.isPending} disabled={value === null}>
-            Calculate
+            {t("Calculate")}
           </Button>
         </form>
         {q ? (
           <dl className="divide-y divide-border rounded-md border border-border text-sm">
-            <QuoteRow label="Service value" value={q.service_value} />
-            <QuoteRow label="Eligible value" value={q.eligible_value} hint={q.over_cap_amount > 0 ? `${formatVND(q.over_cap_amount)} above the cap` : undefined} />
-            <QuoteRow label="Cashback" value={q.cashback} strong />
-            <QuoteRow label="Customer pays" value={q.customer_net_cost} />
+            <QuoteRow label={t("Service value")} value={q.service_value} />
+            <QuoteRow
+              label={t("Eligible value")}
+              value={q.eligible_value}
+              hint={q.over_cap_amount > 0 ? t("{amount} above the cap", { amount: formatVND(q.over_cap_amount) }) : undefined}
+            />
+            <QuoteRow label={t("Cashback")} value={q.cashback} strong />
+            <QuoteRow label={t("Customer pays")} value={q.customer_net_cost} />
           </dl>
         ) : (
-          <p className="text-xs text-muted-foreground">Enter what a service costs to see the cashback and what the customer pays after it, as the server calculates it.</p>
+          <p className="text-xs text-muted-foreground">
+            {t("Enter what a service costs to see the cashback and what the customer pays after it, as the server calculates it.")}
+          </p>
         )}
       </CardContent>
     </Card>

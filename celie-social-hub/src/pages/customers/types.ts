@@ -1,5 +1,6 @@
 import { type CustomerLanguage } from "@shared/constants";
-import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
+import { LANGUAGE_LABELS, humanize, t } from "@/lib/i18n";
+import { formatShortDate } from "@/lib/dates";
 
 export type CustomerType = "local" | "international";
 
@@ -139,51 +140,51 @@ export const CONSENT_CHANNEL_LABELS: Record<string, string> = {
   email: "Email",
   messenger: "Messenger",
   instagram_dm: "Instagram DM",
-  phone: "Phone call",
+  phone: t("Phone call"),
 };
 
 export const CONSENT_SOURCE_LABELS: Record<string, string> = {
-  in_person: "In person at the studio",
-  web_form: "Web form (opt-in)",
-  direct_message: "Direct message",
-  phone: "Phone call",
+  in_person: t("In person at the studio"),
+  web_form: t("Web form (opt-in)"),
+  direct_message: t("Direct message"),
+  phone: t("Phone call"),
   email: "Email",
-  admin_correction: "Admin correction",
+  admin_correction: t("Admin correction"),
 };
 
 export const ACQUISITION_LABELS: Record<string, string> = {
-  walk_in: "Walk-in",
+  walk_in: t("Walk-in"),
   facebook: "Facebook",
   instagram: "Instagram",
   tiktok: "TikTok",
   zalo: "Zalo",
   google_maps: "Google Maps",
-  referral: "Referral",
-  creator: "Creator",
-  website: "Website",
-  event: "Event",
-  hotel_partner: "Hotel partner",
-  other: "Other",
+  referral: t("Referral"),
+  creator: t("Creator"),
+  website: t("Website"),
+  event: t("Event"),
+  hotel_partner: t("Hotel partner"),
+  other: t("Other"),
 };
 
 export const DATA_SOURCE_LABELS: Record<string, string> = {
-  manual_entry: "Staff entry",
-  self_submitted_form: "Customer's own form",
-  walk_in: "Walk-in",
-  csv_import: "CSV import",
+  manual_entry: t("Staff entry"),
+  self_submitted_form: t("Customer's own form"),
+  walk_in: t("Walk-in"),
+  csv_import: t("CSV import"),
 };
 
-export const MATCH_LABELS: Record<string, string> = { phone: "phone", email: "email", social_handle: "social handle", name: "same name" };
+export const MATCH_LABELS: Record<string, string> = { phone: t("phone"), email: "email", social_handle: t("social handle"), name: t("same name") };
 
 export const languageLabel = (v: string | null | undefined) => (v ? (LANGUAGE_LABELS[v as CustomerLanguage] ?? humanize(v)) : "—");
 export const channelLabel = (v: string) => CONSENT_CHANNEL_LABELS[v] ?? humanize(v);
 
-/** "01 Jan – 14 Jan" style stay window for international guests (YYYY-MM-DD values, timezone-free). */
+/** "01/01 – 14/01" (vi) / "01 Jan – 14 Jan" (en) stay window for international guests (YYYY-MM-DD values). */
 export function stayWindow(start: string | null, end: string | null): string | null {
   if (!start && !end) return null;
-  const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
+  const fmt = (d: string) => formatShortDate(d);
   if (start && end) return `${fmt(start)} – ${fmt(end)}`;
-  return start ? `from ${fmt(start)}` : `until ${fmt(end!)}`;
+  return start ? t("from {date}", { date: fmt(start) }) : t("until {date}", { date: fmt(end!) });
 }
 
 /** Is the guest in town today (studio date)? */

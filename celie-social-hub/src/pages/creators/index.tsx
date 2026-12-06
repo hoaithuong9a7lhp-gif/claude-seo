@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/data/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { t } from "@/lib/i18n";
 import { CollaborationsTab } from "./CollaborationsTab";
 import { CreatorFormDialog } from "./CreatorFormDialog";
 import { CreatorSheet } from "./CreatorSheet";
@@ -31,14 +32,14 @@ export default function CreatorsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Customers"
-        title="Creators"
-        description="Real local creators, reviewed on merit, with separately agreed collaborations and a manual verification window. Follower counts are self-reported or checked by hand; nothing is scraped."
+        eyebrow={t("Customers")}
+        title={t("Creators")}
+        description={t("Real local creators, reviewed on merit, with separately agreed collaborations and a manual verification window. Follower counts are self-reported or checked by hand; nothing is scraped.")}
       />
       <Tabs value={tab} onValueChange={onTabChange}>
         <TabsList className="mb-1">
-          <TabsTrigger value="creators">Creators</TabsTrigger>
-          <TabsTrigger value="collaborations">Collaborations</TabsTrigger>
+          <TabsTrigger value="creators">{t("Creators")}</TabsTrigger>
+          <TabsTrigger value="collaborations">{t("Collaborations")}</TabsTrigger>
         </TabsList>
         <TabsContent value="creators">
           <CreatorsTab selectedId={selectedId} onSelect={setSelected} onAdd={() => setEditing(null)} />

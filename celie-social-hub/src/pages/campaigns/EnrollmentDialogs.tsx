@@ -16,6 +16,7 @@ import { enumOptions } from "@/hooks/useListQuery";
 import { apiList, apiPost, isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/dates";
+import { humanize, t } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { MoneyInput } from "./fields";
@@ -96,16 +97,16 @@ export function CompleteServiceDialog({ enrollment, campaign, onOpenChange }: { 
     onSuccess: (r) => {
       invalidate();
       notifySuccess(
-        "Service recorded",
+        t("Service recorded"),
         r.status === "pending_verification"
-          ? `Cashback ${formatVND(r.quote.cashback)} awaits creator deliverable verification.`
-          : `Cashback ${formatVND(r.quote.cashback)} — ready for manual verification.`,
+          ? t("Cashback {amount} awaits creator deliverable verification.", { amount: formatVND(r.quote.cashback) })
+          : t("Cashback {amount} — ready for manual verification.", { amount: formatVND(r.quote.cashback) }),
       );
       onOpenChange(false);
     },
     onError: (e) => {
       if (isApiError(e) && (e.status === 422 || e.status === 400 || e.status === 409)) setError([e.message, ...e.detailLines].join(" — "));
-      else notifyError(e, "Could not record the service");
+      else notifyError(e, t("Could not record the service"));
     },
   });
 
@@ -113,53 +114,56 @@ export function CompleteServiceDialog({ enrollment, campaign, onOpenChange }: { 
     <Dialog open={!!enrollment} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Record completed service</DialogTitle>
+          <DialogTitle>{t("Record completed service")}</DialogTitle>
           <DialogDescription>
-            Slot #{enrollment?.slot_number} · {enrollment?.customer_name}. Enter what the service actually cost; cashback is calculated from the campaign economics.
+            {t("Slot #{slot} · {name}. Enter what the service actually cost; cashback is calculated from the campaign economics.", {
+              slot: enrollment?.slot_number ?? "",
+              name: enrollment?.customer_name ?? "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <FormGrid>
           {can("bookings:read") && (
-            <FormField label="Booking" htmlFor="cs-booking" className="sm:col-span-2" hint="Optional. Picking one fills in its price, time and category.">
+            <FormField label={t("Booking")} htmlFor="cs-booking" className="sm:col-span-2" hint={t("Optional. Picking one fills in its price, time and category.")}>
               <SelectField
                 id="cs-booking"
                 value={bookingId}
                 onValueChange={pickBooking}
-                emptyLabel="No booking"
+                emptyLabel={t("No booking")}
                 options={bookingOptions.map((b) => ({
                   value: b.id,
-                  label: `${formatDateTime(b.scheduled_at)} · ${b.service_name} (${b.status})${b.price_final ?? b.price_quoted ? ` · ${formatVND(b.price_final ?? b.price_quoted)}` : ""}`,
+                  label: `${formatDateTime(b.scheduled_at)} · ${b.service_name} (${humanize(b.status)})${b.price_final ?? b.price_quoted ? ` · ${formatVND(b.price_final ?? b.price_quoted)}` : ""}`,
                 }))}
               />
             </FormField>
           )}
-          <FormField label="Service value" htmlFor="cs-value" required>
+          <FormField label={t("Service value")} htmlFor="cs-value" required>
             <MoneyInput id="cs-value" value={value} onChange={setValue} required />
           </FormField>
-          <FormField label="Service date" htmlFor="cs-date" required hint="Studio time. Starts the creator verification window.">
+          <FormField label={t("Service date")} htmlFor="cs-date" required hint={t("Studio time. Starts the creator verification window.")}>
             <Input id="cs-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
           </FormField>
-          <FormField label="Service category" htmlFor="cs-cat" className="sm:col-span-2">
-            <SelectField id="cs-cat" value={category} onValueChange={setCategory} options={categoryOptions} emptyLabel="Not specified" />
+          <FormField label={t("Service category")} htmlFor="cs-cat" className="sm:col-span-2">
+            <SelectField id="cs-cat" value={category} onValueChange={setCategory} options={categoryOptions} emptyLabel={t("Not specified")} />
           </FormField>
         </FormGrid>
         {quote && (
           <div className="grid grid-cols-3 divide-x divide-border rounded-md border border-border bg-muted/40 text-sm">
-            <QuoteCell label="Eligible value" value={quote.eligible_value} />
-            <QuoteCell label="Cashback" value={quote.cashback} strong />
-            <QuoteCell label="Customer pays" value={quote.customer_net_cost} />
+            <QuoteCell label={t("Eligible value")} value={quote.eligible_value} />
+            <QuoteCell label={t("Cashback")} value={quote.cashback} strong />
+            <QuoteCell label={t("Customer pays")} value={quote.customer_net_cost} />
           </div>
         )}
         {quote && quote.cashback === 0 && (
-          <Notice tone="warning">The service value is at or below the effective price, so there is no cashback for this enrollment.</Notice>
+          <Notice tone="warning">{t("The service value is at or below the effective price, so there is no cashback for this enrollment.")}</Notice>
         )}
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button disabled={value === null || !date} loading={save.isPending} onClick={() => save.mutate()}>
-            Record service
+            {t("Record service")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -196,14 +200,18 @@ export function VerifyEnrollmentDialog({ enrollment, campaign, onOpenChange }: {
     onSuccess: (r) => {
       invalidate();
       notifySuccess(
-        decision === "verified" ? "Enrollment verified" : "Enrollment rejected",
-        decision === "verified" ? (r.payout_id ? "A pending cashback payout was created for approval." : "No cashback is due for this service.") : "The slot is released.",
+        decision === "verified" ? t("Enrollment verified") : t("Enrollment rejected"),
+        decision === "verified"
+          ? r.payout_id
+            ? t("A pending cashback payout was created for approval.")
+            : t("No cashback is due for this service.")
+          : t("The slot is released."),
       );
       onOpenChange(false);
     },
     onError: (e) => {
       if (isApiError(e) && (e.status === 422 || e.status === 400 || e.status === 409)) setError([e.message, ...e.detailLines].join(" — "));
-      else notifyError(e, "Could not save the decision");
+      else notifyError(e, t("Could not save the decision"));
     },
   });
 
@@ -213,54 +221,56 @@ export function VerifyEnrollmentDialog({ enrollment, campaign, onOpenChange }: {
     <Dialog open={!!enrollment} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Verify enrollment</DialogTitle>
+          <DialogTitle>{t("Verify enrollment")}</DialogTitle>
           <DialogDescription>
-            Slot #{enrollment?.slot_number} · {enrollment?.customer_name}. Confirm the service took place as recorded. Verification creates a pending cashback payout
-            that a manager approves separately.
+            {t(
+              "Slot #{slot} · {name}. Confirm the service took place as recorded. Verification creates a pending cashback payout that a manager approves separately.",
+              { slot: enrollment?.slot_number ?? "", name: enrollment?.customer_name ?? "" },
+            )}
           </DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-2 gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm">
           <div>
-            <dt className="text-xs text-muted-foreground">Service value</dt>
+            <dt className="text-xs text-muted-foreground">{t("Service value")}</dt>
             <dd>
               <MoneyText value={enrollment?.service_value} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Cashback</dt>
+            <dt className="text-xs text-muted-foreground">{t("Cashback")}</dt>
             <dd>
               <MoneyText value={enrollment?.cashback_amount} className="font-semibold text-cherry" />
             </dd>
           </div>
           {enrollment?.creator_name && (
             <div className="col-span-2">
-              <dt className="text-xs text-muted-foreground">Creator collaboration</dt>
+              <dt className="text-xs text-muted-foreground">{t("Creator collaboration")}</dt>
               <dd className="flex items-center gap-2">
                 {enrollment.creator_name}
-                {enrollment.collaboration_status ? <StatusBadge status={enrollment.collaboration_status} /> : <span className="text-subtle">none recorded</span>}
+                {enrollment.collaboration_status ? <StatusBadge status={enrollment.collaboration_status} /> : <span className="text-subtle">{t("none recorded")}</span>}
               </dd>
             </div>
           )}
         </dl>
         {collabOpen && decision === "verified" && (
-          <Notice tone="warning" title="Creator deliverables are not verified yet">
-            Verify the creator's agreed deliverables and disclosure first (Creators → Collaborations); the API refuses verification until then.
+          <Notice tone="warning" title={t("Creator deliverables are not verified yet")}>
+            {t("Verify the creator's agreed deliverables and disclosure first (Creators → Collaborations); the API refuses verification until then.")}
           </Notice>
         )}
-        <div className="flex gap-2" role="radiogroup" aria-label="Decision">
+        <div className="flex gap-2" role="radiogroup" aria-label={t("Decision")}>
           {(["verified", "rejected"] as const).map((d) => (
             <Button key={d} type="button" variant={decision === d ? (d === "rejected" ? "destructive" : "default") : "outline"} role="radio" aria-checked={decision === d} onClick={() => setDecision(d)}>
-              {d === "verified" ? "Verify" : "Reject"}
+              {d === "verified" ? t("Verify") : t("Reject")}
             </Button>
           ))}
         </div>
-        <FormField label="Notes" htmlFor="ve-notes" required={decision === "rejected"} hint={decision === "rejected" ? "Explain why the enrollment is rejected." : "Optional."}>
+        <FormField label={t("Notes")} htmlFor="ve-notes" required={decision === "rejected"} hint={decision === "rejected" ? t("Explain why the enrollment is rejected.") : t("Optional.")}>
           <Textarea id="ve-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
         </FormField>
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={decision === "rejected" ? "destructive" : "default"}
@@ -268,7 +278,7 @@ export function VerifyEnrollmentDialog({ enrollment, campaign, onOpenChange }: {
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            {decision === "verified" ? "Verify enrollment" : "Reject enrollment"}
+            {decision === "verified" ? t("Verify enrollment") : t("Reject enrollment")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -288,31 +298,33 @@ export function CancelEnrollmentDialog({ enrollment, campaign, onOpenChange }: {
     mutationFn: () => apiPost<Enrollment>(`/enrollments/${enrollment!.id}/cancel`, { reason: reason.trim() }),
     onSuccess: () => {
       invalidate();
-      notifySuccess("Enrollment cancelled", "The slot is released; any unpaid cashback and open collaborations were cancelled.");
+      notifySuccess(t("Enrollment cancelled"), t("The slot is released; any unpaid cashback and open collaborations were cancelled."));
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not cancel the enrollment"),
+    onError: (e) => notifyError(e, t("Could not cancel the enrollment")),
   });
 
   return (
     <Dialog open={!!enrollment} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Cancel enrollment</DialogTitle>
+          <DialogTitle>{t("Cancel enrollment")}</DialogTitle>
           <DialogDescription>
-            Slot #{enrollment?.slot_number} · {enrollment?.customer_name}. The slot is released, pending or approved cashback is cancelled, and open creator collaborations
-            for this enrollment are cancelled.
+            {t(
+              "Slot #{slot} · {name}. The slot is released, pending or approved cashback is cancelled, and open creator collaborations for this enrollment are cancelled.",
+              { slot: enrollment?.slot_number ?? "", name: enrollment?.customer_name ?? "" },
+            )}
           </DialogDescription>
         </DialogHeader>
-        <FormField label="Reason" htmlFor="ce-reason" required>
+        <FormField label={t("Reason")} htmlFor="ce-reason" required>
           <Textarea id="ce-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         </FormField>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Keep enrollment
+            {t("Keep enrollment")}
           </Button>
           <Button variant="destructive" disabled={reason.trim().length < 3} loading={save.isPending} onClick={() => save.mutate()}>
-            Cancel enrollment
+            {t("Cancel enrollment")}
           </Button>
         </DialogFooter>
       </DialogContent>

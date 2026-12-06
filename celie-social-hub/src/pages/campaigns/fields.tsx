@@ -4,6 +4,7 @@ import type { EligibilityCheck } from "@shared/campaign";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { formatInt, t, tServer } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Whole-đồng amount input. Shows thousands separators; the value is an integer or null. */
@@ -29,7 +30,7 @@ export function MoneyInput({
         inputMode="numeric"
         autoComplete="off"
         className="num pr-7"
-        value={value === null ? "" : value.toLocaleString("en-US")}
+        value={value === null ? "" : formatInt(value)}
         onChange={(e) => {
           const digits = e.target.value.replace(/[^\d]/g, "");
           const n = digits ? Number(digits) : null;
@@ -110,13 +111,13 @@ export function EligibilityChecklist({ checks, className }: { checks: Eligibilit
               "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full",
               c.passed ? "bg-success-50 text-success" : "bg-danger-50 text-danger",
             )}
-            aria-label={c.passed ? "Passed" : "Failed"}
+            aria-label={c.passed ? t("Passed") : t("Failed")}
           >
             {c.passed ? <Check className="size-3" /> : <X className="size-3" />}
           </span>
           <span className="min-w-0">
-            <span className={cn(!c.passed && "font-medium text-danger")}>{c.label}</span>
-            {c.detail && <span className="block text-xs text-muted-foreground">{c.detail}</span>}
+            <span className={cn(!c.passed && "font-medium text-danger")}>{tServer(c.label)}</span>
+            {c.detail && <span className="block text-xs text-muted-foreground">{tServer(c.detail)}</span>}
           </span>
         </li>
       ))}

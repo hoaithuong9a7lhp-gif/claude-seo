@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Eye, Handshake, MoreHorizontal, Pencil } from "lucide-react";
 import { type CustomerLanguage } from "@shared/constants";
-import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { LANGUAGE_LABELS, humanize, t, tn, tx } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -54,7 +54,7 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
         <SheetContent side="right" width="lg">
           {isLoading || !c ? (
             <div className="space-y-3 p-5">
-              <SheetTitle className="sr-only">Loading creator</SheetTitle>
+              <SheetTitle className="sr-only">{t("Loading creator")}</SheetTitle>
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-72" />
               <Skeleton className="mt-6 h-64" />
@@ -68,7 +68,7 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                 </SheetDescription>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <StatusBadge status={c.status} />
-                  {c.disclosure_agreed ? <Badge tone="success">Disclosure agreed</Badge> : <Badge tone="warning">No disclosure agreement</Badge>}
+                  {c.disclosure_agreed ? <Badge tone="success">{t("Disclosure agreed")}</Badge> : <Badge tone="warning">{t("No disclosure agreement")}</Badge>}
                 </div>
                 {reviewMoves.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -80,7 +80,7 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                           size="sm"
                           variant={m.to === "approved" ? "default" : m.destructive ? "outline" : "outline"}
                           disabled={needsDisclosure}
-                          title={needsDisclosure ? "The creator must agree to sponsorship disclosure first" : undefined}
+                          title={needsDisclosure ? t("The creator must agree to sponsorship disclosure first") : undefined}
                           onClick={() => setReview(m)}
                         >
                           {m.label}
@@ -92,7 +92,7 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
               </SheetHeader>
               <SheetBody>
                 <dl className="divide-y divide-border">
-                  <Row label="Profile">
+                  <Row label={t("Profile")}>
                     {c.profile_url ? (
                       <a href={c.profile_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-cherry hover:underline">
                         {c.profile_url.replace(/^https?:\/\//, "")}
@@ -100,17 +100,17 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                       </a>
                     ) : null}
                   </Row>
-                  <Row label="Followers">
+                  <Row label={t("Followers")}>
                     {c.follower_count !== null ? (
                       <span>
                         <span className="num">{formatNumber(c.follower_count)}</span>{" "}
-                        <span className="text-xs text-muted-foreground">({c.follower_count_source.replace(/_/g, " ")})</span>
+                        <span className="text-xs text-muted-foreground">({humanize(c.follower_count_source)})</span>
                       </span>
                     ) : null}
                   </Row>
-                  <Row label="Audience area">{c.audience_area}</Row>
-                  <Row label="Languages">{c.languages.map((l) => LANGUAGE_LABELS[l as CustomerLanguage] ?? l).join(", ")}</Row>
-                  <Row label="Niches">
+                  <Row label={t("Audience area")}>{c.audience_area}</Row>
+                  <Row label={t("Languages")}>{c.languages.map((l) => LANGUAGE_LABELS[l as CustomerLanguage] ?? l).join(", ")}</Row>
+                  <Row label={t("Niches")}>
                     {c.niches.length ? (
                       <span className="flex flex-wrap gap-1">
                         {c.niches.map((n) => (
@@ -121,21 +121,21 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                       </span>
                     ) : null}
                   </Row>
-                  <Row label="Contact">
+                  <Row label={t("Contact")}>
                     {c.has_contact || c.has_payout_details ? (
                       <span className="flex flex-wrap items-center gap-2">
-                        <Mono>{c.contact_hint ?? "hidden"}</Mono>
+                        <Mono>{c.contact_hint ?? t("hidden")}</Mono>
                         {c.permissions.can_reveal_contact && (
                           <Button variant="link" size="sm" className="text-xs" onClick={() => setRevealOpen(true)}>
-                            <Eye /> Reveal
+                            <Eye /> {t("Reveal")}
                           </Button>
                         )}
                       </span>
                     ) : null}
                   </Row>
-                  <Row label="Disclosure agreed">{c.disclosure_agreed_at ? <DateText value={c.disclosure_agreed_at} /> : null}</Row>
-                  <Row label="Application notes">{c.application_notes ? <span className="whitespace-pre-wrap">{c.application_notes}</span> : null}</Row>
-                  <Row label="Review">
+                  <Row label={t("Disclosure agreed")}>{c.disclosure_agreed_at ? <DateText value={c.disclosure_agreed_at} /> : null}</Row>
+                  <Row label={t("Application notes")}>{c.application_notes ? <span className="whitespace-pre-wrap">{c.application_notes}</span> : null}</Row>
+                  <Row label={t("Review")}>
                     {c.reviewed_at ? (
                       <span>
                         {c.reviewed_by_name ?? "—"} · <DateText value={c.reviewed_at} />
@@ -143,24 +143,24 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                       </span>
                     ) : null}
                   </Row>
-                  <Row label="Added">
+                  <Row label={t("Added")}>
                     <DateText value={c.created_at} />
                   </Row>
                 </dl>
 
                 <SectionHeading
-                  title={`Collaborations (${c.collaborations.length})`}
+                  title={t("Collaborations ({n})", { n: c.collaborations.length })}
                   className="mt-6"
                   action={
                     c.permissions.can_edit ? (
-                      <Button size="sm" variant="outline" disabled={!canCollaborate} title={canCollaborate ? undefined : "Only approved creators who agreed to disclosure"} onClick={() => setCollabFor(c)}>
-                        <Handshake /> New collaboration
+                      <Button size="sm" variant="outline" disabled={!canCollaborate} title={canCollaborate ? undefined : t("Only approved creators who agreed to disclosure")} onClick={() => setCollabFor(c)}>
+                        <Handshake /> {t("New collaboration")}
                       </Button>
                     ) : undefined
                   }
                 />
                 {c.collaborations.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No collaborations yet.</p>
+                  <p className="text-sm text-muted-foreground">{t("No collaborations yet.")}</p>
                 ) : (
                   <ul className="space-y-2">
                     {c.collaborations.map((col) => {
@@ -174,31 +174,29 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
                                 {col.verification_state !== "closed" && col.verification_state !== "not_started" && (
                                   <StatusBadge status={col.verification_state} label={VERIFICATION_STATE_LABELS[col.verification_state]} />
                                 )}
-                                <span className="text-xs text-muted-foreground">{col.campaign_name ?? "No campaign"}</span>
+                                <span className="text-xs text-muted-foreground">{col.campaign_name ?? t("No campaign")}</span>
                               </div>
                               <p className="mt-1">{deliverablesSummary(col.agreed_deliverables)}</p>
                               <p className="mt-0.5 text-xs text-muted-foreground">
                                 {col.verification_due_at && col.verification_state !== "closed" ? (
-                                  <>
-                                    Verify by <DateText value={col.verification_due_at} />
-                                  </>
+                                  tx("Verify by {date}", { date: <DateText value={col.verification_due_at} /> })
                                 ) : col.verified_at ? (
-                                  <>
-                                    {col.status === "verified" ? "Verified" : "Reviewed"} by {col.verified_by_name ?? "—"} · <DateText value={col.verified_at} />
-                                  </>
+                                  col.status === "verified" ? (
+                                    tx("Verified by {name} · {date}", { name: col.verified_by_name ?? "—", date: <DateText value={col.verified_at} /> })
+                                  ) : (
+                                    tx("Reviewed by {name} · {date}", { name: col.verified_by_name ?? "—", date: <DateText value={col.verified_at} /> })
+                                  )
                                 ) : (
-                                  <>
-                                    Agreed <DateText value={col.agreed_at ?? col.created_at} withTime={false} />
-                                  </>
+                                  tx("Agreed {date}", { date: <DateText value={col.agreed_at ?? col.created_at} withTime={false} /> })
                                 )}
-                                {col.deliverable_links?.length ? ` · ${col.deliverable_links.length} link(s)` : ""}
+                                {col.deliverable_links?.length ? ` · ${tn(col.deliverable_links.length, "{n} link", "{n} links")}` : ""}
                               </p>
-                              {col.verification_notes && <p className="mt-1 text-xs text-muted-foreground">Note: {col.verification_notes}</p>}
+                              {col.verification_notes && <p className="mt-1 text-xs text-muted-foreground">{t("Note: {note}", { note: col.verification_notes })}</p>}
                             </div>
                             {items && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon-sm" aria-label="Collaboration actions">
+                                  <Button variant="ghost" size="icon-sm" aria-label={t("Collaboration actions")}>
                                     <MoreHorizontal />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -215,7 +213,7 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
               {c.permissions.can_edit && (
                 <SheetFooter>
                   <Button variant="outline" onClick={() => onEdit(c)}>
-                    <Pencil /> Edit creator
+                    <Pencil /> {t("Edit creator")}
                   </Button>
                 </SheetFooter>
               )}
@@ -244,6 +242,19 @@ export function CreatorSheet({ creatorId, onOpenChange, onEdit }: { creatorId: s
   );
 }
 
+/** Toast after a review move; English keeps the original "Creator <status>" wording. */
+function reviewDoneMessage(status: string): string {
+  const messages: Record<string, string> = {
+    reviewing: t("Creator in review"),
+    approved: t("Creator approved"),
+    rejected: t("Creator rejected"),
+    active: t("Creator active"),
+    paused: t("Creator paused"),
+    ended: t("Creator ended"),
+  };
+  return messages[status] ?? t("Creator updated");
+}
+
 function ReviewDialog({
   creator,
   move,
@@ -264,10 +275,10 @@ function ReviewDialog({
     mutationFn: () => apiPost<Creator>(`/creators/${creator.id}/review`, { status: move!.to, notes: notes.trim() || null }),
     onSuccess: (r) => {
       onDone();
-      notifySuccess(`Creator ${r.status === "reviewing" ? "in review" : r.status}`);
+      notifySuccess(reviewDoneMessage(r.status));
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not update the creator"),
+    onError: (e) => notifyError(e, t("Could not update the creator")),
   });
   return (
     <Dialog open={!!move} onOpenChange={onOpenChange}>
@@ -278,18 +289,18 @@ function ReviewDialog({
           </DialogTitle>
           <DialogDescription>
             {move?.to === "approved"
-              ? "Approve on merit: audience fit, content quality and the disclosure agreement. Approval never depends on reviews or ratings."
+              ? t("Approve on merit: audience fit, content quality and the disclosure agreement. Approval never depends on reviews or ratings.")
               : move?.to === "rejected"
-                ? "The reason is kept with the application and in the audit log."
-                : "The change is recorded in the audit log."}
+                ? t("The reason is kept with the application and in the audit log.")
+                : t("The change is recorded in the audit log.")}
           </DialogDescription>
         </DialogHeader>
-        <FormField label="Notes" htmlFor="rv-notes" required={requiresNotes} hint={requiresNotes ? "Required for a rejection." : "Optional."}>
+        <FormField label={t("Notes")} htmlFor="rv-notes" required={requiresNotes} hint={requiresNotes ? t("Required for a rejection.") : t("Optional.")}>
           <Textarea id="rv-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </FormField>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant={move?.destructive ? "destructive" : "default"} disabled={requiresNotes && !notes.trim()} loading={save.isPending} onClick={() => save.mutate()}>
             {move?.label}
@@ -312,47 +323,47 @@ function RevealContactDialog({ creator, open, onOpenChange }: { creator: Creator
   const reveal = useMutation({
     mutationFn: () => apiPost<{ contact: string | null; payout_details: string | null }>(`/creators/${creator.id}/reveal-contact`, { reason: reason.trim() }),
     onSuccess: setResult,
-    onError: (e) => notifyError(e, "Could not reveal the contact"),
+    onError: (e) => notifyError(e, t("Could not reveal the contact")),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Reveal contact details</DialogTitle>
-          <DialogDescription>Contact details are encrypted. Each reveal is written to the audit log with your reason.</DialogDescription>
+          <DialogTitle>{t("Reveal contact details")}</DialogTitle>
+          <DialogDescription>{t("Contact details are encrypted. Each reveal is written to the audit log with your reason.")}</DialogDescription>
         </DialogHeader>
         {result ? (
           <dl className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Contact</dt>
-              <dd>{result.contact ? <Mono className="text-sm text-foreground">{result.contact}</Mono> : <span className="text-subtle">None on file</span>}</dd>
+              <dt className="text-xs text-muted-foreground">{t("Contact")}</dt>
+              <dd>{result.contact ? <Mono className="text-sm text-foreground">{result.contact}</Mono> : <span className="text-subtle">{t("None on file")}</span>}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Payout details</dt>
+              <dt className="text-xs text-muted-foreground">{t("Payout details")}</dt>
               <dd>
                 {result.payout_details ? (
                   <Mono className="text-sm text-foreground">{result.payout_details}</Mono>
                 ) : (
-                  <span className="text-subtle">{creator.has_payout_details ? "Visible only to people who record payments" : "None on file"}</span>
+                  <span className="text-subtle">{creator.has_payout_details ? t("Visible only to people who record payments") : t("None on file")}</span>
                 )}
               </dd>
             </div>
           </dl>
         ) : (
           <>
-            <FormField label="Reason" htmlFor="rc-reason" required hint="e.g. confirming the collaboration schedule">
+            <FormField label={t("Reason")} htmlFor="rc-reason" required hint={t("e.g. confirming the collaboration schedule")}>
               <Input id="rc-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
             </FormField>
-            <Notice tone="policy">Use these details only for one-to-one coordination the creator agreed to. Never for bulk or unsolicited messages.</Notice>
+            <Notice tone="policy">{t("Use these details only for one-to-one coordination the creator agreed to. Never for bulk or unsolicited messages.")}</Notice>
           </>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t("Close")}
           </Button>
           {!result && (
             <Button disabled={reason.trim().length < 3} loading={reveal.isPending} onClick={() => reveal.mutate()}>
-              Reveal
+              {t("Reveal")}
             </Button>
           )}
         </DialogFooter>

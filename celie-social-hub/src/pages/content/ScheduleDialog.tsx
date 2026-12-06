@@ -11,8 +11,9 @@ import { Notice } from "@/components/data/Notice";
 import { PlatformMark, isHumanOnly, platformLabel } from "@/components/social/PlatformMark";
 import { apiList, apiPost } from "@/lib/api";
 import { addDaysToDate, fromLocalInput, toLocalInput, todayStudio } from "@/lib/dates";
+import { t, tn } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { SocialProfile } from "../social-profiles/types";
 import type { ContentDetail } from "./types";
 
@@ -54,33 +55,33 @@ export function ScheduleDialog({
       apiPost<{ manual_tasks_created: number; api_profiles: number }>(`/content/${content.id}/schedule`, { scheduled_at: iso, profile_ids: selected }),
     onSuccess: (r) => {
       const parts = [];
-      if (r.api_profiles) parts.push(`${pluralize(r.api_profiles, "profile")} will publish through the Meta API`);
-      if (r.manual_tasks_created) parts.push(`${pluralize(r.manual_tasks_created, "manual posting task")} created`);
-      notifySuccess("Content scheduled", parts.join(" · "));
+      if (r.api_profiles) parts.push(tn(r.api_profiles, "{n} profile will publish through the Meta API", "{n} profiles will publish through the Meta API"));
+      if (r.manual_tasks_created) parts.push(tn(r.manual_tasks_created, "{n} manual posting task created", "{n} manual posting tasks created"));
+      notifySuccess(t("Content scheduled"), parts.join(" · "));
       onScheduled();
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not schedule"),
+    onError: (e) => notifyError(e, t("Could not schedule")),
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Schedule “{content.title}”</DialogTitle>
+          <DialogTitle>{t("Schedule “{title}”", { title: content.title })}</DialogTitle>
           <DialogDescription>
-            Times are studio time (Asia/Ho Chi Minh). Connected business accounts publish the approved text exactly; every other profile gets a manual posting task.
+            {t("Times are studio time (Asia/Ho Chi Minh). Connected business accounts publish the approved text exactly; every other profile gets a manual posting task.")}
           </DialogDescription>
         </DialogHeader>
 
-        <FormField label="Publish at" htmlFor="sch-when" required error={inPast ? "Choose a time at least one minute from now." : null}>
+        <FormField label={t("Publish at")} htmlFor="sch-when" required error={inPast ? t("Choose a time at least one minute from now.") : null}>
           <Input id="sch-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="max-w-60" />
         </FormField>
 
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <span className="text-[13px] font-medium">Profiles</span>
-            <span className="text-xs text-muted-foreground">{selected.length} selected</span>
+            <span className="text-[13px] font-medium">{t("Profiles")}</span>
+            <span className="text-xs text-muted-foreground">{t("{n} selected", { n: selected.length })}</span>
           </div>
           <div className="max-h-72 overflow-y-auto rounded-md border border-border scrollbar-thin">
             {profiles.isLoading ? (
@@ -89,7 +90,7 @@ export function ScheduleDialog({
                 <Skeleton className="h-8" />
               </div>
             ) : rows.length === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground">No active social profiles. Add one in Social profiles first.</p>
+              <p className="p-4 text-sm text-muted-foreground">{t("No active social profiles. Add one in Social profiles first.")}</p>
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((p) => {
@@ -110,7 +111,7 @@ export function ScheduleDialog({
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
-                            <Hand className="size-3" /> {isHumanOnly(p.platform) ? "Human-operated" : "Manual"}
+                            <Hand className="size-3" /> {isHumanOnly(p.platform) ? t("Human-operated") : t("Manual")}
                           </span>
                         )}
                       </label>
@@ -123,30 +124,30 @@ export function ScheduleDialog({
         </div>
 
         {manual.length > 0 && (
-          <Notice tone="info" title={`${pluralize(manual.length, "manual posting task")} will be created`}>
+          <Notice tone="info" title={tn(manual.length, "{n} manual posting task will be created", "{n} manual posting tasks will be created")}>
             <ul className="space-y-0.5">
               {manual.map((p) => (
                 <li key={p.id}>
-                  {p.display_name} → {p.assigned_operator_name ?? "unassigned (assign an operator on the profile)"}
-                  {isHumanOnly(p.platform) ? " · personal profile, posted by hand" : ""}
+                  {p.display_name} → {p.assigned_operator_name ?? t("unassigned (assign an operator on the profile)")}
+                  {isHumanOnly(p.platform) ? ` · ${t("personal profile, posted by hand")}` : ""}
                 </li>
               ))}
             </ul>
-            <p className="mt-1">The task appears in Daily tasks on the publish date, with the approved caption to copy exactly.</p>
+            <p className="mt-1">{t("The task appears in Daily tasks on the publish date, with the approved caption to copy exactly.")}</p>
           </Notice>
         )}
         {igNeedsMedia && (
-          <Notice tone="warning" title="Instagram needs media">
-            Attach at least one image or video before scheduling to a connected Instagram account.
+          <Notice tone="warning" title={t("Instagram needs media")}>
+            {t("Attach at least one image or video before scheduling to a connected Instagram account.")}
           </Notice>
         )}
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button onClick={() => schedule.mutate()} loading={schedule.isPending} disabled={!iso || inPast || selected.length === 0 || igNeedsMedia}>
-            Schedule
+            {t("Schedule post")}
           </Button>
         </DialogFooter>
       </DialogContent>

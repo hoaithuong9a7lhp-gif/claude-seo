@@ -1,4 +1,5 @@
 import type { DeliverableType } from "@shared/constants";
+import { t } from "@/lib/i18n";
 
 export interface Creator {
   id: string;
@@ -73,28 +74,28 @@ export interface Collaboration {
 /** Review moves the API accepts (mirrors the Worker's REVIEW_TRANSITIONS). */
 export const REVIEW_TRANSITIONS: Record<string, { to: string; label: string; destructive?: boolean }[]> = {
   applied: [
-    { to: "reviewing", label: "Start review" },
-    { to: "approved", label: "Approve" },
-    { to: "rejected", label: "Reject", destructive: true },
+    { to: "reviewing", label: t("Start review") },
+    { to: "approved", label: t("Approve") },
+    { to: "rejected", label: t("Reject"), destructive: true },
   ],
   reviewing: [
-    { to: "approved", label: "Approve" },
-    { to: "rejected", label: "Reject", destructive: true },
+    { to: "approved", label: t("Approve") },
+    { to: "rejected", label: t("Reject"), destructive: true },
   ],
   approved: [
-    { to: "active", label: "Mark active" },
-    { to: "paused", label: "Pause" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "active", label: t("Mark active") },
+    { to: "paused", label: t("Pause") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
   active: [
-    { to: "paused", label: "Pause" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "paused", label: t("Pause") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
   paused: [
-    { to: "active", label: "Resume" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "active", label: t("Resume") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
-  rejected: [{ to: "reviewing", label: "Reconsider" }],
+  rejected: [{ to: "reviewing", label: t("Reconsider") }],
   ended: [],
 };
 
@@ -104,27 +105,27 @@ export const PLATFORM_NAMES: Record<string, string> = {
   facebook: "Facebook",
   threads: "Threads",
   youtube: "YouTube",
-  blog: "Blog",
-  other: "Other",
+  blog: t("Blog"),
+  other: t("Other"),
 };
 
 export const DELIVERABLE_LABELS: Record<DeliverableType, string> = {
-  instagram_post: "Instagram post",
-  instagram_reel: "Instagram reel",
-  instagram_story: "Instagram story",
-  tiktok_video: "TikTok video",
-  facebook_post: "Facebook post",
-  threads_post: "Threads post",
-  youtube_video: "YouTube video",
-  blog_post: "Blog post",
+  instagram_post: t("Instagram post"),
+  instagram_reel: t("Instagram reel"),
+  instagram_story: t("Instagram story"),
+  tiktok_video: t("TikTok video"),
+  facebook_post: t("Facebook post"),
+  threads_post: t("Threads post"),
+  youtube_video: t("YouTube video"),
+  blog_post: t("Blog post"),
 };
 
 export const VERIFICATION_STATE_LABELS: Record<Collaboration["verification_state"], string> = {
-  not_started: "Window not started",
-  on_track: "On track",
-  due_soon: "Due soon",
-  overdue: "Overdue",
-  closed: "Closed",
+  not_started: t("Window not started"),
+  on_track: t("On track"),
+  due_soon: t("Due soon"),
+  overdue: t("Overdue"),
+  closed: t("Closed"),
 };
 
 export function deliverablesSummary(items: AgreedDeliverable[] | null | undefined): string {

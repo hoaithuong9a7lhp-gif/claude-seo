@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarDays, Download, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { BOOKING_SOURCES } from "@shared/constants";
-import { humanize } from "@/lib/i18n";
+import { humanize, t, tServer } from "@/lib/i18n";
 import { formatVND } from "@/lib/format";
 import { ConfirmDialog, DataTable, DateText, EmptyState, FilterBar, FormField, MoneyText, Notice, PageHeader, Pagination, StatusBadge, type Column } from "@/components/data";
 import { Badge } from "@/components/ui/badge";
@@ -22,13 +22,22 @@ import { ServicesPanel } from "./ServicesPanel";
 import { BOOKING_SOURCE_LABELS, BOOKING_TRANSITIONS, STATUS_ACTION_LABELS, type BookingRow, type BookingStatus } from "./types";
 
 const STATUS_FILTERS = [
-  { value: "requested,confirmed", label: "Requested or confirmed" },
-  { value: "requested", label: "Requested" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "no_show", label: "No-show" },
+  { value: "requested,confirmed", label: t("Requested or confirmed") },
+  { value: "requested", label: humanize("requested") },
+  { value: "confirmed", label: humanize("confirmed") },
+  { value: "completed", label: humanize("completed") },
+  { value: "cancelled", label: humanize("cancelled") },
+  { value: "no_show", label: t("No-show") },
 ];
+
+/** Toast after a status change from the actions menu or the status dialog. */
+const STATUS_CHANGED: Record<BookingStatus, string> = {
+  requested: t("Booking moved back to requested"),
+  confirmed: t("Booking confirmed"),
+  completed: t("Booking completed"),
+  cancelled: t("Booking cancelled"),
+  no_show: t("Booking marked as no-show"),
+};
 
 const UI_KEYS = ["tab", "view", "new"];
 
@@ -97,80 +106,80 @@ export default function BookingsPage() {
     onSuccess: (res, v) => {
       void qc.invalidateQueries({ queryKey: ["/bookings"] });
       if (v.booking.customer_id) void qc.invalidateQueries({ queryKey: ["customer", v.booking.customer_id] });
-      notifySuccess(`Booking ${humanize(v.to).toLowerCase()}`, v.booking.customer_name ?? undefined);
+      notifySuccess(STATUS_CHANGED[v.to], v.booking.customer_name ?? undefined);
       if (res.hint) setHint({ text: res.hint, campaignId: res.data.campaign_id });
     },
     // The status dialog shows its own error inline.
-    onError: (e, v) => !v.fromDialog && notifyError(e, "Could not change the status"),
+    onError: (e, v) => !v.fromDialog && notifyError(e, t("Could not change the status")),
   });
 
   const remove = useMutation({
     mutationFn: (b: BookingRow) => apiDelete(`/bookings/${b.id}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["/bookings"] });
-      notifySuccess("Booking deleted");
+      notifySuccess(t("Booking deleted"));
     },
-    onError: (e) => notifyError(e, "Could not delete the booking"),
+    onError: (e) => notifyError(e, t("Could not delete the booking")),
   });
 
   const onSaved = (r: BookingSaved) => {
-    notifySuccess(r.created ? "Booking created" : "Booking updated", bookingLabel(r.booking));
+    notifySuccess(r.created ? t("Booking created") : t("Booking updated"), bookingLabel(r.booking));
     setWarnings(r.warnings.length ? { label: bookingLabel(r.booking), lines: r.warnings } : null);
   };
 
   const columns: Column<BookingRow>[] = [
     {
       key: "when",
-      header: "When",
+      header: t("When"),
       sortKey: "scheduled_at",
       cell: (b) => (
         <div className="whitespace-nowrap">
           <DateText value={b.scheduled_at} withTime={false} className="text-foreground" />
           <div className="num text-[11.5px] text-muted-foreground">
-            {formatTime(b.scheduled_at)} · {b.duration_min} min
+            {formatTime(b.scheduled_at)} · {t("{n} min", { n: b.duration_min })}
           </div>
         </div>
       ),
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("Customer"),
       cell: (b) =>
         b.customer_id ? (
           <Link to={`/customers/${b.customer_id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-foreground hover:text-cherry hover:underline">
-            {b.customer_name ?? "Customer"}
+            {b.customer_name ?? t("Customer")}
           </Link>
         ) : (
-          <span className="text-muted-foreground">Walk-in (no record)</span>
+          <span className="text-muted-foreground">{t("Walk-in (no record)")}</span>
         ),
     },
     {
       key: "service",
-      header: "Service",
+      header: t("Service"),
       cell: (b) => (
         <span className="flex items-center gap-1.5">
           <span className="line-clamp-1">{b.service_name}</span>
-          {b.campaign_enrollment_id && <Badge tone="info">Campaign</Badge>}
+          {b.campaign_enrollment_id && <Badge tone="info">{t("Campaign")}</Badge>}
         </span>
       ),
     },
-    { key: "tech", header: "Technician", cell: (b) => b.technician ?? <span className="text-subtle">—</span>, className: "hidden md:table-cell", headerClassName: "hidden md:table-cell" },
-    { key: "status", header: "Status", sortKey: "status", cell: (b) => <StatusBadge status={b.status} /> },
+    { key: "tech", header: t("Technician"), cell: (b) => b.technician ?? <span className="text-subtle">—</span>, className: "hidden md:table-cell", headerClassName: "hidden md:table-cell" },
+    { key: "status", header: t("Status"), sortKey: "status", cell: (b) => <StatusBadge status={b.status} /> },
     {
       key: "source",
-      header: "Via",
+      header: t("Via"),
       cell: (b) => <span className="text-muted-foreground">{BOOKING_SOURCE_LABELS[b.source] ?? humanize(b.source)}</span>,
       className: "hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
     },
     {
       key: "price",
-      header: "Price",
+      header: t("Price"),
       cell: (b) =>
         b.price_final != null ? (
           <MoneyText value={b.price_final} />
         ) : (
-          <span title="Quoted">
+          <span title={t("Quoted")}>
             <MoneyText value={b.price_quoted} className="text-muted-foreground" />
           </span>
         ),
@@ -179,7 +188,7 @@ export default function BookingsPage() {
     },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       className: "w-10 text-right",
       cell: (b) => {
         if (!canWrite) return null;
@@ -190,7 +199,7 @@ export default function BookingsPage() {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${bookingLabel(b)}`} onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Actions for {name}", { name: bookingLabel(b) })} onClick={(e) => e.stopPropagation()}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
@@ -208,13 +217,13 @@ export default function BookingsPage() {
                 <>
                   {next.length > 0 && <DropdownMenuSeparator />}
                   <DropdownMenuItem onSelect={() => setForm({ booking: b })}>
-                    <Pencil /> Edit
+                    <Pencil /> {t("Edit")}
                   </DropdownMenuItem>
                 </>
               )}
               {deletable && (
                 <DropdownMenuItem destructive onSelect={() => setDeleting(b)}>
-                  <Trash2 /> Delete
+                  <Trash2 /> {t("Delete")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -229,9 +238,9 @@ export default function BookingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Operations"
-        title="Bookings"
-        description="Appointments entered by staff or from a confirmed inquiry. Completing a visit updates the customer's status."
+        eyebrow={t("Operations")}
+        title={t("Bookings")}
+        description={t("Appointments entered by staff or from a confirmed inquiry. Completing a visit updates the customer's status.")}
         actions={
           tab === "bookings" ? (
             <>
@@ -239,14 +248,14 @@ export default function BookingsPage() {
                 variant="outline"
                 onClick={() => {
                   const { page: _p, page_size: _s, sort: _so, order: _o, ...filters } = list.requestParams;
-                  void downloadCsv("/bookings/export.csv", filters, "celie-bookings.csv").catch((e) => notifyError(e, "Export failed"));
+                  void downloadCsv("/bookings/export.csv", filters, "celie-bookings.csv").catch((e) => notifyError(e, t("Export failed")));
                 }}
               >
-                <Download /> Export CSV
+                <Download /> {t("Export CSV")}
               </Button>
               {canWrite && (
                 <Button onClick={() => setForm({ booking: null, customerId: p.customer_id ?? null })}>
-                  <Plus /> New booking
+                  <Plus /> {t("New booking")}
                 </Button>
               )}
             </>
@@ -256,8 +265,8 @@ export default function BookingsPage() {
 
       <Tabs value={tab} onValueChange={setTab} className="mb-4">
         <TabsList className="gap-4">
-          <TabsTrigger value="bookings">Bookings</TabsTrigger>
-          <TabsTrigger value="services">Services &amp; prices</TabsTrigger>
+          <TabsTrigger value="bookings">{t("Bookings")}</TabsTrigger>
+          <TabsTrigger value="services">{t("Services & prices")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -266,35 +275,35 @@ export default function BookingsPage() {
       ) : (
         <div className="space-y-3">
           {warnings && (
-            <Notice tone="warning" title="Saved, with a possible overlap" icon={<AlertTriangle />}>
+            <Notice tone="warning" title={t("Saved, with a possible overlap")} icon={<AlertTriangle />}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-muted-foreground">{warnings.label}</p>
                   <ul className="mt-1 list-disc pl-5">
                     {warnings.lines.map((w) => (
-                      <li key={w}>{w}</li>
+                      <li key={w}>{tServer(w)}</li>
                     ))}
                   </ul>
-                  <p className="mt-1 text-muted-foreground">The booking was kept. Reschedule or change the technician if needed.</p>
+                  <p className="mt-1 text-muted-foreground">{t("The booking was kept. Reschedule or change the technician if needed.")}</p>
                 </div>
-                <Button size="icon-sm" variant="ghost" aria-label="Dismiss" onClick={() => setWarnings(null)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t("Dismiss")} onClick={() => setWarnings(null)}>
                   <X />
                 </Button>
               </div>
             </Notice>
           )}
           {hint && (
-            <Notice tone="info" title="Campaign follow-up">
+            <Notice tone="info" title={t("Campaign follow-up")}>
               <div className="flex items-start justify-between gap-3">
                 <p>
-                  {hint.text}{" "}
+                  {tServer(hint.text)}{" "}
                   {hint.campaignId && (
                     <Link to={`/campaigns/${hint.campaignId}`} className="font-medium text-cherry hover:underline">
-                      Open the campaign
+                      {t("Open the campaign")}
                     </Link>
                   )}
                 </p>
-                <Button size="icon-sm" variant="ghost" aria-label="Dismiss" onClick={() => setHint(null)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t("Dismiss")} onClick={() => setHint(null)}>
                   <X />
                 </Button>
               </div>
@@ -305,18 +314,18 @@ export default function BookingsPage() {
             <Tabs value={upcoming ? "upcoming" : "all"} onValueChange={(v) => list.setParam("view", v === "all" ? "all" : undefined)}>
               <TabsList className="gap-3">
                 <TabsTrigger value="upcoming" className="text-xs">
-                  Upcoming
+                  {t("Upcoming")}
                 </TabsTrigger>
                 <TabsTrigger value="all" className="text-xs">
-                  All
+                  {t("All")}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-            {upcoming && <span className="text-[11.5px] text-muted-foreground">Requested and confirmed bookings from now on, soonest first.</span>}
+            {upcoming && <span className="text-[11.5px] text-muted-foreground">{t("Requested and confirmed bookings from now on, soonest first.")}</span>}
             {p.customer_id && (
               <Badge tone="info" className="gap-1.5">
-                One customer
-                <button type="button" aria-label="Show all customers" onClick={() => list.setParam("customer_id", undefined)}>
+                {t("One customer")}
+                <button type="button" aria-label={t("Show all customers")} onClick={() => list.setParam("customer_id", undefined)}>
                   <X />
                 </button>
               </Badge>
@@ -326,18 +335,18 @@ export default function BookingsPage() {
           <FilterBar
             q={p.q}
             onQueryChange={(v) => list.setParam("q", v)}
-            searchPlaceholder="Customer, service or technician…"
+            searchPlaceholder={t("Customer, service or technician…")}
             onReset={filtersActive ? () => list.setParams({ q: undefined, status: undefined, from: undefined, to: undefined, source: undefined, technician: undefined, customer_id: undefined }) : undefined}
             filters={[
-              { key: "status", label: "statuses", value: p.status, options: upcoming ? STATUS_FILTERS.slice(1, 3) : STATUS_FILTERS, onChange: (v) => list.setParam("status", v) },
-              { key: "source", label: "sources", value: p.source, options: enumOptions(BOOKING_SOURCES, BOOKING_SOURCE_LABELS), onChange: (v) => list.setParam("source", v) },
+              { key: "status", label: t("Status"), value: p.status, options: upcoming ? STATUS_FILTERS.slice(1, 3) : STATUS_FILTERS, onChange: (v) => list.setParam("status", v) },
+              { key: "source", label: t("Source"), value: p.source, options: enumOptions(BOOKING_SOURCES, BOOKING_SOURCE_LABELS), onChange: (v) => list.setParam("source", v) },
             ]}
           >
-            <DebouncedInput value={p.technician} onChange={(v) => list.setParam("technician", v)} placeholder="Technician (exact)" className="w-full sm:w-40" />
+            <DebouncedInput value={p.technician} onChange={(v) => list.setParam("technician", v)} placeholder={t("Technician (exact)")} className="w-full sm:w-40" />
             <div className="flex items-center gap-1.5">
-              <Input type="date" aria-label="From date" value={p.from ?? ""} onChange={(e) => list.setParam("from", e.target.value || undefined)} className="w-36" />
-              <span className="text-xs text-muted-foreground">to</span>
-              <Input type="date" aria-label="To date" value={p.to ?? ""} min={p.from} onChange={(e) => list.setParam("to", e.target.value || undefined)} className="w-36" />
+              <Input type="date" aria-label={t("From date")} value={p.from ?? ""} onChange={(e) => list.setParam("from", e.target.value || undefined)} className="w-36" />
+              <span className="text-xs text-muted-foreground">{t("to")}</span>
+              <Input type="date" aria-label={t("To date")} value={p.to ?? ""} min={p.from} onChange={(e) => list.setParam("to", e.target.value || undefined)} className="w-36" />
             </div>
           </FilterBar>
 
@@ -353,12 +362,12 @@ export default function BookingsPage() {
             empty={
               <EmptyState
                 icon={<CalendarDays />}
-                title={filtersActive ? "No bookings match" : upcoming ? "Nothing coming up" : "No bookings yet"}
-                description={filtersActive ? "Clear the filters to see more." : upcoming ? "Switch to All to see past bookings." : "Bookings appear here once staff enter them."}
+                title={filtersActive ? t("No bookings match") : upcoming ? t("Nothing coming up") : t("No bookings yet")}
+                description={filtersActive ? t("Clear the filters to see more.") : upcoming ? t("Switch to All to see past bookings.") : t("Bookings appear here once staff enter them.")}
                 action={
                   canWrite && !filtersActive ? (
                     <Button onClick={() => setForm({ booking: null })}>
-                      <Plus /> New booking
+                      <Plus /> {t("New booking")}
                     </Button>
                   ) : undefined
                 }
@@ -381,9 +390,9 @@ export default function BookingsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title="Delete this booking?"
-        description={deleting ? `${bookingLabel(deleting)}. Use Cancel instead if the customer cancelled; deleting removes it from reports.` : undefined}
-        confirmLabel="Delete booking"
+        title={t("Delete this booking?")}
+        description={deleting ? t("{booking}. Use Cancel instead if the customer cancelled; deleting removes it from reports.", { booking: bookingLabel(deleting) }) : undefined}
+        confirmLabel={t("Delete booking")}
         destructive
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync(deleting);
@@ -398,8 +407,8 @@ function DebouncedInput({ value, onChange, placeholder, className }: { value: st
   useEffect(() => setText(value ?? ""), [value]);
   useEffect(() => {
     if ((value ?? "") === text) return;
-    const t = setTimeout(() => onChange(text.trim() || undefined), 400);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => onChange(text.trim() || undefined), 400);
+    return () => clearTimeout(timer);
   }, [text, value, onChange]);
   return <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={className} />;
 }
@@ -444,41 +453,41 @@ function StatusDialog({
               await onSubmit(completing ? { price_final: priceNum, reason: reason.trim() || null } : { reason: reason.trim() || null });
               onOpenChange(false);
             } catch (err) {
-              setError(err instanceof ApiError ? err.message : "Could not change the status");
+              setError(err instanceof ApiError ? err.message : t("Could not change the status"));
             } finally {
               setBusy(false);
             }
           }}
         >
           <DialogHeader>
-            <DialogTitle>{completing ? "Mark booking completed" : to === "cancelled" ? "Cancel booking" : "Mark as no-show"}</DialogTitle>
+            <DialogTitle>{completing ? t("Mark booking completed") : to === "cancelled" ? t("Cancel booking") : t("Mark as no-show")}</DialogTitle>
             {b && <DialogDescription>{bookingLabel(b)}</DialogDescription>}
           </DialogHeader>
           <div className="space-y-3">
             {completing && (
               <FormField
-                label="Final price (VND)"
+                label={t("Final price (VND)")}
                 htmlFor="st-price"
-                hint={priceNum != null && priceValid ? `${formatVND(priceNum)}${b?.price_quoted != null ? ` · quoted ${formatVND(b.price_quoted)}` : ""}` : "What the customer actually paid."}
-                error={priceValid ? undefined : "Enter a whole amount of 0 or more"}
+                hint={priceNum != null && priceValid ? `${formatVND(priceNum)}${b?.price_quoted != null ? ` · ${t("quoted {price}", { price: formatVND(b.price_quoted) })}` : ""}` : t("What the customer actually paid.")}
+                error={priceValid ? undefined : t("Enter a whole amount of 0 or more")}
               >
                 <Input id="st-price" type="number" inputMode="numeric" min={0} step={1000} value={price} onChange={(e) => setPrice(e.target.value)} autoFocus />
               </FormField>
             )}
-            <FormField label={completing ? "Note (optional)" : "Reason (optional)"} htmlFor="st-reason" hint="Added to the booking notes.">
+            <FormField label={completing ? t("Note (optional)") : t("Reason (optional)")} htmlFor="st-reason" hint={t("Added to the booking notes.")}>
               <Input id="st-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
             </FormField>
             {completing && b?.campaign_enrollment_id && (
-              <Notice tone="info">This booking is part of a campaign. Cashback is calculated on the campaign page, not here.</Notice>
+              <Notice tone="info">{t("This booking is part of a campaign. Cashback is calculated on the campaign page, not here.")}</Notice>
             )}
             {error && <Notice tone="danger">{error}</Notice>}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
-              Back
+              {t("Back")}
             </Button>
             <Button type="submit" variant={completing ? "default" : "destructive"} loading={busy} disabled={!priceValid}>
-              {completing ? "Mark completed" : to === "cancelled" ? "Cancel booking" : "Mark no-show"}
+              {completing ? t("Mark completed") : to === "cancelled" ? t("Cancel booking") : t("Mark no-show")}
             </Button>
           </DialogFooter>
         </form>

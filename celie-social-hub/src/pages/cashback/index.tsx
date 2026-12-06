@@ -26,6 +26,7 @@ import { enumOptions, useListQuery } from "@/hooks/useListQuery";
 import { apiGet, apiList, apiPost, downloadCsv, isApiError, type ListResponse } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fromLocalInput, toLocalInput } from "@/lib/dates";
+import { t, tn, tx } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { MoneyInput } from "../campaigns/fields";
 
@@ -60,8 +61,8 @@ interface CashbackList extends ListResponse<Payout> {
   permissions: { can_approve: boolean; can_pay: boolean };
 }
 
-const STATUS_OPTIONS = [{ value: "pending,approved", label: "Open (pending + approved)" }, ...enumOptions(CASHBACK_STATUSES)];
-const METHOD_LABELS: Record<string, string> = { bank_transfer: "Bank transfer", momo: "MoMo", zalopay: "ZaloPay", cash: "Cash", other: "Other" };
+const STATUS_OPTIONS = [{ value: "pending,approved", label: t("Open (pending + approved)") }, ...enumOptions(CASHBACK_STATUSES)];
+const METHOD_LABELS: Record<string, string> = { bank_transfer: t("Bank transfer"), momo: "MoMo", zalopay: "ZaloPay", cash: t("Cash"), other: t("Other") };
 const METHOD_OPTIONS = enumOptions(PAYMENT_METHODS, METHOD_LABELS);
 
 export default function CashbackPage() {
@@ -101,14 +102,14 @@ export default function CashbackPage() {
     mutationFn: (id: string) => apiPost<Payout>(`/cashback/${id}/approve`),
     onSuccess: (r) => {
       invalidate();
-      notifySuccess("Cashback approved", `${formatVND(r.amount)} for ${r.customer_name}. A different person records the payment.`);
+      notifySuccess(t("Cashback approved"), t("{amount} for {name}. A different person records the payment.", { amount: formatVND(r.amount), name: r.customer_name }));
     },
   });
 
   const reveal = useMutation({
     mutationFn: (payout: Payout) => apiPost<{ payment_reference: string | null }>(`/cashback/${payout.id}/reveal-reference`).then((r) => ({ payout, reference: r.payment_reference })),
     onSuccess: setRevealed,
-    onError: (e) => notifyError(e, "Could not reveal the reference"),
+    onError: (e) => notifyError(e, t("Could not reveal the reference")),
   });
 
   async function exportCsv() {
@@ -117,7 +118,7 @@ export default function CashbackPage() {
       const { page: _page, page_size: _size, sort: _sort, order: _order, ...filters } = list.requestParams;
       await downloadCsv("/cashback/export.csv", filters, "celie-cashback.csv");
     } catch (e) {
-      notifyError(e, "Export failed");
+      notifyError(e, t("Export failed"));
     } finally {
       setExporting(false);
     }
@@ -128,7 +129,7 @@ export default function CashbackPage() {
   const columns: Column<Payout>[] = [
     {
       key: "customer",
-      header: "Customer",
+      header: t("Customer"),
       cell: (r) => (
         <div className="min-w-0">
           <Link to={`/customers/${r.customer_id}`} className="font-medium text-foreground hover:text-cherry hover:underline" onClick={(e) => e.stopPropagation()}>
@@ -138,22 +139,22 @@ export default function CashbackPage() {
             <Link to={`/campaigns/${r.campaign_id}`} className="hover:text-cherry hover:underline" onClick={(e) => e.stopPropagation()}>
               {r.campaign_name}
             </Link>{" "}
-            · slot #{r.slot_number}
+            · {t("slot #{n}", { n: r.slot_number })}
           </div>
         </div>
       ),
     },
     {
       key: "service",
-      header: "Service",
+      header: t("Service"),
       className: "hidden text-right md:table-cell",
       headerClassName: "hidden text-right md:table-cell",
       cell: (r) => <MoneyText value={r.service_value} className="text-muted-foreground" />,
     },
-    { key: "amount", header: "Cashback", sortKey: "amount", className: "text-right", headerClassName: "text-right", cell: (r) => <MoneyText value={r.amount} className="font-semibold" /> },
+    { key: "amount", header: t("Cashback"), sortKey: "amount", className: "text-right", headerClassName: "text-right", cell: (r) => <MoneyText value={r.amount} className="font-semibold" /> },
     {
       key: "status",
-      header: "Status",
+      header: t("Status"),
       sortKey: "status",
       cell: (r) => (
         <div className="flex flex-col items-start gap-0.5">
@@ -164,7 +165,7 @@ export default function CashbackPage() {
     },
     {
       key: "approved",
-      header: "Approved",
+      header: t("Approved"),
       className: "hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
       cell: (r) =>
@@ -179,7 +180,7 @@ export default function CashbackPage() {
     },
     {
       key: "paid",
-      header: "Paid",
+      header: t("Paid"),
       sortKey: "paid_at",
       className: "hidden lg:table-cell",
       headerClassName: "hidden lg:table-cell",
@@ -198,7 +199,7 @@ export default function CashbackPage() {
     },
     {
       key: "reference",
-      header: "Reference",
+      header: t("Reference"),
       className: "hidden xl:table-cell",
       headerClassName: "hidden xl:table-cell",
       cell: (r) =>
@@ -213,10 +214,10 @@ export default function CashbackPage() {
                 reveal.mutate(r);
               }}
             >
-              <Eye /> Reveal
+              <Eye /> {t("Reveal")}
             </Button>
           ) : (
-            <span className="text-xs text-muted-foreground">Recorded</span>
+            <span className="text-xs text-muted-foreground">{t("Recorded")}</span>
           )
         ) : (
           <span className="text-subtle">—</span>
@@ -224,7 +225,7 @@ export default function CashbackPage() {
     },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("Actions")}</span>,
       className: "w-10 text-right",
       cell: (r) => {
         const canApprove = perms.can_approve && r.status === "pending";
@@ -235,26 +236,26 @@ export default function CashbackPage() {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.customer_name}`} onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Actions for {name}", { name: r.customer_name })} onClick={(e) => e.stopPropagation()}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
               {canApprove && (
                 <DropdownMenuItem onSelect={() => setApproving(r)} disabled={r.enrollment_status !== "verified"}>
-                  <Check /> Approve{r.enrollment_status !== "verified" ? " (enrollment not verified)" : ""}
+                  <Check /> {r.enrollment_status !== "verified" ? t("Approve (enrollment not verified)") : t("Approve")}
                 </DropdownMenuItem>
               )}
               {canPay && (
                 <DropdownMenuItem onSelect={() => setPaying(r)} disabled={selfApproved}>
-                  <Banknote /> {selfApproved ? "Mark paid (you approved this)" : "Mark paid…"}
+                  <Banknote /> {selfApproved ? t("Mark paid (you approved this)") : t("Mark paid…")}
                 </DropdownMenuItem>
               )}
               {canReject && (
                 <>
                   {(canApprove || canPay) && <DropdownMenuSeparator />}
                   <DropdownMenuItem destructive onSelect={() => setRejecting(r)}>
-                    <X /> Reject…
+                    <X /> {t("Reject…")}
                   </DropdownMenuItem>
                 </>
               )}
@@ -265,50 +266,55 @@ export default function CashbackPage() {
     },
   ];
 
-  const t = (s: string) => totals[s] ?? { count: 0, amount: 0 };
+  const tot = (s: string) => totals[s] ?? { count: 0, amount: 0 };
 
   return (
     <>
       <PageHeader
-        eyebrow="Campaigns"
-        title="Cashback"
-        description="Payouts for verified campaign enrollments: approved by one person, recorded as paid by another."
+        eyebrow={t("Campaigns")}
+        title={t("Cashback")}
+        description={t("Payouts for verified campaign enrollments: approved by one person, recorded as paid by another.")}
         actions={
           <Button variant="outline" onClick={exportCsv} loading={exporting}>
-            <Download /> Export CSV
+            <Download /> {t("Export CSV")}
           </Button>
         }
       />
 
-      <Notice tone="policy" icon={<Scale />} title="Separation of duties" className="mb-5">
-        A payout is created only when a person verifies an enrollment. Someone with approval rights approves or rejects it; a <em>different</em> person with payment
-        rights records the payment after making the transfer outside the hub. The approver can never record the payment of a payout they approved, and the hub never
-        moves money itself. Payment references are encrypted and every reveal is audited.
+      <Notice tone="policy" icon={<Scale />} title={t("Separation of duties")} className="mb-5">
+        {tx(
+          "A payout is created only when a person verifies an enrollment. Someone with approval rights approves or rejects it; a {different} person with payment rights records the payment after making the transfer outside the hub. The approver can never record the payment of a payout they approved, and the hub never moves money itself. Payment references are encrypted and every reveal is audited.",
+          { different: <em>{t("different")}</em> },
+        )}
       </Notice>
 
       <KpiStrip className="mb-6">
-        <KpiTile label="Pending approval" value={formatVND(t("pending").amount)} hint={`${t("pending").count} payout(s)`} />
-        <KpiTile label="Approved, unpaid" value={formatVND(t("approved").amount)} hint={`${t("approved").count} payout(s)`} />
-        <KpiTile label="Paid" value={formatVND(t("paid").amount)} hint={`${t("paid").count} payout(s)`} />
-        <KpiTile label="Rejected" value={formatVND(t("rejected").amount)} hint={`${t("rejected").count} payout(s)`} />
-        <KpiTile label="Cancelled" value={formatVND(t("cancelled").amount)} hint={`${t("cancelled").count} payout(s)`} />
-        <KpiTile label="Your role" value={perms.can_approve && perms.can_pay ? "Both" : perms.can_approve ? "Approver" : perms.can_pay ? "Payer" : "Read-only"} hint={p.campaign_id ? "totals for this campaign" : "totals for all campaigns"} />
+        <KpiTile label={t("Pending approval")} value={formatVND(tot("pending").amount)} hint={tn(tot("pending").count, "{n} payout", "{n} payouts")} />
+        <KpiTile label={t("Approved, unpaid")} value={formatVND(tot("approved").amount)} hint={tn(tot("approved").count, "{n} payout", "{n} payouts")} />
+        <KpiTile label={t("Paid")} value={formatVND(tot("paid").amount)} hint={tn(tot("paid").count, "{n} payout", "{n} payouts")} />
+        <KpiTile label={t("Rejected")} value={formatVND(tot("rejected").amount)} hint={tn(tot("rejected").count, "{n} payout", "{n} payouts")} />
+        <KpiTile label={t("Cancelled")} value={formatVND(tot("cancelled").amount)} hint={tn(tot("cancelled").count, "{n} payout", "{n} payouts")} />
+        <KpiTile
+          label={t("Your role")}
+          value={perms.can_approve && perms.can_pay ? t("Both") : perms.can_approve ? t("Approver") : perms.can_pay ? t("Payer") : t("Read-only")}
+          hint={p.campaign_id ? t("totals for this campaign") : t("totals for all campaigns")}
+        />
       </KpiStrip>
 
       <FilterBar
         q={p.q}
         onQueryChange={(v) => list.setParam("q", v)}
-        searchPlaceholder="Customer or referral code"
+        searchPlaceholder={t("Customer or referral code")}
         filters={[
-          { key: "status", label: "Status", value: p.status, options: STATUS_OPTIONS, onChange: (v) => list.setParam("status", v) },
+          { key: "status", label: t("Status"), value: p.status, options: STATUS_OPTIONS, onChange: (v) => list.setParam("status", v) },
           {
             key: "campaign_id",
-            label: "Campaign",
+            label: t("Campaign"),
             value: p.campaign_id,
             options: (campaigns.data ?? []).map((c) => ({ value: c.id, label: c.name })),
             onChange: (v) => list.setParam("campaign_id", v),
           },
-          { key: "method", label: "Method", value: p.method, options: METHOD_OPTIONS, onChange: (v) => list.setParam("method", v) },
+          { key: "method", label: t("Method"), value: p.method, options: METHOD_OPTIONS, onChange: (v) => list.setParam("method", v) },
         ]}
         onReset={list.reset}
       />
@@ -320,28 +326,30 @@ export default function CashbackPage() {
         sort={p.sort}
         order={p.order as "asc" | "desc" | undefined}
         onSortChange={(sort, order) => list.setParams({ sort, order })}
-        empty={<EmptyState icon={<Banknote />} title="No payouts" description="Payouts appear here after a person verifies a campaign enrollment with cashback due." />}
+        empty={<EmptyState icon={<Banknote />} title={t("No payouts")} description={t("Payouts appear here after a person verifies a campaign enrollment with cashback due.")} />}
       />
       {list.meta && <Pagination meta={list.meta} onPageChange={(n) => list.setParam("page", String(n))} onPageSizeChange={(n) => list.setParams({ page_size: String(n) })} />}
 
       <ConfirmDialog
         open={!!approving}
         onOpenChange={(o) => !o && setApproving(null)}
-        title="Approve cashback?"
+        title={t("Approve cashback?")}
         description={
-          approving ? (
-            <>
-              {formatVND(approving.amount)} for {approving.customer_name} ({approving.campaign_name}, slot #{approving.slot_number}). After approval, a different person with
-              payment rights records the transfer.
-            </>
-          ) : undefined
+          approving
+            ? t("{amount} for {name} ({campaign}, slot #{slot}). After approval, a different person with payment rights records the transfer.", {
+                amount: formatVND(approving.amount),
+                name: approving.customer_name,
+                campaign: approving.campaign_name,
+                slot: approving.slot_number,
+              })
+            : undefined
         }
-        confirmLabel="Approve"
+        confirmLabel={t("Approve")}
         onConfirm={async () => {
           try {
             await approve.mutateAsync(approving!.id);
           } catch (e) {
-            notifyError(e, "Could not approve the cashback");
+            notifyError(e, t("Could not approve the cashback"));
             throw e;
           }
         }}
@@ -352,17 +360,20 @@ export default function CashbackPage() {
       <Dialog open={!!revealed} onOpenChange={(o) => !o && setRevealed(null)}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Payment reference</DialogTitle>
+            <DialogTitle>{t("Payment reference")}</DialogTitle>
             <DialogDescription>
-              {revealed?.payout.customer_name} · {formatVND(revealed?.payout.amount)}. This reveal was recorded in the audit log.
+              {t("{name} · {amount}. This reveal was recorded in the audit log.", {
+                name: revealed?.payout.customer_name ?? "",
+                amount: formatVND(revealed?.payout.amount),
+              })}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
-            {revealed?.reference ? <Mono className="text-sm text-foreground">{revealed.reference}</Mono> : <span className="text-sm text-muted-foreground">No reference stored.</span>}
+            {revealed?.reference ? <Mono className="text-sm text-foreground">{revealed.reference}</Mono> : <span className="text-sm text-muted-foreground">{t("No reference stored.")}</span>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRevealed(null)}>
-              Close
+              {t("Close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -380,29 +391,29 @@ function RejectDialog({ payout, onOpenChange, onDone }: { payout: Payout | null;
     mutationFn: () => apiPost<Payout>(`/cashback/${payout!.id}/reject`, { reason: reason.trim() }),
     onSuccess: () => {
       onDone();
-      notifySuccess("Cashback rejected", "The enrollment stays verified; nothing will be paid for this payout.");
+      notifySuccess(t("Cashback rejected"), t("The enrollment stays verified; nothing will be paid for this payout."));
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not reject the cashback"),
+    onError: (e) => notifyError(e, t("Could not reject the cashback")),
   });
   return (
     <Dialog open={!!payout} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Reject cashback</DialogTitle>
+          <DialogTitle>{t("Reject cashback")}</DialogTitle>
           <DialogDescription>
-            {payout?.customer_name} · {formatVND(payout?.amount)}. The reason is kept on the payout and in the audit log.
+            {t("{name} · {amount}. The reason is kept on the payout and in the audit log.", { name: payout?.customer_name ?? "", amount: formatVND(payout?.amount) })}
           </DialogDescription>
         </DialogHeader>
-        <FormField label="Reason" htmlFor="rj-reason" required>
+        <FormField label={t("Reason")} htmlFor="rj-reason" required>
           <Textarea id="rj-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         </FormField>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="destructive" disabled={reason.trim().length < 3} loading={save.isPending} onClick={() => save.mutate()}>
-            Reject
+            {t("Reject")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -444,12 +455,12 @@ function MarkPaidDialog({ payout, onOpenChange, onDone }: { payout: Payout | nul
       }),
     onSuccess: (r) => {
       onDone();
-      notifySuccess("Payment recorded", `${formatVND(r.amount)} to ${r.customer_name} marked as paid.`);
+      notifySuccess(t("Payment recorded"), t("{amount} to {name} marked as paid.", { amount: formatVND(r.amount), name: r.customer_name }));
       onOpenChange(false);
     },
     onError: (e) => {
       if (isApiError(e) && (e.status === 400 || e.status === 409 || e.status === 422)) setError([e.message, ...e.detailLines].join(" — "));
-      else notifyError(e, "Could not record the payment");
+      else notifyError(e, t("Could not record the payment"));
     },
   });
 
@@ -457,48 +468,52 @@ function MarkPaidDialog({ payout, onOpenChange, onDone }: { payout: Payout | nul
     <Dialog open={!!payout} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Record payment</DialogTitle>
+          <DialogTitle>{t("Record payment")}</DialogTitle>
           <DialogDescription>
-            Make the transfer first, outside the hub. Then record it here for {payout?.customer_name} ({payout?.campaign_name}, slot #{payout?.slot_number}).
+            {t("Make the transfer first, outside the hub. Then record it here for {name} ({campaign}, slot #{slot}).", {
+              name: payout?.customer_name ?? "",
+              campaign: payout?.campaign_name ?? "",
+              slot: payout?.slot_number ?? "",
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-baseline justify-between rounded-md border border-border bg-muted/40 px-3 py-2">
-          <span className="text-sm text-muted-foreground">Approved amount</span>
+          <span className="text-sm text-muted-foreground">{t("Approved amount")}</span>
           <MoneyText value={payout?.amount} className="display text-xl text-cherry" />
         </div>
         <FormGrid>
-          <FormField label="Method" htmlFor="mp-method" required>
+          <FormField label={t("Method")} htmlFor="mp-method" required>
             <SelectField id="mp-method" value={method} onValueChange={setMethod} options={METHOD_OPTIONS} />
           </FormField>
-          <FormField label="Paid at" htmlFor="mp-at" required error={inFuture ? "Cannot be in the future." : null} hint="Studio time.">
+          <FormField label={t("Paid at")} htmlFor="mp-at" required error={inFuture ? t("Cannot be in the future.") : null} hint={t("Studio time.")}>
             <Input id="mp-at" type="datetime-local" value={paidAt} max={toLocalInput(new Date().toISOString())} onChange={(e) => setPaidAt(e.target.value)} required />
           </FormField>
-          <FormField label="Payment reference" htmlFor="mp-ref" required className="sm:col-span-2" hint="Bank or wallet transaction ID. Stored encrypted.">
+          <FormField label={t("Payment reference")} htmlFor="mp-ref" required className="sm:col-span-2" hint={t("Bank or wallet transaction ID. Stored encrypted.")}>
             <Input id="mp-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} autoComplete="off" />
           </FormField>
           <FormField
-            label="Confirm amount"
+            label={t("Confirm amount")}
             htmlFor="mp-confirm"
             required
             className="sm:col-span-2"
-            error={confirmAmount !== null && !amountMatches ? `Must equal ${formatVND(payout?.amount)} exactly.` : null}
-            hint="Type the amount you transferred; it must match the approved amount."
+            error={confirmAmount !== null && !amountMatches ? t("Must equal {amount} exactly.", { amount: formatVND(payout?.amount) }) : null}
+            hint={t("Type the amount you transferred; it must match the approved amount.")}
           >
             <MoneyInput id="mp-confirm" value={confirmAmount} onChange={setConfirmAmount} />
           </FormField>
-          <FormField label="Notes" htmlFor="mp-notes" className="sm:col-span-2">
+          <FormField label={t("Notes")} htmlFor="mp-notes" className="sm:col-span-2">
             <Textarea id="mp-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
           </FormField>
         </FormGrid>
         {error && <Notice tone="danger">{error}</Notice>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
-          <Hint label={amountMatches ? "Records the payment; the hub does not transfer money" : "Confirm the exact amount first"}>
+          <Hint label={amountMatches ? t("Records the payment; the hub does not transfer money") : t("Confirm the exact amount first")}>
             <span>
               <Button disabled={!method || reference.trim().length < 2 || !amountMatches || !paidAt || inFuture} loading={save.isPending} onClick={() => save.mutate()}>
-                <Banknote /> Record payment
+                <Banknote /> {t("Record payment")}
               </Button>
             </span>
           </Hint>

@@ -1,5 +1,6 @@
 import type { EligibilityCheck, EligibilityCriteria } from "@shared/campaign";
 import { formatVND } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 export interface CampaignStats {
   slots_used: number;
@@ -99,22 +100,26 @@ export interface CreatorOption {
 /** Campaign status changes the API accepts (mirrors the Worker's transition table). */
 export const CAMPAIGN_TRANSITIONS: Record<string, { to: string; label: string; destructive?: boolean }[]> = {
   draft: [
-    { to: "active", label: "Activate" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "active", label: t("Activate") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
   active: [
-    { to: "paused", label: "Pause" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "paused", label: t("Pause") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
   paused: [
-    { to: "active", label: "Resume" },
-    { to: "ended", label: "End", destructive: true },
+    { to: "active", label: t("Resume") },
+    { to: "ended", label: t("End"), destructive: true },
   ],
   ended: [],
 };
 
 export function economicsLine(c: Pick<Campaign, "effective_price" | "max_cashback" | "max_service_value">): string {
-  return `Pay ${formatVND(c.effective_price)} effective; cashback up to ${formatVND(c.max_cashback)} on services up to ${formatVND(c.max_service_value)}`;
+  return t("Pay {price} effective; cashback up to {cashback} on services up to {max}", {
+    price: formatVND(c.effective_price),
+    cashback: formatVND(c.max_cashback),
+    max: formatVND(c.max_service_value),
+  });
 }
 
 /** Parses a typed VND amount ("300.000", "300,000 ₫") into an integer, or null when empty/invalid. */

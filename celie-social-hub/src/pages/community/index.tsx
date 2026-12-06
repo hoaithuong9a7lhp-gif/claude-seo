@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Inbox, MessageSquarePlus, Radio, Send, StickyNote, UserRound } from "lucide-react";
 import { CUSTOMER_LANGUAGES, INQUIRY_CHANNELS, INQUIRY_STATUSES, PRIORITIES, type CustomerLanguage } from "@shared/constants";
-import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { LANGUAGE_LABELS, humanize, t, tServer } from "@/lib/i18n";
 import { PageHeader } from "@/components/data/PageHeader";
 import { FilterBar } from "@/components/data/FilterBar";
 import { Pagination } from "@/components/data/Pagination";
@@ -30,11 +30,11 @@ import { cn, initials } from "@/lib/utils";
 import { CHANNEL_LABELS, type InquiryDetail, type InquiryMessage, type InquiryRow } from "./types";
 
 const STATUS_TABS = [
-  { value: "open", label: "Open" },
-  { value: "pending", label: "Pending" },
-  { value: "resolved", label: "Resolved" },
-  { value: "spam", label: "Spam" },
-  { value: "all", label: "All" },
+  { value: "open", label: humanize("open") },
+  { value: "pending", label: humanize("pending") },
+  { value: "resolved", label: humanize("resolved") },
+  { value: "spam", label: humanize("spam") },
+  { value: "all", label: t("All") },
 ];
 
 export default function CommunityPage() {
@@ -69,19 +69,19 @@ export default function CommunityPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Social"
-        title="Community inbox"
-        description="Messages from the Page, Instagram, Zalo, the website and walk-ins. Every reply is written by a person."
+        eyebrow={t("Social")}
+        title={t("Community inbox")}
+        description={t("Messages from the Page, Instagram, Zalo, the website and walk-ins. Every reply is written by a person.")}
         actions={
           can("community:reply") ? (
             <Button variant="outline" onClick={() => setCreating(true)}>
-              <MessageSquarePlus /> Log an inquiry
+              <MessageSquarePlus /> {t("Log an inquiry")}
             </Button>
           ) : undefined
         }
       />
       <Notice tone="policy" className="mb-4">
-        Replies are one-to-one. Bulk or unsolicited messaging is not supported.
+        {t("Replies are one-to-one. Bulk or unsolicited messaging is not supported.")}
       </Notice>
 
       <div className="grid min-h-[560px] overflow-hidden rounded-md border border-border bg-surface lg:grid-cols-[22rem_minmax(0,1fr)]">
@@ -90,9 +90,9 @@ export default function CommunityPage() {
           <div className="space-y-2 border-b border-border p-3">
             <Tabs value={statusValue} onValueChange={(v) => list.setParam("status", v === "open" ? undefined : v)}>
               <TabsList className="gap-3">
-                {STATUS_TABS.map((t) => (
-                  <TabsTrigger key={t.value} value={t.value} className="text-xs">
-                    {t.label}
+                {STATUS_TABS.map((tab) => (
+                  <TabsTrigger key={tab.value} value={tab.value} className="text-xs">
+                    {tab.label}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -101,14 +101,14 @@ export default function CommunityPage() {
               className="[&>*]:min-w-0"
               q={p.q}
               onQueryChange={(v) => list.setParam("q", v)}
-              searchPlaceholder="Search name or subject…"
+              searchPlaceholder={t("Search name or subject…")}
               filters={[
-                { key: "channel", label: "channels", value: p.channel, options: enumOptions(INQUIRY_CHANNELS, CHANNEL_LABELS), onChange: (v) => list.setParam("channel", v) },
+                { key: "channel", label: t("channels"), value: p.channel, options: enumOptions(INQUIRY_CHANNELS, CHANNEL_LABELS), onChange: (v) => list.setParam("channel", v) },
                 {
                   key: "assigned_to",
-                  label: "assignees",
+                  label: t("assignees"),
                   value: p.assigned_to,
-                  options: [{ value: "me", label: "Assigned to me" }, { value: "unassigned", label: "Unassigned" }, ...(users.data ?? []).map((u) => ({ value: u.id, label: u.display_name }))],
+                  options: [{ value: "me", label: t("Assigned to me") }, { value: "unassigned", label: t("Unassigned") }, ...(users.data ?? []).map((u) => ({ value: u.id, label: u.display_name }))],
                   onChange: (v) => list.setParam("assigned_to", v),
                 },
               ]}
@@ -122,7 +122,7 @@ export default function CommunityPage() {
                 ))}
               </div>
             ) : list.rows.length === 0 ? (
-              <EmptyState icon={<Inbox />} title={statusValue === "open" ? "Inbox clear" : "No conversations here"} className="py-16" />
+              <EmptyState icon={<Inbox />} title={statusValue === "open" ? t("Inbox clear") : t("No conversations here")} className="py-16" />
             ) : (
               <ul className="divide-y divide-border">
                 {list.rows.map((r) => (
@@ -143,10 +143,10 @@ export default function CommunityPage() {
                           <span className={cn("truncate text-sm", r.status === "open" ? "font-semibold" : "font-medium")}>{r.contact_name}</span>
                           <span className="shrink-0 text-[11px] text-muted-foreground">{formatRelative(r.last_message_at)}</span>
                         </span>
-                        <span className="block truncate text-[12px] text-muted-foreground">{r.subject || r.preview || "No subject"}</span>
+                        <span className="block truncate text-[12px] text-muted-foreground">{r.subject || r.preview || t("No subject")}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-subtle">
                           {CHANNEL_LABELS[r.channel] ?? r.channel}
-                          {r.priority === "high" && <span className="font-medium text-danger">· High</span>}
+                          {r.priority === "high" && <span className="font-medium text-danger">· {humanize("high")}</span>}
                           {r.assigned_to_name && <span>· {r.assigned_to_name}</span>}
                         </span>
                       </span>
@@ -168,7 +168,7 @@ export default function CommunityPage() {
           {selected ? (
             <Thread id={selected} onBack={() => select(null)} />
           ) : (
-            <EmptyState icon={<Inbox />} title="Select a conversation" description="Pick a thread on the left to read and reply." className="h-full py-24" />
+            <EmptyState icon={<Inbox />} title={t("Select a conversation")} description={t("Pick a thread on the left to read and reply.")} className="h-full py-24" />
           )}
         </div>
       </div>
@@ -197,7 +197,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       void qc.invalidateQueries({ queryKey: ["/inquiries"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
-    onError: (e) => notifyError(e, "Could not update the conversation"),
+    onError: (e) => notifyError(e, t("Could not update the conversation")),
   });
 
   if (isLoading) {
@@ -209,15 +209,16 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
     );
   }
-  if (error || !data) return <EmptyState title="This conversation could not be loaded" description={error instanceof Error ? error.message : undefined} className="py-24" />;
+  if (error || !data) return <EmptyState title={t("This conversation could not be loaded")} description={error instanceof Error ? error.message : undefined} className="py-24" />;
 
-  const apiReason = data.api_unavailable_reason ?? data.reason ?? null;
+  const rawReason = data.api_unavailable_reason ?? data.reason ?? null;
+  const apiReason = rawReason ? tServer(rawReason) : null;
 
   return (
     <div className="flex h-full max-h-[calc(100vh-12rem)] min-h-[560px] flex-col">
       <header className="space-y-2 border-b border-border px-4 py-3">
         <div className="flex items-start gap-2">
-          <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onBack} aria-label="Back to conversations">
+          <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onBack} aria-label={t("Back to conversations")}>
             <ArrowLeft />
           </Button>
           <div className="min-w-0 flex-1">
@@ -232,7 +233,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SelectField
-            aria-label="Status"
+            aria-label={t("Status")}
             className="h-7 w-32 text-xs"
             value={data.status}
             disabled={!canReply || patch.isPending}
@@ -240,7 +241,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             options={enumOptions(INQUIRY_STATUSES)}
           />
           <SelectField
-            aria-label="Priority"
+            aria-label={t("Priority")}
             className="h-7 w-28 text-xs"
             value={data.priority}
             disabled={!canReply || patch.isPending}
@@ -248,10 +249,10 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             options={enumOptions(PRIORITIES)}
           />
           <SelectField
-            aria-label="Assignee"
+            aria-label={t("Assignee")}
             className="h-7 w-40 text-xs"
             value={data.assigned_to}
-            emptyLabel="Unassigned"
+            emptyLabel={t("Unassigned")}
             disabled={!canReply || patch.isPending}
             onValueChange={(v) => patch.mutate({ assigned_to: v ?? null })}
             options={(users.data ?? []).map((u) => ({ value: u.id, label: u.display_name }))}
@@ -262,7 +263,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/60 px-4 py-4 scrollbar-thin" aria-live="polite">
         {data.messages.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No messages yet.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">{t("No messages yet.")}</p>
         ) : (
           data.messages.map((m) => <MessageBubble key={m.id} m={m} />)
         )}
@@ -272,7 +273,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       {canReply ? (
         <Composer inquiryId={id} canSendViaApi={data.can_send_via_api} apiReason={apiReason} channel={data.channel} />
       ) : (
-        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Your role can read this inbox but not reply.</p>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("Your role can read this inbox but not reply.")}</p>
       )}
     </div>
   );
@@ -283,7 +284,7 @@ function MessageBubble({ m }: { m: InquiryMessage }) {
     return (
       <div className="mx-auto max-w-[85%] rounded-md border border-dashed border-ochre/50 bg-ochre-50 px-3 py-2 text-[13px]">
         <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-warning">
-          <StickyNote className="size-3" /> Internal note · {m.author_name ?? "Staff"}
+          <StickyNote className="size-3" /> {t("Internal note")} · {m.author_name ?? t("Staff")}
         </div>
         <p className="whitespace-pre-wrap">{m.body}</p>
         <div className="mt-1 text-[10.5px] text-muted-foreground">{formatDateTime(m.created_at)}</div>
@@ -297,13 +298,13 @@ function MessageBubble({ m }: { m: InquiryMessage }) {
         <p className="whitespace-pre-wrap leading-relaxed">{m.body}</p>
         <div className={cn("mt-1 flex flex-wrap items-center gap-x-1.5 text-[10.5px]", inbound ? "text-muted-foreground" : "text-cream/70")}>
           <span>{formatDateTime(m.created_at)}</span>
-          {!inbound && <span>· {m.author_name ?? "Staff"}</span>}
+          {!inbound && <span>· {m.author_name ?? t("Staff")}</span>}
           {!inbound && m.delivery === "meta_api" && (
             <span className="inline-flex items-center gap-0.5">
-              · <Radio className="size-2.5" /> {m.delivery_status === "sent" ? "Sent via Meta" : m.delivery_status === "failed" ? "Meta delivery failed" : "Meta"}
+              · <Radio className="size-2.5" /> {m.delivery_status === "sent" ? t("Sent via Meta") : m.delivery_status === "failed" ? t("Meta delivery failed") : "Meta"}
             </span>
           )}
-          {!inbound && m.delivery === "logged_manual" && <span>· Logged — sent in the native app</span>}
+          {!inbound && m.delivery === "logged_manual" && <span>· {t("Logged — sent in the native app")}</span>}
         </div>
         {m.delivery_status === "failed" && m.error && <div className="mt-1 rounded-xs bg-danger/90 px-1.5 py-0.5 text-[11px] text-cream">{m.error}</div>}
       </div>
@@ -329,10 +330,10 @@ function Composer({ inquiryId, canSendViaApi, apiReason, channel }: { inquiryId:
       setBody("");
       void qc.invalidateQueries({ queryKey: ["inquiry", inquiryId] });
       void qc.invalidateQueries({ queryKey: ["/inquiries"] });
-      if (m && m.delivery_status === "failed") notifyError(new Error(m.error ?? "Meta rejected the message"), "Message not delivered");
-      else notifySuccess(mode === "note" ? "Note added" : via === "meta_api" ? "Reply sent via Meta" : "Reply logged");
+      if (m && m.delivery_status === "failed") notifyError(new Error(m.error ?? t("Meta rejected the message")), t("Message not delivered"));
+      else notifySuccess(mode === "note" ? t("Note added") : via === "meta_api" ? t("Reply sent via Meta") : t("Reply logged"));
     },
-    onError: (e) => notifyError(e, "Could not send"),
+    onError: (e) => notifyError(e, t("Could not send")),
   });
 
   function onSubmit(e: FormEvent) {
@@ -346,22 +347,22 @@ function Composer({ inquiryId, canSendViaApi, apiReason, channel }: { inquiryId:
         <Tabs value={mode} onValueChange={(v) => setMode(v as "reply" | "note")}>
           <TabsList className="border-b-0">
             <TabsTrigger value="reply" className="text-xs">
-              Reply
+              {t("Reply")}
             </TabsTrigger>
             <TabsTrigger value="note" className="text-xs">
-              Internal note
+              {t("Internal note")}
             </TabsTrigger>
           </TabsList>
         </Tabs>
         {mode === "reply" && (
-          <div className="flex items-center gap-3 text-xs" role="radiogroup" aria-label="How was this reply sent?">
+          <div className="flex items-center gap-3 text-xs" role="radiogroup" aria-label={t("How was this reply sent?")}>
             <label className={cn("flex items-center gap-1.5", !canSendViaApi && "cursor-not-allowed opacity-50")} title={!canSendViaApi ? apiReason ?? undefined : undefined}>
               <input type="radio" name="via" className="accent-cherry" checked={via === "meta_api"} disabled={!canSendViaApi} onChange={() => setVia("meta_api")} />
-              Send via Meta API
+              {t("Send via Meta API")}
             </label>
             <label className="flex items-center gap-1.5">
               <input type="radio" name="via" className="accent-cherry" checked={via === "manual_log"} onChange={() => setVia("manual_log")} />
-              I replied in the app — log it
+              {t("I replied in the app — log it")}
             </label>
           </div>
         )}
@@ -371,8 +372,8 @@ function Composer({ inquiryId, canSendViaApi, apiReason, channel }: { inquiryId:
         value={body}
         onChange={(e) => setBody(e.target.value)}
         maxLength={2000}
-        placeholder={mode === "note" ? "Visible to staff only." : via === "meta_api" ? "Write a reply to this person…" : "Paste the reply you sent so the thread stays complete…"}
-        aria-label={mode === "note" ? "Internal note" : "Reply"}
+        placeholder={mode === "note" ? t("Visible to staff only.") : via === "meta_api" ? t("Write a reply to this person…") : t("Paste the reply you sent so the thread stays complete…")}
+        aria-label={mode === "note" ? t("Internal note") : t("Reply")}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && body.trim()) {
             e.preventDefault();
@@ -384,22 +385,22 @@ function Composer({ inquiryId, canSendViaApi, apiReason, channel }: { inquiryId:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11.5px] text-muted-foreground">
           {mode === "note"
-            ? "Notes are never sent to the customer."
+            ? t("Notes are never sent to the customer.")
             : canSendViaApi
-              ? "Meta allows replies within 24 hours of the person's last message."
-              : apiReason ?? `${CHANNEL_LABELS[channel] ?? "This channel"} replies happen in the native app; log them here.`}
+              ? t("Meta allows replies within 24 hours of the person's last message.")
+              : (apiReason ?? t("{channel} replies happen in the native app; log them here.", { channel: CHANNEL_LABELS[channel] ?? t("This channel") }))}
         </p>
         <Button type="submit" size="sm" loading={send.isPending} disabled={!body.trim()}>
           {mode === "note" ? (
             <>
-              <StickyNote /> Add note
+              <StickyNote /> {t("Add note")}
             </>
           ) : via === "meta_api" ? (
             <>
-              <Send /> Send
+              <Send /> {t("Send")}
             </>
           ) : (
-            "Log reply"
+            t("Log reply")
           )}
         </Button>
       </div>
@@ -429,10 +430,10 @@ function CustomerLink({ inquiry, disabled, onLink }: { inquiry: InquiryDetail; d
       <span className="inline-flex items-center gap-1 text-xs">
         <UserRound className="size-3.5 text-muted-foreground" />
         <Link to={`/customers/${inquiry.customer_id}`} className="text-cherry hover:underline">
-          {inquiry.customer_name ?? "Customer record"}
+          {inquiry.customer_name ?? t("Customer record")}
         </Link>
         {!disabled && (
-          <button type="button" className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => onLink(null)} aria-label="Unlink customer">
+          <button type="button" className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => onLink(null)} aria-label={t("Unlink customer")}>
             ×
           </button>
         )}
@@ -444,20 +445,20 @@ function CustomerLink({ inquiry, disabled, onLink }: { inquiry: InquiryDetail; d
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="h-7 text-xs">
-          <UserRound /> Link customer
+          <UserRound /> {t("Link customer")}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-2">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers…" autoFocus className="h-8" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search customers…")} autoFocus className="h-8" />
         <ul className="mt-2 max-h-56 overflow-y-auto">
           {q.trim().length < 2 ? (
-            <li className="px-2 py-1.5 text-xs text-muted-foreground">Type at least 2 characters.</li>
+            <li className="px-2 py-1.5 text-xs text-muted-foreground">{t("Type at least 2 characters.")}</li>
           ) : results.isLoading ? (
-            <li className="px-2 py-1.5 text-xs text-muted-foreground">Searching…</li>
+            <li className="px-2 py-1.5 text-xs text-muted-foreground">{t("Searching…")}</li>
           ) : results.error ? (
-            <li className="px-2 py-1.5 text-xs text-danger">Customer search is unavailable.</li>
+            <li className="px-2 py-1.5 text-xs text-danger">{t("Customer search is unavailable.")}</li>
           ) : (results.data?.data ?? []).length === 0 ? (
-            <li className="px-2 py-1.5 text-xs text-muted-foreground">No matches. Create the customer in the CRM first.</li>
+            <li className="px-2 py-1.5 text-xs text-muted-foreground">{t("No matches. Create the customer in the CRM first.")}</li>
           ) : (
             (results.data?.data ?? []).map((c) => (
               <li key={c.id}>
@@ -470,7 +471,7 @@ function CustomerLink({ inquiry, disabled, onLink }: { inquiry: InquiryDetail; d
                   }}
                 >
                   {c.full_name ?? c.display_name ?? c.name ?? c.id}
-                  {c.customer_type && <span className="ml-1 text-xs text-muted-foreground">· {c.customer_type}</span>}
+                  {c.customer_type && <span className="ml-1 text-xs text-muted-foreground">· {humanize(c.customer_type)}</span>}
                 </button>
               </li>
             ))
@@ -498,42 +499,42 @@ function NewInquiryDialog({ open, onOpenChange, onCreated }: { open: boolean; on
       }),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["/inquiries"] });
-      notifySuccess("Inquiry logged");
+      notifySuccess(t("Inquiry logged"));
       onOpenChange(false);
       if (r?.id) onCreated(r.id);
     },
-    onError: (e) => notifyError(e, "Could not log the inquiry"),
+    onError: (e) => notifyError(e, t("Could not log the inquiry")),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Log an inquiry</DialogTitle>
-          <DialogDescription>For questions that arrive by phone, in person, by email or in an app without an integration. Record what the person asked.</DialogDescription>
+          <DialogTitle>{t("Log an inquiry")}</DialogTitle>
+          <DialogDescription>{t("For questions that arrive by phone, in person, by email or in an app without an integration. Record what the person asked.")}</DialogDescription>
         </DialogHeader>
         <FormGrid>
-          <FormField label="Channel" htmlFor="ni-channel">
+          <FormField label={t("Channel")} htmlFor="ni-channel">
             <SelectField id="ni-channel" value={f.channel} onValueChange={(v) => setF({ ...f, channel: v ?? "other" })} options={enumOptions(INQUIRY_CHANNELS, CHANNEL_LABELS)} />
           </FormField>
-          <FormField label="Language" htmlFor="ni-lang">
+          <FormField label={t("Language")} htmlFor="ni-lang">
             <SelectField id="ni-lang" value={f.language} onValueChange={(v) => setF({ ...f, language: v ?? "vi" })} options={enumOptions(CUSTOMER_LANGUAGES, LANGUAGE_LABELS)} />
           </FormField>
-          <FormField label="Contact name" htmlFor="ni-name" required className="sm:col-span-2">
+          <FormField label={t("Contact name")} htmlFor="ni-name" required className="sm:col-span-2">
             <Input id="ni-name" value={f.contact_name} onChange={(e) => setF({ ...f, contact_name: e.target.value })} maxLength={120} />
           </FormField>
-          <FormField label="Subject" htmlFor="ni-subject" className="sm:col-span-2">
-            <Input id="ni-subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} maxLength={200} placeholder="e.g. Gel removal price" />
+          <FormField label={t("Subject")} htmlFor="ni-subject" className="sm:col-span-2">
+            <Input id="ni-subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} maxLength={200} placeholder={t("e.g. Gel removal price")} />
           </FormField>
-          <FormField label="What did they ask?" htmlFor="ni-body" required className="sm:col-span-2">
+          <FormField label={t("What did they ask?")} htmlFor="ni-body" required className="sm:col-span-2">
             <Textarea id="ni-body" rows={4} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} maxLength={2000} />
           </FormField>
         </FormGrid>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button onClick={() => create.mutate()} loading={create.isPending} disabled={!f.contact_name.trim() || !f.body.trim()}>
-            Log inquiry
+            {t("Log inquiry")}
           </Button>
         </DialogFooter>
       </DialogContent>

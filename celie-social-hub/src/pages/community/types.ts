@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export interface InquiryRow {
   id: string;
   channel: string;
@@ -36,12 +38,12 @@ export interface InquiryDetail extends InquiryRow {
 }
 
 export const CHANNEL_LABELS: Record<string, string> = {
-  facebook_page: "Facebook Page",
+  facebook_page: t("Facebook Page"),
   instagram: "Instagram",
   zalo: "Zalo",
-  website: "Website",
-  phone: "Phone",
-  walk_in: "Walk-in",
+  website: t("Website"),
+  phone: t("Phone"),
+  walk_in: t("Walk-in"),
   email: "Email",
-  other: "Other",
+  other: t("Other"),
 };

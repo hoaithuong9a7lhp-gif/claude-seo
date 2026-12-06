@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ACCOUNT_TYPES, CONTENT_LANGUAGES, PLATFORMS, PROFILE_STATUSES } from "@shared/constants";
-import { LANGUAGE_LABELS, PLATFORM_LABELS } from "@/lib/i18n";
+import { LANGUAGE_LABELS, PLATFORM_LABELS, t } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,10 +108,13 @@ export function ProfileFormDialog({ open, onOpenChange, profile }: { open: boole
     onSuccess: (p) => {
       void qc.invalidateQueries({ queryKey: ["/social-profiles"] });
       qc.setQueryData(["social-profile", p.id], p);
-      notifySuccess(editing ? "Profile updated" : "Profile added", isHumanOnly(p.platform) ? "Personal profiles stay human-operated: posting tasks are created for a person." : undefined);
+      notifySuccess(
+        editing ? t("Profile updated") : t("Profile added"),
+        isHumanOnly(p.platform) ? t("Personal profiles stay human-operated: posting tasks are created for a person.") : undefined,
+      );
       onOpenChange(false);
     },
-    onError: (e) => notifyError(e, "Could not save the profile"),
+    onError: (e) => notifyError(e, t("Could not save the profile")),
   });
 
   function onSubmit(e: FormEvent) {
@@ -126,68 +129,69 @@ export function ProfileFormDialog({ open, onOpenChange, profile }: { open: boole
       <DialogContent size="lg">
         <form onSubmit={onSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${profile!.display_name}` : "Add a social profile"}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit {name}", { name: profile!.display_name }) : t("Add a social profile")}</DialogTitle>
             <DialogDescription>
-              Record the profile and who owns it. Passwords and session cookies are never stored — business accounts connect through official Facebook Login.
+              {t("Record the profile and who owns it. Passwords and session cookies are never stored — business accounts connect through official Facebook Login.")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="-mx-5 max-h-[62vh] space-y-6 overflow-y-auto border-t border-border px-5 py-4 scrollbar-thin">
-            <FormSection title="Profile">
+            <FormSection title={t("Profile")}>
               <FormGrid>
-                <FormField label="Platform" htmlFor="pf-platform" required>
+                <FormField label={t("Platform")} htmlFor="pf-platform" required>
                   <SelectField id="pf-platform" value={f.platform} onValueChange={onPlatformChange} options={enumOptions(PLATFORMS, PLATFORM_LABELS)} />
                 </FormField>
-                <FormField label="Account type" htmlFor="pf-type" required>
+                <FormField label={t("Account type")} htmlFor="pf-type" required>
                   <SelectField id="pf-type" value={f.account_type} onValueChange={(v) => set("account_type", v ?? "business")} options={accountTypeOptions} disabled={personal} />
                 </FormField>
-                <FormField label="Display name" htmlFor="pf-name" required>
+                <FormField label={t("Display name")} htmlFor="pf-name" required>
                   <Input id="pf-name" value={f.display_name} onChange={(e) => set("display_name", e.target.value)} maxLength={120} required />
                 </FormField>
-                <FormField label="Profile URL" htmlFor="pf-url" hint="https:// link to the public profile">
+                <FormField label={t("Profile URL")} htmlFor="pf-url" hint={t("https:// link to the public profile")}>
                   <Input id="pf-url" type="url" value={f.profile_url} onChange={(e) => set("profile_url", e.target.value)} placeholder="https://" />
                 </FormField>
-                <FormField label="Account owner" htmlFor="pf-owner" required hint="The real person or business that owns the account">
+                <FormField label={t("Account owner")} htmlFor="pf-owner" required hint={t("The real person or business that owns the account")}>
                   <Input id="pf-owner" value={f.account_owner} onChange={(e) => set("account_owner", e.target.value)} maxLength={120} required />
                 </FormField>
                 <FormField
-                  label="Owner authorization"
+                  label={t("Owner authorization")}
                   htmlFor="pf-auth"
                   required={personal}
-                  hint={personal ? "When the owner agreed the studio may coordinate this personal profile" : "Optional for business accounts"}
+                  hint={personal ? t("When the owner agreed the studio may coordinate this personal profile") : t("Optional for business accounts")}
                 >
                   <Input id="pf-auth" type="datetime-local" value={f.owner_authorization_at} onChange={(e) => set("owner_authorization_at", e.target.value)} />
                 </FormField>
               </FormGrid>
               {personal && (
-                <Notice tone="policy" className="mt-3" title="Human-operated only">
-                  Personal Facebook and Instagram profiles are never automated: no API posting, no automated friend requests or messages. The hub only creates
-                  manual posting tasks for the owner or an authorized operator.
+                <Notice tone="policy" className="mt-3" title={t("Human-operated only")}>
+                  {t(
+                    "Personal Facebook and Instagram profiles are never automated: no API posting, no automated friend requests or messages. The hub only creates manual posting tasks for the owner or an authorized operator.",
+                  )}
                 </Notice>
               )}
             </FormSection>
 
-            <FormSection title="Audience & ownership">
+            <FormSection title={t("Audience & ownership")}>
               <FormGrid>
-                <FormField label="Preferred language" htmlFor="pf-lang">
+                <FormField label={t("Preferred language")} htmlFor="pf-lang">
                   <SelectField id="pf-lang" value={f.preferred_language} onValueChange={(v) => set("preferred_language", v ?? "vi")} options={enumOptions(CONTENT_LANGUAGES, LANGUAGE_LABELS)} />
                 </FormField>
-                <FormField label="Assigned operator" htmlFor="pf-op">
+                <FormField label={t("Assigned operator")} htmlFor="pf-op">
                   <SelectField
                     id="pf-op"
                     value={f.assigned_operator_id}
                     onValueChange={(v) => set("assigned_operator_id", v ?? "")}
-                    emptyLabel="Unassigned"
+                    emptyLabel={t("Unassigned")}
                     options={(users.data ?? []).map((u) => ({ value: u.id, label: u.display_name }))}
                   />
                 </FormField>
-                <FormField label="Target community" htmlFor="pf-comm" className="sm:col-span-2" hint="e.g. Tan Phu office workers, Korean expats in District 7">
+                <FormField label={t("Target community")} htmlFor="pf-comm" className="sm:col-span-2" hint={t("e.g. Tan Phu office workers, Korean expats in District 7")}>
                   <Input id="pf-comm" value={f.target_community} onChange={(e) => set("target_community", e.target.value)} maxLength={200} />
                 </FormField>
               </FormGrid>
             </FormSection>
 
-            <FormSection title="Posting rhythm" description="Used to plan the calendar and daily tasks. Nothing posts automatically without approval.">
+            <FormSection title={t("Posting rhythm")} description={t("Used to plan the calendar and daily tasks. Nothing posts automatically without approval.")}>
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-3">
                   {WEEKDAYS.map((d) => (
@@ -201,23 +205,23 @@ export function ProfileFormDialog({ open, onOpenChange, profile }: { open: boole
                   ))}
                 </div>
                 <FormGrid>
-                  <FormField label="Times (HH:MM)" htmlFor="pf-times">
+                  <FormField label={t("Times (HH:MM)")} htmlFor="pf-times">
                     <ChipInput id="pf-times" value={f.times} onChange={(v) => set("times", v)} normalize={normalizeTime} placeholder="11:30, 19:00" max={10} />
                   </FormField>
-                  <FormField label="Posts per week" htmlFor="pf-ppw">
+                  <FormField label={t("Posts per week")} htmlFor="pf-ppw">
                     <Input id="pf-ppw" type="number" min={0} max={50} value={f.posts_per_week} onChange={(e) => set("posts_per_week", e.target.value)} />
                   </FormField>
                 </FormGrid>
               </div>
             </FormSection>
 
-            <FormSection title="Internal">
+            <FormSection title={t("Internal")}>
               <FormGrid>
-                <FormField label="Status" htmlFor="pf-status">
+                <FormField label={t("Status")} htmlFor="pf-status">
                   <SelectField id="pf-status" value={f.status} onValueChange={(v) => set("status", v ?? "active")} options={enumOptions(PROFILE_STATUSES)} />
                 </FormField>
                 <div />
-                <FormField label="Internal notes" htmlFor="pf-notes" className="sm:col-span-2" hint="Visible to staff only">
+                <FormField label={t("Internal notes")} htmlFor="pf-notes" className="sm:col-span-2" hint={t("Visible to staff only")}>
                   <Textarea id="pf-notes" rows={3} value={f.internal_notes} onChange={(e) => set("internal_notes", e.target.value)} maxLength={4000} />
                 </FormField>
               </FormGrid>
@@ -226,10 +230,10 @@ export function ProfileFormDialog({ open, onOpenChange, profile }: { open: boole
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" loading={save.isPending} disabled={!f.display_name.trim() || !f.account_owner.trim() || (personal && !f.owner_authorization_at)}>
-              {editing ? "Save changes" : "Add profile"}
+              {editing ? t("Save changes") : t("Add profile")}
             </Button>
           </DialogFooter>
         </form>

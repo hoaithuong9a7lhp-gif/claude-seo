@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, CalendarCheck, ListChecks, Megaphone } from "lucide-react";
 import { CONTENT_STATUSES } from "@shared/constants";
-import { humanize } from "@/lib/i18n";
+import { humanize, t, tn, tServer } from "@/lib/i18n";
 import { formatNumber, formatVND } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
@@ -71,9 +71,9 @@ const DASHBOARD_KEY = ["dashboard"] as const;
 
 function greeting(): string {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: STUDIO_TZ }).format(new Date()));
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return t("Good morning");
+  if (hour < 18) return t("Good afternoon");
+  return t("Good evening");
 }
 
 export default function DashboardPage() {
@@ -86,11 +86,11 @@ export default function DashboardPage() {
       <PageHeader
         eyebrow={formatLongDay(todayStudio())}
         title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
-        description={me?.branch ? `${me.branch.name} — here is what needs a human today.` : "Here is what needs a human today."}
+        description={me?.branch ? t("{branch} — here is what needs a human today.", { branch: me.branch.name }) : t("Here is what needs a human today.")}
       />
       {error ? (
-        <Notice tone="danger" title="The dashboard could not load">
-          {error instanceof Error ? error.message : "Unexpected error"}
+        <Notice tone="danger" title={t("The dashboard could not load")}>
+          {error instanceof Error ? error.message : t("Unexpected error")}
         </Notice>
       ) : isLoading || !data ? (
         <DashboardSkeleton />
@@ -98,32 +98,32 @@ export default function DashboardPage() {
         <div className="space-y-8">
           <KpiStrip>
             <KpiTile
-              label="Customers"
+              label={t("Customers")}
               value={formatNumber(data.kpis.customers_total)}
-              delta={data.kpis.customers_new_7d > 0 ? { value: `+${formatNumber(data.kpis.customers_new_7d)}`, direction: "up", good: true, period: "this week" } : undefined}
-              hint={data.kpis.customers_new_7d > 0 ? undefined : "No new customers this week"}
+              delta={data.kpis.customers_new_7d > 0 ? { value: `+${formatNumber(data.kpis.customers_new_7d)}`, direction: "up", good: true, period: t("this week") } : undefined}
+              hint={data.kpis.customers_new_7d > 0 ? undefined : t("No new customers this week")}
               href={can("customers:read") ? "/customers/local" : undefined}
             />
-            <KpiTile label="Bookings, next 7 days" value={formatNumber(data.kpis.upcoming_bookings_7d)} href={can("bookings:read") ? "/bookings" : undefined} />
+            <KpiTile label={t("Bookings, next 7 days")} value={formatNumber(data.kpis.upcoming_bookings_7d)} href={can("bookings:read") ? "/bookings" : undefined} />
             <KpiTile
-              label="Open inquiries"
+              label={t("Open inquiries")}
               value={formatNumber(data.kpis.open_inquiries)}
-              hint={data.kpis.open_inquiries > 0 ? "Waiting for a reply" : "Inbox clear"}
+              hint={data.kpis.open_inquiries > 0 ? t("Waiting for a reply") : t("Inbox clear")}
               href={can("community:read") ? "/community" : undefined}
             />
             <KpiTile
-              label="Content in review"
+              label={t("Content in review")}
               value={formatNumber(data.kpis.content_in_review)}
-              hint={`${formatNumber(data.kpis.content_scheduled_7d)} scheduled next 7 days`}
+              hint={t("{n} scheduled next 7 days", { n: formatNumber(data.kpis.content_scheduled_7d) })}
               href={can("content:read") ? "/content?status=in_review" : undefined}
             />
             <KpiTile
-              label="Cashback pending"
+              label={t("Cashback pending")}
               value={<span className="text-[22px]">{formatVND(data.kpis.cashback_pending_amount)}</span>}
-              hint={`${formatNumber(data.kpis.cashback_pending_count)} awaiting approval or payment`}
+              hint={t("{n} awaiting approval or payment", { n: formatNumber(data.kpis.cashback_pending_count) })}
               href={can("cashback:read") ? "/cashback" : undefined}
             />
-            <KpiTile label="Active creators" value={formatNumber(data.kpis.active_creators)} href={can("creators:read") ? "/creators" : undefined} />
+            <KpiTile label={t("Active creators")} value={formatNumber(data.kpis.active_creators)} href={can("creators:read") ? "/creators" : undefined} />
           </KpiStrip>
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -163,83 +163,83 @@ function TodayTasks({ tasks, canWrite }: { tasks: DashboardTask[]; canWrite: boo
   const qc = useQueryClient();
   const navigate = useNavigate();
   const toggle = useMutation({
-    mutationFn: (t: DashboardTask) => apiPatch(`/tasks/${t.id}`, { status: t.status === "done" ? "todo" : "done" }),
-    onMutate: async (t) => {
+    mutationFn: (task: DashboardTask) => apiPatch(`/tasks/${task.id}`, { status: task.status === "done" ? "todo" : "done" }),
+    onMutate: async (task) => {
       await qc.cancelQueries({ queryKey: DASHBOARD_KEY });
       const prev = qc.getQueryData<DashboardData>(DASHBOARD_KEY);
       if (prev) {
         qc.setQueryData<DashboardData>(DASHBOARD_KEY, {
           ...prev,
-          tasks_today: prev.tasks_today.map((x) => (x.id === t.id ? { ...x, status: t.status === "done" ? "todo" : "done" } : x)),
+          tasks_today: prev.tasks_today.map((x) => (x.id === task.id ? { ...x, status: task.status === "done" ? "todo" : "done" } : x)),
         });
       }
       return { prev };
     },
     onError: (err, _t, ctx) => {
       if (ctx?.prev) qc.setQueryData(DASHBOARD_KEY, ctx.prev);
-      notifyError(err, "Could not update the task");
+      notifyError(err, t("Could not update the task"));
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
       void qc.invalidateQueries({ queryKey: ["/tasks"] });
     },
   });
-  const done = tasks.filter((t) => t.status === "done").length;
+  const done = tasks.filter((task) => task.status === "done").length;
 
   return (
     <Card>
       <CardHeader className="items-center">
         <div>
-          <CardTitle>Today's work plan</CardTitle>
+          <CardTitle>{t("Today's work plan")}</CardTitle>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {tasks.length ? `${done} of ${tasks.length} done · every task is done by a person` : "Every task is done by a person"}
+            {tasks.length ? t("{done} of {total} done · every task is done by a person", { done, total: tasks.length }) : t("Every task is done by a person")}
           </p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link to="/tasks">
-            All tasks <ArrowRight />
+            {t("All tasks")} <ArrowRight />
           </Link>
         </Button>
       </CardHeader>
       <CardContent className="p-0">
         {tasks.length === 0 ? (
-          <EmptyState icon={<ListChecks />} title="Nothing assigned to you today" description="Tasks for other people are in Daily tasks, where you can also generate today's plan or add a task." className="py-10" />
+          <EmptyState icon={<ListChecks />} title={t("Nothing assigned to you today")} description={t("Tasks for other people are in Daily tasks, where you can also generate today's plan or add a task.")} className="py-10" />
         ) : (
           <ul className="divide-y divide-border">
-            {tasks.slice(0, 8).map((t) => (
-              <li key={t.id} className="flex items-start gap-3 px-4 py-2.5">
+            {tasks.slice(0, 8).map((task) => (
+              <li key={task.id} className="flex items-start gap-3 px-4 py-2.5">
                 <Checkbox
                   className="mt-0.5"
-                  checked={t.status === "done"}
-                  disabled={!canWrite || t.status === "skipped"}
-                  onCheckedChange={() => toggle.mutate(t)}
-                  aria-label={t.status === "done" ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
+                  checked={task.status === "done"}
+                  disabled={!canWrite || task.status === "skipped"}
+                  onCheckedChange={() => toggle.mutate(task)}
+                  aria-label={task.status === "done" ? t('Mark "{title}" as not done', { title: tServer(task.title) }) : t('Mark "{title}" as done', { title: tServer(task.title) })}
                 />
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
-                    disabled={!t.link_path}
-                    onClick={() => t.link_path && navigate(t.link_path)}
+                    disabled={!task.link_path}
+                    onClick={() => task.link_path && navigate(task.link_path)}
                     className={cn(
                       "block max-w-full truncate text-left text-sm",
-                      t.status === "done" ? "text-muted-foreground line-through" : "text-foreground",
-                      t.link_path && "hover:text-cherry hover:underline",
+                      task.status === "done" ? "text-muted-foreground line-through" : "text-foreground",
+                      task.link_path && "hover:text-cherry hover:underline",
                     )}
                   >
-                    {t.title}
+                    {tServer(task.title)}
                   </button>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-muted-foreground">
-                    <span>{humanize(t.category)}</span>
-                    {t.related_count ? <span className="num">· {formatNumber(t.related_count)} items</span> : null}
-                    {t.assigned_to_name && <span>· {t.assigned_to_name}</span>}
+                    <span>{humanize(task.category)}</span>
+                    {task.related_count ? <span className="num">· {t("{n} items", { n: formatNumber(task.related_count) })}</span> : null}
+                    {task.assigned_to_name && <span>· {task.assigned_to_name}</span>}
                   </div>
                 </div>
-                {t.priority === "high" && <StatusBadge status="high" label="High" />}
+                {task.priority === "high" && <StatusBadge status="high" label={humanize("high")} />}
               </li>
             ))}
           </ul>
         )}
-        {tasks.length > 8 && <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">+{tasks.length - 8} more in Daily tasks</div>}
+        {tasks.length > 8 && <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">{t("+{n} more in Daily tasks", { n: tasks.length - 8 })}</div>}
       </CardContent>
     </Card>
   );
@@ -250,10 +250,10 @@ function CampaignPanel({ campaign }: { campaign: DashboardData["campaign"] }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Campaign</CardTitle>
+          <CardTitle>{t("Campaign")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <EmptyState icon={<Megaphone />} title="No active campaign" description="Activate a campaign to track slots, verification and cashback here." className="py-8" />
+          <EmptyState icon={<Megaphone />} title={t("No active campaign")} description={t("Activate a campaign to track slots, verification and cashback here.")} className="py-8" />
         </CardContent>
       </Card>
     );
@@ -264,7 +264,7 @@ function CampaignPanel({ campaign }: { campaign: DashboardData["campaign"] }) {
     <Card className="flex flex-col">
       <CardHeader>
         <div>
-          <p className="eyebrow">Current campaign</p>
+          <p className="eyebrow">{t("Current campaign")}</p>
           <CardTitle className="mt-1 text-xl">{campaign.name}</CardTitle>
         </div>
         <StatusBadge status={campaign.status} />
@@ -272,7 +272,7 @@ function CampaignPanel({ campaign }: { campaign: DashboardData["campaign"] }) {
       <CardContent className="flex flex-1 flex-col gap-5">
         <div>
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-muted-foreground">Slots used</span>
+            <span className="text-muted-foreground">{t("Slots used")}</span>
             <span className="num font-medium">
               {formatNumber(campaign.slots_used)} <span className="text-muted-foreground">/ {formatNumber(campaign.total_slots)}</span>
             </span>
@@ -283,29 +283,29 @@ function CampaignPanel({ campaign }: { campaign: DashboardData["campaign"] }) {
             aria-valuenow={campaign.slots_used}
             aria-valuemin={0}
             aria-valuemax={campaign.total_slots}
-            aria-label="Campaign slots used"
+            aria-label={t("Campaign slots used")}
           >
             <div className="h-full rounded-full bg-cherry" style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">{remaining > 0 ? `${formatNumber(remaining)} slots remaining` : "All slots are taken"}</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">{remaining > 0 ? tn(remaining, "{n} slot remaining", "{n} slots remaining") : t("All slots are taken")}</p>
         </div>
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
           <div className="bg-surface px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">Verified participants</dt>
+            <dt className="text-xs text-muted-foreground">{t("Verified participants")}</dt>
             <dd className="display num mt-0.5 text-xl">{formatNumber(campaign.verified)}</dd>
           </div>
           <div className="bg-surface px-3 py-2.5">
-            <dt className="text-xs text-muted-foreground">Cashback paid</dt>
+            <dt className="text-xs text-muted-foreground">{t("Cashback paid")}</dt>
             <dd className="display num mt-0.5 text-xl">{formatVND(campaign.cashback_paid_amount)}</dd>
           </div>
         </dl>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Cashback is approved and paid by a person after verification. Campaign posts carry a sponsorship disclosure; reviews are never a condition.
+          {t("Cashback is approved and paid by a person after verification. Campaign posts carry a sponsorship disclosure; reviews are never a condition.")}
         </p>
         <div className="mt-auto">
           <Button asChild variant="outline" size="sm">
             <Link to={`/campaigns/${campaign.id}`}>
-              Open campaign <ArrowRight />
+              {t("Open campaign")} <ArrowRight />
             </Link>
           </Button>
         </div>
@@ -320,24 +320,24 @@ function AcquisitionChart({ data, kpis }: { data: DashboardData["acquisition_wee
   return (
     <Card>
       <CardHeader className="block">
-        <NumberedTitle index="01">New customers by week</NumberedTitle>
+        <NumberedTitle index="01">{t("New customers by week")}</NumberedTitle>
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div>
-            <dt className="text-xs text-muted-foreground">Local</dt>
+            <dt className="text-xs text-muted-foreground">{t("Local")}</dt>
             <dd className="num font-medium">
               {formatNumber(kpis.local_customers)}
               {total > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground">{Math.round((kpis.local_customers / total) * 100)}%</span>}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">International</dt>
+            <dt className="text-xs text-muted-foreground">{t("International")}</dt>
             <dd className="num font-medium">
               {formatNumber(kpis.international_customers)}
               {total > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground">{Math.round((kpis.international_customers / total) * 100)}%</span>}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Opted in to messages</dt>
+            <dt className="text-xs text-muted-foreground">{t("Opted in to messages")}</dt>
             <dd className="num font-medium">
               {formatNumber(kpis.consenting_customers)}
               <span className="ml-1 text-xs font-normal text-muted-foreground">{consentPct}%</span>
@@ -347,25 +347,25 @@ function AcquisitionChart({ data, kpis }: { data: DashboardData["acquisition_wee
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (
-          <EmptyState title="No customers recorded yet" className="py-10" />
+          <EmptyState title={t("No customers recorded yet")} className="py-10" />
         ) : (
           <>
             <ChartLegend
               className="mb-3"
               items={[
-                { label: "Local", color: SERIES[0] },
-                { label: "International", color: SERIES[1] },
+                { label: t("Local"), color: SERIES[0] },
+                { label: t("International"), color: SERIES[1] },
               ]}
             />
-            <div className="h-60" role="img" aria-label="Stacked bar chart of new local and international customers per week">
+            <div className="h-60" role="img" aria-label={t("Stacked bar chart of new local and international customers per week")}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
                   <CartesianGrid vertical={false} stroke={CHART.grid} strokeWidth={1} />
                   <XAxis dataKey="week_start" {...axisProps} tickFormatter={(v: string) => formatShortDate(v)} />
                   <YAxis {...axisProps} allowDecimals={false} tickFormatter={compactTick} width={44} />
-                  <Tooltip cursor={{ fill: "rgba(57,41,35,0.04)" }} content={<ChartTooltip labelFormatter={(l) => `Week of ${formatShortDate(String(l))}`} showTotal />} />
-                  <Bar dataKey="local" name="Local" stackId="a" fill={SERIES[0]} maxBarSize={24} />
-                  <Bar dataKey="international" name="International" stackId="a" fill={SERIES[1]} maxBarSize={24} radius={[4, 4, 0, 0]} />
+                  <Tooltip cursor={{ fill: "rgba(57,41,35,0.04)" }} content={<ChartTooltip labelFormatter={(l) => t("Week of {date}", { date: formatShortDate(String(l)) })} showTotal />} />
+                  <Bar dataKey="local" name={t("Local")} stackId="a" fill={SERIES[0]} maxBarSize={24} />
+                  <Bar dataKey="international" name={t("International")} stackId="a" fill={SERIES[1]} maxBarSize={24} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -381,21 +381,21 @@ function LeadsBySource({ data }: { data: DashboardData["leads_by_source"] }) {
   return (
     <Card>
       <CardHeader className="block">
-        <NumberedTitle index="02">Where leads come from</NumberedTitle>
-        <p className="mt-1 text-xs text-muted-foreground">Acquisition source recorded on each customer, last 90 days.</p>
+        <NumberedTitle index="02">{t("Where leads come from")}</NumberedTitle>
+        <p className="mt-1 text-xs text-muted-foreground">{t("Acquisition source recorded on each customer, last 90 days.")}</p>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <EmptyState title="No sources recorded yet" className="py-10" />
+          <EmptyState title={t("No sources recorded yet")} className="py-10" />
         ) : (
-          <div style={{ height: Math.max(160, rows.length * 30 + 20) }} role="img" aria-label="Bar chart of leads by acquisition source">
+          <div style={{ height: Math.max(160, rows.length * 30 + 20) }} role="img" aria-label={t("Bar chart of leads by acquisition source")}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 28, bottom: 0, left: 0 }}>
                 <CartesianGrid horizontal={false} stroke={CHART.grid} strokeWidth={1} />
                 <XAxis type="number" {...axisProps} allowDecimals={false} tickFormatter={compactTick} />
                 <YAxis type="category" dataKey="label" {...axisProps} width={104} tick={{ ...CHART.tick, fill: CHART.text }} />
                 <Tooltip cursor={{ fill: "rgba(57,41,35,0.04)" }} content={<ChartTooltip />} />
-                <Bar dataKey="count" name="Leads" fill={SERIES[0]} barSize={14} radius={[0, 4, 4, 0]} label={{ position: "right", fill: CHART.text, fontSize: 11 }} />
+                <Bar dataKey="count" name={t("Leads")} fill={SERIES[0]} barSize={14} radius={[0, 4, 4, 0]} label={{ position: "right", fill: CHART.text, fontSize: 11 }} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -412,7 +412,7 @@ function ContentPipeline({ data }: { data: DashboardData["content_pipeline"] }) 
   return (
     <Card>
       <CardHeader className="items-center">
-        <NumberedTitle index="03">Content pipeline</NumberedTitle>
+        <NumberedTitle index="03">{t("Content pipeline")}</NumberedTitle>
         <Button asChild variant="ghost" size="sm">
           <Link to="/content">
             Studio <ArrowRight />
@@ -445,16 +445,16 @@ function UpcomingBookings({ data }: { data: DashboardData["upcoming_bookings"] }
   return (
     <Card>
       <CardHeader className="items-center">
-        <NumberedTitle index="04">Upcoming appointments</NumberedTitle>
+        <NumberedTitle index="04">{t("Upcoming appointments")}</NumberedTitle>
         <Button asChild variant="ghost" size="sm">
           <Link to="/bookings">
-            Bookings <ArrowRight />
+            {t("Bookings")} <ArrowRight />
           </Link>
         </Button>
       </CardHeader>
       <CardContent className="p-0">
         {data.length === 0 ? (
-          <EmptyState icon={<CalendarCheck />} title="No upcoming appointments" className="py-10" />
+          <EmptyState icon={<CalendarCheck />} title={t("No upcoming appointments")} className="py-10" />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {data.slice(0, 8).map((b) => (
@@ -466,7 +466,7 @@ function UpcomingBookings({ data }: { data: DashboardData["upcoming_bookings"] }
                 <div className="min-w-0">
                   <div className="truncate">{b.customer_name}</div>
                   <div className="truncate text-[11.5px] text-muted-foreground">
-                    {[b.service_name, b.technician].filter(Boolean).join(" · ") || "Service not set"}
+                    {[b.service_name, b.technician].filter(Boolean).join(" · ") || t("Service not set")}
                   </div>
                 </div>
                 <StatusBadge status={b.status} />

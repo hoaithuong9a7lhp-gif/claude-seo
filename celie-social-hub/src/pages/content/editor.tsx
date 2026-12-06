@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ImagePlus, Languages, MoreHorizontal, Save, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { CONTENT_FORMATS, CONTENT_LANGUAGES, CONTENT_PILLARS, type ContentLanguage } from "@shared/constants";
-import { LANGUAGE_LABELS, PILLAR_LABELS, humanize } from "@/lib/i18n";
+import { LANGUAGE_LABELS, PILLAR_LABELS, formatInt, humanize, t, tServer, tx } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { GenerateDialog, GenerationLabel, type GenerateRequest } from "./GenerateDialog";
 import { MediaPickerDialog } from "./MediaPickerDialog";
 import { ScheduleDialog } from "./ScheduleDialog";
-import { LANG_SHORT, pct, type BrandVoice, type CampaignOption, type ContentDetail, type DuplicateCheck, type DuplicateMatch, type GenerateResult } from "./types";
+import { pct, type BrandVoice, type CampaignOption, type ContentDetail, type DuplicateCheck, type DuplicateMatch, type GenerateResult } from "./types";
 
 interface FormState {
   title: string;
@@ -129,11 +129,11 @@ export default function ContentEditorPage() {
     return (
       <EmptyState
         className="py-24"
-        title={notFound ? "Content not found" : "This content could not be loaded"}
-        description={notFound ? "It may have been deleted." : detail.error instanceof Error ? detail.error.message : undefined}
+        title={notFound ? t("Content not found") : t("This content could not be loaded")}
+        description={notFound ? t("It may have been deleted.") : detail.error instanceof Error ? detail.error.message : undefined}
         action={
           <Button asChild variant="outline">
-            <Link to="/content">Back to the studio</Link>
+            <Link to="/content">{t("Back to the studio")}</Link>
           </Button>
         }
       />
@@ -201,19 +201,19 @@ function Editor({ item }: { item: ContentDetail | null }) {
     },
     onSuccess: (saved) => {
       if (isNew) {
-        notifySuccess("Draft created");
+        notifySuccess(t("Draft created"));
         void qc.invalidateQueries({ queryKey: ["/content"] });
         navigate(`/content/${saved.id}`, { replace: true });
         return;
       }
       const revoked = item && ["approved", "scheduled", "failed"].includes(item.status) && saved.status === "draft";
-      notifySuccess("Saved", revoked ? "The text changed after approval, so it returned to draft and needs approval again." : undefined);
+      notifySuccess(t("Saved"), revoked ? t("The text changed after approval, so it returned to draft and needs approval again.") : undefined);
       const next = toForm({ ...item!, ...saved });
       setBaseline(next);
       setForm(next);
       invalidate();
     },
-    onError: (e) => notifyError(e, "Could not save"),
+    onError: (e) => notifyError(e, t("Could not save")),
   });
 
   const action = useMutation({
@@ -223,27 +223,27 @@ function Editor({ item }: { item: ContentDetail | null }) {
       setDialog(null);
       invalidate();
     },
-    onError: (e) => notifyError(e, "The action failed"),
+    onError: (e) => notifyError(e, t("The action failed")),
   });
 
   const remove = useMutation({
     mutationFn: () => apiDelete(`/content/${item!.id}`),
     onSuccess: () => {
-      notifySuccess("Draft deleted");
+      notifySuccess(t("Draft deleted"));
       void qc.invalidateQueries({ queryKey: ["/content"] });
       navigate("/content", { replace: true });
     },
-    onError: (e) => notifyError(e, "Could not delete"),
+    onError: (e) => notifyError(e, t("Could not delete")),
   });
 
   const saveMedia = useMutation({
     mutationFn: (ids: string[]) => apiPut<{ media_ids: string[]; approval_revoked: boolean }>(`/content/${item!.id}/media`, { media_ids: ids }),
     onSuccess: (r) => {
-      notifySuccess("Media updated", r.approval_revoked ? "Approval was revoked because the media changed." : undefined);
+      notifySuccess(t("Media updated"), r.approval_revoked ? t("Approval was revoked because the media changed.") : undefined);
       setDialog(null);
       invalidate();
     },
-    onError: (e) => notifyError(e, "Could not update media"),
+    onError: (e) => notifyError(e, t("Could not update media")),
   });
 
   const translate = useMutation({
@@ -257,12 +257,12 @@ function Editor({ item }: { item: ContentDetail | null }) {
       const text = r.translations[to];
       if (text) {
         set(CAPTION_KEY[to], text);
-        notifySuccess(`Translated to ${LANGUAGE_LABELS[to]}`, `Machine translation (${r.model}) — read it through before submitting.`);
+        notifySuccess(t("Translated to {language}", { language: LANGUAGE_LABELS[to] }), t("Machine translation ({model}) — read it through before submitting.", { model: r.model }));
       }
     },
     onError: (e) => {
-      if (e instanceof ApiError && (e.status === 503 || e.code === "integration_not_configured")) notifyError(new Error("Translation needs a live AI provider"), "Translation unavailable");
-      else notifyError(e, "Translation failed");
+      if (e instanceof ApiError && (e.status === 503 || e.code === "integration_not_configured")) notifyError(new Error(t("Translation needs a live AI provider")), t("Translation unavailable"));
+      else notifyError(e, t("Translation failed"));
     },
   });
 
@@ -309,24 +309,24 @@ function Editor({ item }: { item: ContentDetail | null }) {
     <>
       <div className="mb-4">
         <Link to="/content" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-3.5" /> Content studio
+          <ArrowLeft className="size-3.5" /> {t("Content studio")}
         </Link>
       </div>
       <header className="mb-5 flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="mb-1.5 flex items-center gap-2">
-            <span className="eyebrow">{isNew ? "New draft" : PILLAR_LABELS[form.pillar as keyof typeof PILLAR_LABELS] ?? humanize(form.pillar)}</span>
+            <span className="eyebrow">{isNew ? t("New draft") : PILLAR_LABELS[form.pillar as keyof typeof PILLAR_LABELS] ?? humanize(form.pillar)}</span>
             {item && <StatusBadge status={item.status} />}
-            {dirty && <Badge tone="warning">Unsaved changes</Badge>}
+            {dirty && <Badge tone="warning">{t("Unsaved changes")}</Badge>}
           </div>
-          <h1 className="display truncate text-[28px] font-medium leading-tight">{form.title.trim() || "Untitled draft"}</h1>
+          <h1 className="display truncate text-[28px] font-medium leading-tight">{form.title.trim() || t("Untitled draft")}</h1>
           {item && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Created by {item.created_by_name ?? "unknown"} · updated <DateText value={item.updated_at} relative />
+              {tx("Created by {name} · updated {when}", { name: item.created_by_name ?? t("unknown"), when: <DateText value={item.updated_at} relative /> })}
               {item.approved_by_name && (
                 <>
                   {" "}
-                  · approved by {item.approved_by_name} <DateText value={item.approved_at} relative />
+                  · {tx("approved by {name} {when}", { name: item.approved_by_name, when: <DateText value={item.approved_at} relative /> })}
                 </>
               )}
             </p>
@@ -335,28 +335,28 @@ function Editor({ item }: { item: ContentDetail | null }) {
         <div className="flex flex-wrap items-center gap-2">
           {editable && can("content:write") && (
             <Button variant="outline" onClick={() => setDialog("generate")}>
-              <Sparkles /> Draft from brief
+              <Sparkles /> {t("Draft from brief")}
             </Button>
           )}
           {editable && (
             <Button onClick={() => save.mutate()} loading={save.isPending} disabled={(!dirty && !isNew) || !form.title.trim()}>
-              <Save /> {isNew ? "Create draft" : "Save"}
+              <Save /> {isNew ? t("Create draft") : t("Save")}
             </Button>
           )}
           {item && (can("content:write") || perms.can_edit) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="More actions">
+                <Button variant="ghost" size="icon" aria-label={t("More actions")}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {!["scheduled", "publishing", "archived"].includes(st) && can("content:write") && (
-                  <DropdownMenuItem onSelect={() => setDialog("archive")}>Archive</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDialog("archive")}>{t("Archive")}</DropdownMenuItem>
                 )}
                 {["draft", "changes_requested"].includes(st) && perms.can_edit && (
                   <DropdownMenuItem destructive onSelect={() => setDialog("delete")}>
-                    <Trash2 /> Delete draft
+                    <Trash2 /> {t("Delete draft")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -366,8 +366,8 @@ function Editor({ item }: { item: ContentDetail | null }) {
       </header>
 
       <Notice tone="policy" icon={<ShieldCheck />} className="mb-5">
-        Human approval is required before anything is published.
-        {item && ["approved", "scheduled", "failed"].includes(item.status) && editable && " Editing the captions, hashtags, disclosure or media returns this post to draft and revokes approval."}
+        {t("Human approval is required before anything is published.")}
+        {item && ["approved", "scheduled", "failed"].includes(item.status) && editable && ` ${t("Editing the captions, hashtags, disclosure or media returns this post to draft and revokes approval.")}`}
       </Notice>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -375,11 +375,11 @@ function Editor({ item }: { item: ContentDetail | null }) {
         <div className="space-y-6">
           <Card>
             <CardContent className="space-y-4 py-4">
-              <FormField label="Working title" htmlFor="c-title" required hint="Internal only — not posted">
+              <FormField label={t("Working title")} htmlFor="c-title" required hint={t("Internal only — not posted")}>
                 <Input id="c-title" value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={200} disabled={!editable} />
               </FormField>
               <FormGrid cols={3}>
-                <FormField label="Pillar" htmlFor="c-pillar">
+                <FormField label={t("Pillar")} htmlFor="c-pillar">
                   <SelectField
                     id="c-pillar"
                     value={form.pillar}
@@ -388,10 +388,10 @@ function Editor({ item }: { item: ContentDetail | null }) {
                     options={enumOptions(CONTENT_PILLARS, PILLAR_LABELS)}
                   />
                 </FormField>
-                <FormField label="Format" htmlFor="c-format">
+                <FormField label={t("Format")} htmlFor="c-format">
                   <SelectField id="c-format" value={form.format} disabled={!editable} onValueChange={(v) => set("format", v ?? form.format)} options={enumOptions(CONTENT_FORMATS)} />
                 </FormField>
-                <FormField label="Primary language" htmlFor="c-lang">
+                <FormField label={t("Primary language")} htmlFor="c-lang">
                   <SelectField
                     id="c-lang"
                     value={form.primary_language}
@@ -402,12 +402,12 @@ function Editor({ item }: { item: ContentDetail | null }) {
                 </FormField>
               </FormGrid>
               {campaignOptions.length > 0 && (
-                <FormField label="Campaign" htmlFor="c-campaign">
+                <FormField label={t("Campaign")} htmlFor="c-campaign">
                   <SelectField
                     id="c-campaign"
                     value={form.campaign_id}
                     disabled={!editable}
-                    emptyLabel="Not part of a campaign"
+                    emptyLabel={t("Not part of a campaign")}
                     onValueChange={onCampaignChange}
                     options={campaignOptions.map((c) => ({ value: c.id, label: c.name }))}
                   />
@@ -418,7 +418,7 @@ function Editor({ item }: { item: ContentDetail | null }) {
 
           <Card>
             <CardHeader className="items-center">
-              <CardTitle>Captions</CardTitle>
+              <CardTitle>{t("Captions")}</CardTitle>
               {(lastGeneration || (form.generation_mode !== "human" && form.generation_mode)) && (
                 <GenerationLabel result={lastGeneration ?? { mode: form.generation_mode === "ai" ? "ai" : "mock", model: form.ai_model ?? undefined }} />
               )}
@@ -428,8 +428,8 @@ function Editor({ item }: { item: ContentDetail | null }) {
                 <TabsList>
                   {CONTENT_LANGUAGES.map((l) => (
                     <TabsTrigger key={l} value={l}>
-                      {LANG_SHORT[l]}
-                      {form.primary_language === l && <span className="text-[10px] uppercase tracking-wide text-subtle">primary</span>}
+                      {LANGUAGE_LABELS[l]}
+                      {form.primary_language === l && <span className="text-[10px] uppercase tracking-wide text-subtle">{t("primary")}</span>}
                       <span className={cn("size-1.5 rounded-full", form[CAPTION_KEY[l]].trim() ? "bg-olive" : "bg-border-strong")} aria-hidden />
                     </TabsTrigger>
                   ))}
@@ -441,18 +441,18 @@ function Editor({ item }: { item: ContentDetail | null }) {
                   return (
                     <TabsContent key={l} value={l} className="space-y-2">
                       <Textarea
-                        aria-label={`${LANGUAGE_LABELS[l]} caption`}
+                        aria-label={t("{language} caption", { language: LANGUAGE_LABELS[l] })}
                         rows={10}
                         value={value}
                         disabled={!editable}
                         onChange={(e) => set(CAPTION_KEY[l], e.target.value)}
-                        placeholder={l === form.primary_language ? "Write the caption, or draft one from a brief." : `Optional ${LANGUAGE_LABELS[l]} version for international followers.`}
+                        placeholder={l === form.primary_language ? t("Write the caption, or draft one from a brief.") : t("Optional {language} version for international followers.", { language: LANGUAGE_LABELS[l] })}
                         className="font-[inherit] leading-relaxed"
                         lang={l}
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className={cn("num", over ? "font-medium text-danger" : "text-muted-foreground")}>
-                          {value.length.toLocaleString("en-US")} / {maxLen.toLocaleString("en-US")} characters
+                          {t("{count} / {max} characters", { count: formatInt(value.length), max: formatInt(maxLen) })}
                         </span>
                         {l !== form.primary_language && editable && (
                           <Button
@@ -461,13 +461,13 @@ function Editor({ item }: { item: ContentDetail | null }) {
                             disabled={!primaryText || !aiLive}
                             loading={translate.isPending && translate.variables === l}
                             onClick={() => translate.mutate(l)}
-                            title={!aiLive ? "Translation needs a live AI provider" : !primaryText ? "Write the primary caption first" : undefined}
+                            title={!aiLive ? t("Translation needs a live AI provider") : !primaryText ? t("Write the primary caption first") : undefined}
                           >
-                            <Languages /> Translate from {LANG_SHORT[form.primary_language]}
+                            <Languages /> {t("Translate from {language}", { language: LANGUAGE_LABELS[form.primary_language] })}
                           </Button>
                         )}
                       </div>
-                      {l !== form.primary_language && !aiLive && status.data && <p className="text-[11.5px] text-subtle">Translation needs a live AI provider.</p>}
+                      {l !== form.primary_language && !aiLive && status.data && <p className="text-[11.5px] text-subtle">{t("Translation needs a live AI provider.")}</p>}
                     </TabsContent>
                   );
                 })}
@@ -477,28 +477,28 @@ function Editor({ item }: { item: ContentDetail | null }) {
 
           <Card>
             <CardContent className="space-y-4 py-4">
-              <FormField label="Hashtags" htmlFor="c-tags" hint="Press Enter or comma to add. Hashtags not already in the caption are appended when posting.">
+              <FormField label={t("Hashtags")} htmlFor="c-tags" hint={t("Press Enter or comma to add. Hashtags not already in the caption are appended when posting.")}>
                 <ChipInput id="c-tags" value={form.hashtags} onChange={(v) => set("hashtags", v)} normalize={normalizeHashtag} disabled={!editable} placeholder="#CelieGirls" />
               </FormField>
-              {editable && voice.data && voice.data.default_hashtags.some((t) => !form.hashtags.includes(t)) && (
+              {editable && voice.data && voice.data.default_hashtags.some((tag) => !form.hashtags.includes(tag)) && (
                 <button
                   type="button"
                   className="-mt-2 text-xs text-cherry hover:underline"
                   onClick={() => set("hashtags", [...new Set([...form.hashtags, ...voice.data!.default_hashtags])])}
                 >
-                  + Add studio defaults ({voice.data.default_hashtags.join(" ")})
+                  {t("+ Add studio defaults ({tags})", { tags: voice.data.default_hashtags.join(" ") })}
                 </button>
               )}
-              <FormField label="Call to action" htmlFor="c-cta">
-                <Input id="c-cta" value={form.call_to_action} onChange={(e) => set("call_to_action", e.target.value)} maxLength={300} disabled={!editable} placeholder="Book via Zalo or DM us" />
+              <FormField label={t("Call to action")} htmlFor="c-cta">
+                <Input id="c-cta" value={form.call_to_action} onChange={(e) => set("call_to_action", e.target.value)} maxLength={300} disabled={!editable} placeholder={t("Book via Zalo or DM us")} />
               </FormField>
               <div className="space-y-2 rounded-md border border-border p-3">
                 <label className="flex items-center justify-between gap-3 text-sm">
                   <span>
-                    <span className="font-medium">Sponsorship disclosure</span>
-                    <span className="block text-xs text-muted-foreground">Required for campaign content and any post involving a gifted or discounted service.</span>
+                    <span className="font-medium">{t("Sponsorship disclosure")}</span>
+                    <span className="block text-xs text-muted-foreground">{t("Required for campaign content and any post involving a gifted or discounted service.")}</span>
                   </span>
-                  <Switch checked={form.requires_disclosure} onCheckedChange={(v) => set("requires_disclosure", v)} disabled={!editable} aria-label="Requires sponsorship disclosure" />
+                  <Switch checked={form.requires_disclosure} onCheckedChange={(v) => set("requires_disclosure", v)} disabled={!editable} aria-label={t("Requires sponsorship disclosure")} />
                 </label>
                 {form.requires_disclosure && (
                   <Textarea
@@ -507,11 +507,11 @@ function Editor({ item }: { item: ContentDetail | null }) {
                     onChange={(e) => set("sponsorship_disclosure", e.target.value)}
                     maxLength={500}
                     disabled={!editable}
-                    aria-label="Disclosure text"
-                    placeholder="#ad · Celie Nail Studio provided this service at a reduced price."
+                    aria-label={t("Disclosure text")}
+                    placeholder={t("#ad · Celie Nail Studio provided this service at a reduced price.")}
                   />
                 )}
-                {disclosureMissing && <p className="text-xs text-danger">Campaign content needs a clear disclosure before it can be submitted.</p>}
+                {disclosureMissing && <p className="text-xs text-danger">{t("Campaign content needs a clear disclosure before it can be submitted.")}</p>}
               </div>
             </CardContent>
           </Card>
@@ -524,7 +524,7 @@ function Editor({ item }: { item: ContentDetail | null }) {
           {item && (
             <Card>
               <CardHeader>
-                <CardTitle>Approval</CardTitle>
+                <CardTitle>{t("Approval")}</CardTitle>
                 <StatusBadge status={item.status} />
               </CardHeader>
               <CardContent className="space-y-3">
@@ -535,49 +535,49 @@ function Editor({ item }: { item: ContentDetail | null }) {
                       className="w-full"
                       disabled={dirty || !hasCaption || disclosureMissing}
                       loading={action.isPending && action.variables?.path === "submit"}
-                      onClick={() => action.mutate({ path: "submit", success: "Submitted for approval", detail: "A manager will review it." })}
+                      onClick={() => action.mutate({ path: "submit", success: t("Submitted for approval"), detail: t("A manager will review it.") })}
                     >
-                      <Send /> Submit for approval
+                      <Send /> {t("Submit for approval")}
                     </Button>
-                    {dirty && <p className="text-xs text-muted-foreground">Save your changes before submitting.</p>}
-                    {!hasCaption && <p className="text-xs text-muted-foreground">Write at least one caption first.</p>}
+                    {dirty && <p className="text-xs text-muted-foreground">{t("Save your changes before submitting.")}</p>}
+                    {!hasCaption && <p className="text-xs text-muted-foreground">{t("Write at least one caption first.")}</p>}
                   </>
                 )}
                 {st === "in_review" && perms.can_approve && (
                   <div className="grid grid-cols-2 gap-2">
                     <Button onClick={() => setDialog("approve")}>
-                      <Check /> Approve
+                      <Check /> {t("Approve")}
                     </Button>
                     <Button variant="outline" onClick={() => setDialog("changes")}>
-                      Request changes
+                      {t("Request changes")}
                     </Button>
                   </div>
                 )}
                 {st === "in_review" && !perms.can_approve && (
                   <p className="text-xs text-muted-foreground">
                     {isAuthor && item.approval_rules?.require_distinct_approver
-                      ? "Waiting for review. Someone other than the author must approve it."
-                      : "Waiting for a reviewer with approval rights."}
+                      ? t("Waiting for review. Someone other than the author must approve it.")
+                      : t("Waiting for a reviewer with approval rights.")}
                   </p>
                 )}
                 {st === "approved" && perms.can_publish && (
                   <Button className="w-full" onClick={() => setDialog("schedule")} disabled={dirty}>
-                    Schedule…
+                    {t("Schedule…")}
                   </Button>
                 )}
                 {["scheduled", "failed"].includes(st) && perms.can_publish && (
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" onClick={() => setDialog("schedule")} disabled={dirty}>
-                      Reschedule
+                      {t("Reschedule")}
                     </Button>
                     <Button variant="ghost" onClick={() => setDialog("unschedule")}>
-                      Unschedule
+                      {t("Unschedule")}
                     </Button>
                   </div>
                 )}
                 {item.scheduled_at && (
                   <p className="text-xs text-muted-foreground">
-                    {st === "published" ? "Published" : "Scheduled for"} <DateText value={item.published_at ?? item.scheduled_at} />
+                    {st === "published" ? t("Published") : t("Scheduled for")} <DateText value={item.published_at ?? item.scheduled_at} />
                   </p>
                 )}
               </CardContent>
@@ -587,9 +587,9 @@ function Editor({ item }: { item: ContentDetail | null }) {
           {isNew && (
             <Card>
               <CardContent className="space-y-2 py-4 text-sm text-muted-foreground">
-                <p>Create the draft to attach media, check for duplicates and send it for approval.</p>
+                <p>{t("Create the draft to attach media, check for duplicates and send it for approval.")}</p>
                 <p className="text-xs">
-                  Generator: <ModeBadge mode={status.data?.ai.mode} title={status.data?.ai.detail} />
+                  {t("Generator")}: <ModeBadge mode={status.data?.ai.mode} title={tServer(status.data?.ai.detail)} />
                 </p>
               </CardContent>
             </Card>
@@ -600,22 +600,22 @@ function Editor({ item }: { item: ContentDetail | null }) {
           {item && (
             <Card>
               <CardHeader className="items-center">
-                <CardTitle>Media</CardTitle>
+                <CardTitle>{t("Media")}</CardTitle>
                 {editable && (
                   <Button variant="ghost" size="sm" onClick={() => setDialog("media")}>
-                    <ImagePlus /> {item.media.length ? "Change" : "Attach"}
+                    <ImagePlus /> {item.media.length ? t("Change") : t("Attach")}
                   </Button>
                 )}
               </CardHeader>
               <CardContent>
                 {item.media.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No media attached. Instagram posts need at least one image or video.</p>
+                  <p className="text-xs text-muted-foreground">{t("No media attached. Instagram posts need at least one image or video.")}</p>
                 ) : (
                   <ul className="grid grid-cols-3 gap-2">
                     {item.media.map((m) => (
                       <li key={m.id} className="relative aspect-square overflow-hidden rounded-sm border border-border bg-muted" title={m.filename}>
                         <MediaThumb id={m.id} mime={m.mime_type} alt={m.alt_text} />
-                        {!m.alt_text && <span className="absolute inset-x-0 bottom-0 bg-ochre/90 px-1 text-center text-[9.5px] text-cream">No alt text</span>}
+                        {!m.alt_text && <span className="absolute inset-x-0 bottom-0 bg-ochre/90 px-1 text-center text-[9.5px] text-cream">{t("No alt text")}</span>}
                       </li>
                     ))}
                   </ul>
@@ -627,7 +627,7 @@ function Editor({ item }: { item: ContentDetail | null }) {
           {item && item.jobs.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Publishing</CardTitle>
+                <CardTitle>{t("Publishing")}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <ul className="divide-y divide-border">
@@ -639,8 +639,8 @@ function Editor({ item }: { item: ContentDetail | null }) {
                           <span className="truncate text-sm">{j.profile_name}</span>
                           <StatusBadge status={j.status} />
                         </div>
-                        {j.external_post_id && <div className="truncate text-[11px] text-muted-foreground">Post id {j.external_post_id}</div>}
-                        {j.error && <div className="text-[11px] text-danger">{j.error}</div>}
+                        {j.external_post_id && <div className="truncate text-[11px] text-muted-foreground">{t("Post id {id}", { id: j.external_post_id })}</div>}
+                        {j.error && <div className="text-[11px] text-danger">{tServer(j.error)}</div>}
                       </div>
                     </li>
                   ))}
@@ -652,7 +652,7 @@ function Editor({ item }: { item: ContentDetail | null }) {
           {item && item.reviews.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>History</CardTitle>
+                <CardTitle>{t("History")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ol className="space-y-3 border-l border-border pl-3">
@@ -663,8 +663,8 @@ function Editor({ item }: { item: ContentDetail | null }) {
                         <span className="font-medium">{humanize(r.decision)}</span>
                         <DateText value={r.created_at} relative className="text-[11px] text-muted-foreground" />
                       </div>
-                      <div className="text-xs text-muted-foreground">{r.reviewer_name ?? "System"}</div>
-                      {r.comment && <p className="mt-1 whitespace-pre-wrap text-[13px]">{r.comment}</p>}
+                      <div className="text-xs text-muted-foreground">{r.reviewer_name ?? t("System")}</div>
+                      {r.comment && <p className="mt-1 whitespace-pre-wrap text-[13px]">{tServer(r.comment)}</p>}
                     </li>
                   ))}
                 </ol>
@@ -694,47 +694,47 @@ function Editor({ item }: { item: ContentDetail | null }) {
           <CommentDialog
             open={dialog === "approve"}
             onOpenChange={(o) => setDialog(o ? "approve" : null)}
-            title="Approve this content"
-            description="You are approving the exact captions, hashtags, disclosure and media shown. Any later edit sends it back to draft."
-            label="Comment (optional)"
-            confirm="Approve"
+            title={t("Approve this content")}
+            description={t("You are approving the exact captions, hashtags, disclosure and media shown. Any later edit sends it back to draft.")}
+            label={t("Comment (optional)")}
+            confirm={t("Approve")}
             minLength={0}
             loading={action.isPending}
-            onConfirm={(comment) => action.mutate({ path: "approve", body: { comment: comment || undefined }, success: "Approved", detail: "It can now be scheduled." })}
+            onConfirm={(comment) => action.mutate({ path: "approve", body: { comment: comment || undefined }, success: t("Approved"), detail: t("It can now be scheduled.") })}
           />
           <CommentDialog
             open={dialog === "changes"}
             onOpenChange={(o) => setDialog(o ? "changes" : null)}
-            title="Request changes"
-            description="Tell the author what to change. The draft goes back to them."
-            label="What needs to change?"
-            confirm="Send back"
+            title={t("Request changes")}
+            description={t("Tell the author what to change. The draft goes back to them.")}
+            label={t("What needs to change?")}
+            confirm={t("Send back")}
             minLength={3}
             loading={action.isPending}
-            onConfirm={(comment) => action.mutate({ path: "request-changes", body: { comment }, success: "Changes requested" })}
+            onConfirm={(comment) => action.mutate({ path: "request-changes", body: { comment }, success: t("Changes requested") })}
           />
           <ConfirmDialog
             open={dialog === "unschedule"}
             onOpenChange={(o) => setDialog(o ? "unschedule" : null)}
-            title="Unschedule this content?"
-            description="Queued publishing and open manual posting tasks are cancelled. It stays approved."
-            confirmLabel="Unschedule"
-            onConfirm={() => action.mutateAsync({ path: "unschedule", success: "Unscheduled" })}
+            title={t("Unschedule this content?")}
+            description={t("Queued publishing and open manual posting tasks are cancelled. It stays approved.")}
+            confirmLabel={t("Unschedule")}
+            onConfirm={() => action.mutateAsync({ path: "unschedule", success: t("Unscheduled") })}
           />
           <ConfirmDialog
             open={dialog === "archive"}
             onOpenChange={(o) => setDialog(o ? "archive" : null)}
-            title="Archive this content?"
-            description="Archived content is hidden from the studio and calendar but kept for the record."
-            confirmLabel="Archive"
-            onConfirm={() => action.mutateAsync({ path: "archive", success: "Archived" })}
+            title={t("Archive this content?")}
+            description={t("Archived content is hidden from the studio and calendar but kept for the record.")}
+            confirmLabel={t("Archive")}
+            onConfirm={() => action.mutateAsync({ path: "archive", success: t("Archived") })}
           />
           <ConfirmDialog
             open={dialog === "delete"}
             onOpenChange={(o) => setDialog(o ? "delete" : null)}
-            title="Delete this draft?"
-            description="This cannot be undone."
-            confirmLabel="Delete"
+            title={t("Delete this draft?")}
+            description={t("This cannot be undone.")}
+            confirmLabel={t("Delete")}
             destructive
             onConfirm={() => remove.mutateAsync()}
           />
@@ -745,18 +745,18 @@ function Editor({ item }: { item: ContentDetail | null }) {
 }
 
 const STEPS = [
-  { key: "draft", label: "Draft" },
-  { key: "in_review", label: "Review" },
-  { key: "approved", label: "Approved" },
-  { key: "scheduled", label: "Scheduled" },
-  { key: "published", label: "Published" },
+  { key: "draft", label: t("Draft") },
+  { key: "in_review", label: t("Review") },
+  { key: "approved", label: t("Approved") },
+  { key: "scheduled", label: t("Scheduled") },
+  { key: "published", label: t("Published") },
 ];
 const STEP_INDEX: Record<string, number> = { draft: 0, changes_requested: 0, in_review: 1, approved: 2, scheduled: 3, failed: 3, publishing: 3, published: 4, archived: -1 };
 
 function Stepper({ status }: { status: string }) {
   const at = STEP_INDEX[status] ?? 0;
   return (
-    <ol className="grid grid-cols-5 gap-1" aria-label="Approval progress">
+    <ol className="grid grid-cols-5 gap-1" aria-label={t("Approval progress")}>
       {STEPS.map((s, i) => (
         <li key={s.key} className="space-y-1">
           <span className={cn("block h-1 rounded-full", i <= at ? (status === "failed" && i === 3 ? "bg-danger" : "bg-cherry") : "bg-cream-dark")} />
@@ -770,19 +770,19 @@ function Stepper({ status }: { status: string }) {
 function PostPreview({ form, lang }: { form: FormState; lang: ContentLanguage }) {
   const text = useMemo(() => {
     const caption = (form[CAPTION_KEY[lang]] || form[CAPTION_KEY[form.primary_language]] || "").trim();
-    let t = caption;
-    const missing = form.hashtags.filter((h) => !t.includes(h));
-    if (missing.length) t = `${t}\n\n${missing.join(" ")}`;
-    if (form.requires_disclosure && form.sponsorship_disclosure.trim() && !t.includes(form.sponsorship_disclosure.trim())) t = `${t}\n\n${form.sponsorship_disclosure.trim()}`;
-    return t.trim();
+    let body = caption;
+    const missing = form.hashtags.filter((h) => !body.includes(h));
+    if (missing.length) body = `${body}\n\n${missing.join(" ")}`;
+    if (form.requires_disclosure && form.sponsorship_disclosure.trim() && !body.includes(form.sponsorship_disclosure.trim())) body = `${body}\n\n${form.sponsorship_disclosure.trim()}`;
+    return body.trim();
   }, [form, lang]);
   return (
     <section>
-      <h2 className="eyebrow mb-2">Post preview · {LANG_SHORT[lang]}</h2>
+      <h2 className="eyebrow mb-2">{t("Post preview · {language}", { language: LANGUAGE_LABELS[lang] })}</h2>
       <div className="rounded-md border border-dashed border-border-strong bg-background px-4 py-3">
-        {text ? <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed">{text}</p> : <p className="text-sm text-subtle">Nothing to preview yet.</p>}
+        {text ? <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed">{text}</p> : <p className="text-sm text-subtle">{t("Nothing to preview yet.")}</p>}
       </div>
-      <p className="mt-1.5 text-[11.5px] text-muted-foreground">This is the exact text that is approved and posted, including appended hashtags and disclosure.</p>
+      <p className="mt-1.5 text-[11.5px] text-muted-foreground">{t("This is the exact text that is approved and posted, including appended hashtags and disclosure.")}</p>
     </section>
   );
 }
@@ -791,20 +791,20 @@ function DuplicatePanel({ itemId, captions, initial }: { itemId: string; caption
   const [check, setCheck] = useState<DuplicateCheck | null>(null);
   const key = captions.join("\u0000");
   useEffect(() => {
-    const texts = captions.filter((t) => t.trim().length >= 12);
+    const texts = captions.filter((text) => text.trim().length >= 12);
     if (!texts.length) {
       setCheck(null);
       return;
     }
     const ctrl = { cancelled: false };
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       apiPost<DuplicateCheck>("/content/check-duplicates", { texts: texts.slice(0, 3), exclude_id: itemId })
         .then((r) => !ctrl.cancelled && setCheck(r))
         .catch(() => undefined);
     }, 1200);
     return () => {
       ctrl.cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [key, itemId]);
 
@@ -814,12 +814,12 @@ function DuplicatePanel({ itemId, captions, initial }: { itemId: string; caption
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Similarity check</CardTitle>
-        {matches.length === 0 ? <Badge tone="success">Original</Badge> : blocked ? <Badge tone="danger">Too similar</Badge> : <Badge tone="warning">Similar</Badge>}
+        <CardTitle>{t("Similarity check")}</CardTitle>
+        {matches.length === 0 ? <Badge tone="success">{t("Original")}</Badge> : blocked ? <Badge tone="danger">{t("Too similar")}</Badge> : <Badge tone="warning">{t("Similar")}</Badge>}
       </CardHeader>
       <CardContent className="space-y-2">
         {matches.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No close matches among past posts. Checked as you type.</p>
+          <p className="text-xs text-muted-foreground">{t("No close matches among past posts. Checked as you type.")}</p>
         ) : (
           <>
             <ul className="space-y-1.5">
@@ -833,7 +833,7 @@ function DuplicatePanel({ itemId, captions, initial }: { itemId: string; caption
               ))}
             </ul>
             <p className="text-[11.5px] text-muted-foreground">
-              {blocked ? `Submission is blocked at ${pct(block)} similarity — rewrite it in a fresh way.` : `Submissions are blocked at ${pct(block)} similarity.`}
+              {blocked ? t("Submission is blocked at {pct} similarity — rewrite it in a fresh way.", { pct: pct(block) }) : t("Submissions are blocked at {pct} similarity.", { pct: pct(block) })}
             </p>
           </>
         )}
@@ -879,7 +879,7 @@ function CommentDialog({
         </FormField>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button onClick={() => onConfirm(comment.trim())} loading={loading} disabled={comment.trim().length < minLength}>
             {confirm}

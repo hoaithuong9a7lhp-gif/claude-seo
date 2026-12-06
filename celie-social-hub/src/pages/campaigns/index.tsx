@@ -17,6 +17,7 @@ import { enumOptions } from "@/hooks/useListQuery";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CampaignFormDialog } from "./CampaignFormDialog";
 import { economicsLine, type Campaign } from "./types";
@@ -61,39 +62,39 @@ export default function CampaignsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Customers"
-        title="Campaigns"
-        description="Limited-slot launch offers with configurable eligibility, manual verification and a clear sponsorship disclosure on every one."
+        eyebrow={t("Customers")}
+        title={t("Campaigns")}
+        description={t("Limited-slot launch offers with configurable eligibility, manual verification and a clear sponsorship disclosure on every one.")}
         actions={
           can("campaigns:write") && (
             <Button onClick={() => setCreating(true)}>
-              <Plus /> New campaign
+              <Plus /> {t("New campaign")}
             </Button>
           )
         }
       />
 
       <KpiStrip className="mb-6">
-        <KpiTile label="Active campaigns" value={totals.active} />
-        <KpiTile label="Slots used" value={`${totals.slotsUsed}/${totals.slots}`} hint="across listed campaigns" />
-        <KpiTile label="Awaiting verification" value={totals.awaiting} hint="service recorded" />
-        <KpiTile label="Verified" value={totals.verified} />
-        <KpiTile label="Cashback pending" value={formatVND(totals.pending)} hint="pending + approved" href={can("cashback:read") ? "/cashback?status=pending,approved" : undefined} />
-        <KpiTile label="Cashback paid" value={formatVND(totals.paid)} href={can("cashback:read") ? "/cashback?status=paid" : undefined} />
+        <KpiTile label={t("Active campaigns")} value={totals.active} />
+        <KpiTile label={t("Slots used")} value={`${totals.slotsUsed}/${totals.slots}`} hint={t("across listed campaigns")} />
+        <KpiTile label={t("Awaiting verification")} value={totals.awaiting} hint={t("service recorded")} />
+        <KpiTile label={t("Verified")} value={totals.verified} />
+        <KpiTile label={t("Cashback pending")} value={formatVND(totals.pending)} hint={t("pending + approved")} href={can("cashback:read") ? "/cashback?status=pending,approved" : undefined} />
+        <KpiTile label={t("Cashback paid")} value={formatVND(totals.paid)} href={can("cashback:read") ? "/cashback?status=paid" : undefined} />
       </KpiStrip>
 
-      <SectionHeading index="01" title="All campaigns" />
+      <SectionHeading index="01" title={t("All campaigns")} />
       <FilterBar
         q={q}
         onQueryChange={(v) => setFilter("q", v)}
-        searchPlaceholder="Search campaigns"
-        filters={[{ key: "status", label: "Status", value: status, options: enumOptions(CAMPAIGN_STATUSES), onChange: (v) => setFilter("status", v) }]}
+        searchPlaceholder={t("Search campaigns")}
+        filters={[{ key: "status", label: t("Status"), value: status, options: enumOptions(CAMPAIGN_STATUSES), onChange: (v) => setFilter("status", v) }]}
         onReset={() => setSearchParams(new URLSearchParams(), { replace: true })}
       />
 
       {error ? (
-        <Notice tone="danger" title="Could not load campaigns">
-          {error instanceof Error ? error.message : "Unknown error"}
+        <Notice tone="danger" title={t("Could not load campaigns")}>
+          {error instanceof Error ? error.message : t("Unknown error")}
         </Notice>
       ) : isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">
@@ -104,12 +105,12 @@ export default function CampaignsPage() {
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={<Megaphone />}
-          title={status || q ? "No campaigns match these filters" : "No campaigns yet"}
-          description="Create a draft, check its economics and eligibility, then activate it."
+          title={status || q ? t("No campaigns match these filters") : t("No campaigns yet")}
+          description={t("Create a draft, check its economics and eligibility, then activate it.")}
           action={
             can("campaigns:write") && !status && !q ? (
               <Button onClick={() => setCreating(true)}>
-                <Plus /> New campaign
+                <Plus /> {t("New campaign")}
               </Button>
             ) : undefined
           }
@@ -140,7 +141,7 @@ function CampaignCard({ campaign: c }: { campaign: Campaign }) {
           <div className="mb-1 flex items-center gap-2">
             <StatusBadge status={c.status} />
             <span className="text-xs text-muted-foreground">
-              {c.starts_at || c.ends_at ? `${formatDate(c.starts_at)} – ${c.ends_at ? formatDate(c.ends_at) : "open-ended"}` : "Dates not set"}
+              {c.starts_at || c.ends_at ? `${formatDate(c.starts_at)} – ${c.ends_at ? formatDate(c.ends_at) : t("open-ended")}` : t("Dates not set")}
             </span>
           </div>
           <h3 className="display truncate text-xl font-medium leading-tight group-hover:text-cherry">{c.name}</h3>
@@ -151,23 +152,23 @@ function CampaignCard({ campaign: c }: { campaign: Campaign }) {
 
       <div className="px-4 pb-3 pt-4">
         <div className="mb-1.5 flex items-baseline justify-between text-xs">
-          <span className="text-muted-foreground">Slots</span>
+          <span className="text-muted-foreground">{t("Slots")}</span>
           <span className="num">
             <strong className="text-foreground">{c.stats.slots_used}</strong>
             <span className="text-muted-foreground"> / {c.total_slots}</span>
-            <span className="ml-2 text-muted-foreground">{remaining} left</span>
+            <span className="ml-2 text-muted-foreground">{t("{n} left", { n: remaining })}</span>
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Slots used">
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("Slots used")}>
           <div className={cn("h-full rounded-full", pct >= 100 ? "bg-cherry" : "bg-olive")} style={{ width: `${pct}%` }} />
         </div>
       </div>
 
       <dl className="mt-auto grid grid-cols-4 divide-x divide-border border-t border-border text-xs">
-        <Stat label="Enrolled" value={c.stats.enrolled} />
-        <Stat label="Verified" value={c.stats.verified} />
-        <Stat label="Cashback pending" value={<MoneyText value={c.stats.cashback_pending_amount + c.stats.cashback_approved_amount} />} />
-        <Stat label="Paid" value={<MoneyText value={c.stats.cashback_paid_amount} />} />
+        <Stat label={t("Enrolled")} value={c.stats.enrolled} />
+        <Stat label={t("Verified")} value={c.stats.verified} />
+        <Stat label={t("Cashback pending")} value={<MoneyText value={c.stats.cashback_pending_amount + c.stats.cashback_approved_amount} />} />
+        <Stat label={t("Paid")} value={<MoneyText value={c.stats.cashback_paid_amount} />} />
       </dl>
     </Link>
   );
