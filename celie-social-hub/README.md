@@ -5,7 +5,7 @@ boutique nail studio in Tân Phú, Ho Chi Minh City. One desk for the whole team
 posts, answer messages by hand, look after local and international customers, run *The First Celie
 Girls* founding-customer campaign, and pay cashback with a clear audit trail.
 
-![Dashboard with fictional demo data](docs/images/dashboard.png)
+![Dashboard in Vietnamese with fictional demo data](docs/images/dashboard.png)
 
 **Built for people, not bots.** Every post is approved by a person before it goes out. Personal
 profiles are always operated by hand. Every message is written one-to-one, and follow-ups go only to
