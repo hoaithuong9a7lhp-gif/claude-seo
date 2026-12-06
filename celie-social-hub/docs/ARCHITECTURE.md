@@ -84,12 +84,13 @@ celie-social-hub/
     components/layout/     Shell, sidebar, page header
     components/data/       DataTable, filters, pagination, status badges, charts
     pages/                 One folder per module
-    lib/                   API client, auth context, query helpers
+    lib/                   API client, auth context, query helpers, i18n, date/number formatting
+    i18n/vi/               Vietnamese dictionaries (one file per area, enum labels, server messages)
   tests/
     helpers/               D1 shim over node:sqlite, in-memory R2/Queue, test app factory
     unit/                  Pure logic tests
     integration/           Full HTTP tests against the real router + real migrations
-  scripts/                 Seeding and key generation
+  scripts/                 Seeding, key generation, translation checker
   docs/                    This documentation
 ```
 
@@ -220,7 +221,28 @@ follow-up, approved posts for human-operated profiles) and one task per template
 assignee, idempotently (`generation_key`). Templates with `only_when_pending` are skipped when the
 count is zero.
 
-## 9. Scheduled work
+## 9. Interface language
+
+The interface is Vietnamese by default; English is available from the account menu and on the
+sign-in page. The choice is stored in the browser (`localStorage`, key `celie.locale`) and switching
+reloads the page.
+
+- `src/lib/i18n.ts`: `t("English source", vars)` looks the English text up in the Vietnamese
+  dictionary (`src/i18n/vi/*.ts`) and falls back to English, so English needs no dictionary.
+  `tn()` handles counts, `tx()` embeds React nodes, `humanize()` labels enum values
+  (`src/i18n/vi/enums.ts`).
+- The Worker and the database stay in English. Error messages and validation details from the API
+  are translated in the browser when `ApiError` is created (`src/i18n/vi/errors.ts`), and text the
+  Worker writes itself (generated daily tasks, seeded task templates, system role names,
+  integration status) goes through `tServer()` (`src/i18n/vi/server.ts`). Text typed by staff is
+  never translated.
+- Dates are day-first in studio time (`05/12/2026 14:30`), numbers use Vietnamese grouping
+  (`1.234`), money is VND.
+- `npx tsx scripts/i18n-check.ts --leftovers [paths]` lists missing translations and interface text
+  that is not wrapped in `t()`; `tests/unit/i18n.test.ts` fails on any of them, on placeholder
+  mismatches and on enum values without a Vietnamese label.
+
+## 10. Scheduled work
 
 | Trigger | Work |
 |---|---|
@@ -228,7 +250,7 @@ count is zero.
 | `5 17 * * *` (00:05 ICT) | Generate today's plan; purge expired sessions and OAuth states; purge webhook payloads older than 30 days; enqueue metrics sync for connected profiles |
 | Queue consumer | `publish` (Graph API post), `sync_metrics` (Graph API insights) with retries and a dead-letter queue |
 
-## 10. Build phases
+## 11. Build phases
 
 | Phase | Scope | Exit check |
 |---|---|---|
@@ -237,3 +259,4 @@ count is zero.
 | 2 | Domain APIs for all modules, integrations, cron/queue | `tests/integration/*.test.ts` |
 | 3 | React UI for all 17 modules | `npm run typecheck && npm run build` |
 | 4 | Seed data, deployment docs | full test suite, local smoke test |
+| 5 | Vietnamese interface (English selectable) | `tests/unit/i18n.test.ts`, visual check in both languages |

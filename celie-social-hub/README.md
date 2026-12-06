@@ -45,6 +45,14 @@ honest, clearly disclosed content. Referrals are tracked. Cashback is approved b
 by another. **No review or rating, on Google or anywhere else, is ever a condition.** The rule is
 enforced in the campaign schema, not just in policy text.
 
+## Language
+
+The interface is in **Vietnamese** by default. English is available from the account menu (and on
+the sign-in page); the choice is remembered in the browser. Dates are shown day-first in Ho Chi Minh
+City time and amounts in VND. Text typed by staff, such as customer names, notes and captions, is
+never translated. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#9-interface-language) for how
+translations work and how to check them.
+
 ## Live and mock integrations
 
 | Integration | Live when | Otherwise |
@@ -91,6 +99,7 @@ connected and no publish job exists, so the demo never pretends an API call succ
 | `npm run db:migrate:local` / `:remote` | Apply `migrations/` to D1 |
 | `npm run db:seed:local` / `db:seed:sql` | Load demo data locally / write `seed-output.sql` for staging |
 | `npm run keys:generate` | Print fresh secrets (`-- --write` creates `.dev.vars`) |
+| `npm run i18n:check` | List missing Vietnamese translations and untranslated interface text |
 | `npm run deploy` | Build and deploy the top-level Worker (use `wrangler deploy --env production` for production) |
 
 ## Stack
@@ -122,6 +131,6 @@ celie-social-hub/
   worker/       Cloudflare Worker: routes, domain services, integrations, jobs, demo seed
   src/          React app: one folder per module under src/pages
   tests/        Unit and integration tests, D1 shim over node:sqlite
-  scripts/      Demo seeding and key generation
+  scripts/      Demo seeding, key generation, translation checker
   docs/         Documentation
 ```

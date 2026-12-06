@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Download, ScrollText } from "lucide-react";
-import { humanize } from "@shared/constants";
+import { humanize } from "@/lib/i18n";
 import { PageHeader } from "@/components/data/PageHeader";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FilterBar } from "@/components/data/FilterBar";

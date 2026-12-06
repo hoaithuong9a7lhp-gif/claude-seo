@@ -1,5 +1,5 @@
 import type { EligibilityCheck, EligibilityCriteria } from "@shared/campaign";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 
 export interface CampaignStats {
   slots_used: number;

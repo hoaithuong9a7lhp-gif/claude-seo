@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SelectField, type SelectOption } from "@/components/ui/select";
+import { getLocale, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface FilterSelect {
@@ -28,14 +29,14 @@ export interface FilterBarProps {
 }
 
 /** Search (debounced 300ms) + select filters in one row above a table. */
-export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", filters = [], onReset, children, className }: FilterBarProps) {
+export function FilterBar({ q, onQueryChange, searchPlaceholder = t("Search…"), filters = [], onReset, children, className }: FilterBarProps) {
   const [text, setText] = useState(q ?? "");
   useEffect(() => setText(q ?? ""), [q]);
   useEffect(() => {
     if (!onQueryChange) return;
     if ((q ?? "") === text) return;
-    const t = setTimeout(() => onQueryChange(text.trim() || undefined), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => onQueryChange(text.trim() || undefined), 300);
+    return () => clearTimeout(timer);
   }, [text, q, onQueryChange]);
 
   const active = !!q || filters.some((f) => !!f.value);
@@ -44,7 +45,7 @@ export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", f
       {onQueryChange && (
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={searchPlaceholder} className="pl-8" aria-label="Search" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={searchPlaceholder} className="pl-8" aria-label={t("Search")} />
         </div>
       )}
       {filters.map((f) => (
@@ -61,7 +62,7 @@ export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", f
       ))}
       {active && onReset && (
         <Button variant="ghost" size="sm" onClick={onReset}>
-          <X /> Reset
+          <X /> {t("Reset")}
         </Button>
       )}
       {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
@@ -69,11 +70,13 @@ export function FilterBar({ q, onQueryChange, searchPlaceholder = "Search…", f
   );
 }
 
-/** "Status" -> "All statuses", "Campaign" -> "All campaigns"; labels already plural stay as they are. */
+/** Vietnamese: "Trạng thái" -> "Tất cả trạng thái". English: "Status" -> "All statuses", "Campaign" -> "All campaigns"; labels already plural stay as they are. */
 function allOf(label: string): string {
+  if (getLocale() === "vi") return t("All {label}", { label: label.toLocaleLowerCase("vi-VN") });
   const l = label.toLowerCase();
-  if (/status$/.test(l)) return `All ${l}es`;
+  // English grammar only. i18n-ignore
+  if (/status$/.test(l)) return `All ${l}es`; // i18n-ignore
   if (/(s|people|consent)$/.test(l)) return `All ${l}`;
-  if (/[^aeiou]y$/.test(l)) return `All ${l.slice(0, -1)}ies`;
+  if (/[^aeiou]y$/.test(l)) return `All ${l.slice(0, -1)}ies`; // i18n-ignore
   return `All ${l}s`;
 }

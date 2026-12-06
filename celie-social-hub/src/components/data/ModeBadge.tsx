@@ -1,4 +1,5 @@
 import { CircleDashed, FlaskConical, Radio } from "lucide-react";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ModeBadgeProps {
@@ -12,7 +13,7 @@ export interface ModeBadgeProps {
 /** Live / Mock / Not configured pill used wherever an integration is involved. */
 export function ModeBadge({ mode, label, className, title }: ModeBadgeProps) {
   const m = mode ?? "not_configured";
-  const text = m === "live" ? "Live" : m === "mock" ? "Mock" : "Not configured";
+  const text = m === "live" ? t("Live") : m === "mock" ? t("Mock") : t("Not configured");
   return (
     <span
       title={title}

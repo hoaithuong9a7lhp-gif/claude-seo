@@ -1,4 +1,5 @@
-import { HUMAN_ONLY_PLATFORMS, PLATFORM_LABELS, type Platform } from "@shared/constants";
+import { HUMAN_ONLY_PLATFORMS, type Platform } from "@shared/constants";
+import { PLATFORM_LABELS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const MONOGRAM: Record<Platform, string> = {

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { humanize } from "@/lib/i18n";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { apiList, type ListMeta } from "@/lib/api";
@@ -106,5 +107,5 @@ export function useListQuery<T>(path: string, opts: UseListQueryOptions = {}): U
 
 /** Builds {value,label} options from an enum list using a label map or humanize. */
 export function enumOptions<T extends string>(values: readonly T[], labels?: Partial<Record<T, string>>): { value: T; label: string }[] {
-  return values.map((v) => ({ value: v, label: labels?.[v] ?? v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) }));
+  return values.map((v) => ({ value: v, label: labels?.[v] ?? humanize(v) }));
 }

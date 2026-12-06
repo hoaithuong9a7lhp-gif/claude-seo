@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./EmptyState";
 
@@ -116,7 +117,7 @@ export function DataTable<T>({
           {!showSkeleton && !rows?.length && (
             <TableRow>
               <TableCell colSpan={columns.length} className="p-0">
-                {empty ?? <EmptyState title="Nothing here yet" description="Try changing the filters." />}
+                {empty ?? <EmptyState title={t("Nothing here yet")} description={t("Try changing the filters.")} />}
               </TableCell>
             </TableRow>
           )}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { ACQUISITION_SOURCES, CONSENT_CHANNELS, CUSTOMER_LANGUAGES, LANGUAGE_LABELS, LEAD_STATUSES, humanize } from "@shared/constants";
+import { ACQUISITION_SOURCES, CONSENT_CHANNELS, CUSTOMER_LANGUAGES, LEAD_STATUSES } from "@shared/constants";
+import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
 import { ChipInput, ConfirmDialog, EmptyState, FormField, FormGrid, Notice } from "@/components/data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

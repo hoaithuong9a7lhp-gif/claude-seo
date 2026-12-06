@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CUSTOMER_TYPES, SERVICE_CATEGORIES } from "@shared/constants";
 import { DEFAULT_CRITERIA, calculateCashback, validateEconomics, type EligibilityCriteria } from "@shared/campaign";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

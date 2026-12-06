@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CREATOR_PLATFORMS, CUSTOMER_LANGUAGES, LANGUAGE_LABELS } from "@shared/constants";
+import { CREATOR_PLATFORMS, CUSTOMER_LANGUAGES } from "@shared/constants";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

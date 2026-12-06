@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatNumber } from "@shared/format";
+import { formatNumber } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/data/EmptyState";
 import { SERIES } from "@/lib/chart";

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { t } from "./i18n";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Permission } from "@shared/permissions";
@@ -99,11 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>"); // i18n-ignore
   return ctx;
 }
 
-export function FullScreenLoader({ label = "Loading" }: { label?: string }) {
+export function FullScreenLoader({ label = t("Loading") }: { label?: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-3">

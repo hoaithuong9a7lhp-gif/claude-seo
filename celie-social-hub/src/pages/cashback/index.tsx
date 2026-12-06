@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, Check, Download, Eye, MoreHorizontal, Scale, X } from "lucide-react";
 import { CASHBACK_STATUSES, PAYMENT_METHODS } from "@shared/constants";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
 import { DataTable, type Column } from "@/components/data/DataTable";

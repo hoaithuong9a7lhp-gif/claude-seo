@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ChipInputProps {
@@ -15,7 +16,7 @@ export interface ChipInputProps {
 }
 
 /** Tag input: Enter or comma adds, Backspace removes the last chip. */
-export function ChipInput({ value, onChange, placeholder = "Type and press Enter", normalize, id, disabled, className, max = 30 }: ChipInputProps) {
+export function ChipInput({ value, onChange, placeholder = t("Type and press Enter"), normalize, id, disabled, className, max = 30 }: ChipInputProps) {
   const [text, setText] = useState("");
   const add = (raw: string) => {
     const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
@@ -39,7 +40,7 @@ export function ChipInput({ value, onChange, placeholder = "Type and press Enter
         <span key={chip} className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs">
           {chip}
           {!disabled && (
-            <button type="button" aria-label={`Remove ${chip}`} className="text-muted-foreground hover:text-danger" onClick={() => onChange(value.filter((c) => c !== chip))}>
+            <button type="button" aria-label={t("Remove {item}", { item: chip })} className="text-muted-foreground hover:text-danger" onClick={() => onChange(value.filter((c) => c !== chip))}>
               <X className="size-3" />
             </button>
           )}

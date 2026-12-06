@@ -19,6 +19,7 @@
     "db:seed:local": "tsx scripts/seed.ts --local",
     "db:seed:sql": "tsx scripts/seed.ts --sql",
     "keys:generate": "tsx scripts/generate-keys.ts",
+    "i18n:check": "tsx scripts/i18n-check.ts --leftovers",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

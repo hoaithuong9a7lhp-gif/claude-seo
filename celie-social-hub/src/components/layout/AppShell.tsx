@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { t } from "@/lib/i18n";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Brand, Sidebar, SidebarNav } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -19,12 +20,12 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen bg-background">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" width="sm" className="w-72 bg-sidebar">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("Navigation")}</SheetTitle>
           <div className="flex h-14 items-center border-b border-espresso/10 px-4">
             <Brand />
           </div>

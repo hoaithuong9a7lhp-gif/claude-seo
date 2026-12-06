@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Plus, Sparkles } from "lucide-react";
-import { CONTENT_LANGUAGES, CONTENT_PILLARS, LANGUAGE_LABELS, PILLAR_LABELS, humanize, type ContentPillar } from "@shared/constants";
+import { CONTENT_LANGUAGES, CONTENT_PILLARS, type ContentPillar } from "@shared/constants";
+import { LANGUAGE_LABELS, PILLAR_LABELS, humanize } from "@/lib/i18n";
 import { PageHeader } from "@/components/data/PageHeader";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FilterBar } from "@/components/data/FilterBar";

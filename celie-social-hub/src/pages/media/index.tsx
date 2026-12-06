@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Images, Trash2, Upload } from "lucide-react";
-import { MEDIA_SOURCES, USAGE_RIGHTS, humanize } from "@shared/constants";
+import { MEDIA_SOURCES, USAGE_RIGHTS } from "@shared/constants";
+import { humanize } from "@/lib/i18n";
 import { PageHeader } from "@/components/data/PageHeader";
 import { FilterBar } from "@/components/data/FilterBar";
 import { Pagination } from "@/components/data/Pagination";

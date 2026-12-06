@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const Select = SelectPrimitive.Root;
@@ -88,7 +89,7 @@ export function SelectField({
   value,
   onValueChange,
   options,
-  placeholder = "Select…",
+  placeholder = t("Select…"),
   emptyLabel,
   id,
   className,

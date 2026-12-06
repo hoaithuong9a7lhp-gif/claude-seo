@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Film, ImageOff } from "lucide-react";
 import { mediaFileUrl } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,7 +14,7 @@ export function MediaThumb({ id, mime, alt, className }: { id: string; mime: str
     return (
       <span className={cn("flex size-full flex-col items-center justify-center gap-1 text-muted-foreground", className)}>
         {failed ? <ImageOff className="size-5" /> : <Film className="size-5" />}
-        <span className="text-[10px] uppercase tracking-wide">{failed ? "Unavailable" : mime.split("/")[1]}</span>
+        <span className="text-[10px] uppercase tracking-wide">{failed ? t("Unavailable") : mime.split("/")[1]}</span>
       </span>
     );
   }

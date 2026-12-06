@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { CHART } from "@/lib/chart";
+import { formatPlain } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface TooltipItem {
@@ -18,7 +20,7 @@ export function ChartTooltip({
   payload,
   label,
   labelFormatter,
-  valueFormatter = (v) => (typeof v === "number" ? new Intl.NumberFormat("en-US").format(v) : String(v ?? "")),
+  valueFormatter = (v) => (typeof v === "number" ? formatPlain(v) : String(v ?? "")),
   showTotal,
 }: {
   active?: boolean;
@@ -45,7 +47,7 @@ export function ChartTooltip({
         ))}
         {showTotal && payload.length > 1 && (
           <li className="flex items-center justify-between gap-4 border-t border-border pt-1">
-            <span className="text-muted-foreground">Total</span>
+            <span className="text-muted-foreground">{t("Total")}</span>
             <span className="num font-medium text-foreground">{valueFormatter(total)}</span>
           </li>
         )}

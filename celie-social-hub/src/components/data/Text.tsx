@@ -1,4 +1,4 @@
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -6,7 +6,7 @@ export function MoneyText({ value, className }: { value: number | null | undefin
   return <span className={cn("num whitespace-nowrap", className)}>{value === null || value === undefined ? "—" : formatVND(value)}</span>;
 }
 
-/** Formats an ISO instant in studio time ("05 Dec 2026, 14:30"). */
+/** Formats an ISO instant in studio time ("05/12/2026 14:30" in Vietnamese). */
 export function DateText({ value, withTime = true, relative, className }: { value: string | null | undefined; withTime?: boolean; relative?: boolean; className?: string }) {
   if (!value) return <span className={cn("text-subtle", className)}>—</span>;
   const full = withTime ? formatDateTime(value) : formatDate(value);

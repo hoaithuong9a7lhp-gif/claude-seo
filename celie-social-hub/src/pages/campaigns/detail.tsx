@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Calculator, MoreHorizontal, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { ENROLLMENT_STATUSES } from "@shared/constants";
 import type { CashbackQuote } from "@shared/campaign";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { PageHeader, SectionHeading } from "@/components/data/PageHeader";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
 import { DataTable, type Column } from "@/components/data/DataTable";

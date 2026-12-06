@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatInt, t } from "./i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,8 +30,9 @@ export function initials(name: string | null | undefined): string {
   return (first + last).toUpperCase();
 }
 
+/** "3 customers" / "3 khách hàng". Both noun forms need a dictionary entry. */
 export function pluralize(n: number, one: string, many = `${one}s`): string {
-  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  return `${formatInt(n)} ${t(n === 1 ? one : many)}`;
 }
 
 export function truncate(s: string | null | undefined, max = 80): string {

@@ -1,3 +1,5 @@
+import { formatNumber } from "./format";
+
 /**
  * Chart tokens. The categorical order was validated for CVD separation and 3:1 contrast on the
  * cream surface (dataviz validator) - assign in this order, never cycle; fold extras into "Other".
@@ -14,8 +16,7 @@ export const CHART = {
   barSize: 18,
 } as const;
 
-/** Compact y-axis ticks: 0 / 1,000 / 10K. */
+/** Compact y-axis ticks: 0 / 1.000 / 10 N (vi) or 0 / 1,000 / 10K (en). */
 export function compactTick(n: number): string {
-  if (Math.abs(n) >= 10_000) return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
-  return new Intl.NumberFormat("en-US").format(n);
+  return formatNumber(n);
 }

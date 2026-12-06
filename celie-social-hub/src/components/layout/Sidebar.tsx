@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Hint } from "@/components/ui/tooltip";
 import { NAV, type NavItem } from "./nav";
@@ -24,7 +25,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed?: boolean; onN
   const { can } = useAuth();
   const { pathname } = useLocation();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-4">
+    <nav aria-label={t("Main")} className="flex flex-col gap-4">
       {NAV.map((group) => {
         const items = group.items.filter((i) => can(i.permission));
         if (!items.length) return null;
@@ -78,15 +79,15 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </div>
       <div className={cn("border-t border-espresso/10 p-2", collapsed && "flex justify-center")}>
         {!collapsed && me?.branch && <div className="mb-1 px-2 text-[11px] text-espresso/60">{me.branch.name}</div>}
-        {!collapsed && !me?.branch && <div className="mb-1 px-2 text-[11px] text-espresso/60">All branches</div>}
+        {!collapsed && !me?.branch && <div className="mb-1 px-2 text-[11px] text-espresso/60">{t("All branches")}</div>}
         <button
           type="button"
           onClick={onToggle}
           className="flex h-7 w-full items-center gap-2 rounded-sm px-2 text-xs text-espresso/70 hover:bg-cream-dark hover:text-espresso"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
         >
           {collapsed ? <PanelLeftOpen className="mx-auto size-4" /> : <PanelLeftClose className="size-4" />}
-          {!collapsed && "Collapse"}
+          {!collapsed && t("Collapse")}
         </button>
       </div>
     </aside>

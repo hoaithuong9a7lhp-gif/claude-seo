@@ -1,4 +1,5 @@
-import { LANGUAGE_LABELS, humanize, type CustomerLanguage } from "@shared/constants";
+import { type CustomerLanguage } from "@shared/constants";
+import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
 
 export type CustomerType = "local" | "international";
 

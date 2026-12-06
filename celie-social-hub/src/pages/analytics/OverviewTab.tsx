@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { LANGUAGE_LABELS, LEAD_STATUSES, humanize, type CustomerLanguage } from "@shared/constants";
-import { formatNumber, formatVND } from "@shared/format";
+import { LEAD_STATUSES, type CustomerLanguage } from "@shared/constants";
+import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
+import { formatNumber, formatVND } from "@/lib/format";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
 import { Notice } from "@/components/data/Notice";
 import { EmptyState } from "@/components/data/EmptyState";

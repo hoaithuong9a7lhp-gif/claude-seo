@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarPlus, Eye, EyeOff, GitMerge, MessageSquareText, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from "lucide-react";
-import { humanize } from "@shared/constants";
+import { humanize } from "@/lib/i18n";
 import { ConfirmDialog, DateText, EmptyState, KpiStrip, KpiTile, MoneyText, Mono, Notice, SectionHeading, StatusBadge } from "@/components/data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { todayStudio } from "@/lib/dates";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { CustomerFormDialog, DuplicateList } from "./CustomerFormDialog";
 import { ConsentDialog, EraseDialog, LogContactDialog, NotesBlock, RevealContactDialog, type ConsentAction } from "./CustomerDialogs";
 import {

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CONTENT_STATUSES, LANGUAGE_LABELS, PILLAR_LABELS, humanize, type ContentPillar, type CustomerLanguage } from "@shared/constants";
-import { formatNumber } from "@shared/format";
+import { CONTENT_STATUSES, type ContentPillar, type CustomerLanguage } from "@shared/constants";
+import { LANGUAGE_LABELS, PILLAR_LABELS, humanize } from "@/lib/i18n";
+import { formatNumber } from "@/lib/format";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
 import { Notice } from "@/components/data/Notice";
 import { EmptyState } from "@/components/data/EmptyState";

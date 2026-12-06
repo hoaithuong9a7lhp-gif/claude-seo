@@ -2,6 +2,7 @@
  * API client for the Celie Worker. Every request carries the CSRF header the Worker requires
  * (X-Celie-Client: web) and the same-origin session cookie.
  */
+import { fieldLabel, t, translateServerMessage } from "./i18n";
 import { toQueryString } from "./utils";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api";
@@ -21,13 +22,17 @@ export interface ListResponse<T> {
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
 export class ApiError extends Error {
+  /** The message exactly as the server sent it (English); `message` is in the interface language. */
+  readonly serverMessage: string;
+
   constructor(
     public status: number,
     public code: string,
     message: string,
     public details?: unknown,
   ) {
-    super(message);
+    super(translateServerMessage(message));
+    this.serverMessage = message;
     this.name = "ApiError";
   }
 
@@ -35,10 +40,13 @@ export class ApiError extends Error {
   get detailLines(): string[] {
     if (!Array.isArray(this.details)) return [];
     return this.details.map((d) => {
-      if (typeof d === "string") return d;
+      if (typeof d === "string") return translateServerMessage(d);
       if (d && typeof d === "object" && "message" in d) {
         const o = d as { path?: string; message: string; label?: string; detail?: string };
-        return o.path ? `${o.path}: ${o.message}` : o.label ? `${o.label}${o.detail ? ` — ${o.detail}` : ""}` : o.message;
+        const message = translateServerMessage(o.message);
+        if (o.path) return `${fieldLabel(o.path)}: ${message}`;
+        if (o.label) return `${translateServerMessage(o.label)}${o.detail ? ` — ${translateServerMessage(o.detail)}` : ""}`;
+        return message;
       }
       return JSON.stringify(d);
     });
@@ -69,7 +77,13 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(opts.body);
   }
-  const res = await fetch(url, { method, headers, body, credentials: "same-origin", signal: opts.signal });
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers, body, credentials: "same-origin", signal: opts.signal });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError(0, "network_error", t("Could not reach the server. Check your connection and try again."));
+  }
   const text = await res.text();
   let json: unknown = null;
   if (text) {
@@ -81,7 +95,7 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
   }
   if (!res.ok) {
     const err = (json as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
-    const apiErr = new ApiError(res.status, err?.code ?? "http_error", err?.message ?? `Request failed (${res.status})`, err?.details);
+    const apiErr = new ApiError(res.status, err?.code ?? "http_error", err?.message ?? t("Request failed ({status})", { status: res.status }), err?.details);
     if (res.status === 401 && !opts.noAuthRedirect) redirect("/login");
     if (res.status === 403 && apiErr.code === "password_change_required") redirect("/change-password");
     throw apiErr;
@@ -139,7 +153,7 @@ export async function downloadCsv(path: string, params?: QueryParams, fallbackNa
     credentials: "same-origin",
   });
   if (!res.ok) {
-    let message = `Export failed (${res.status})`;
+    let message = t("Export failed ({status})", { status: res.status });
     let code = "http_error";
     try {
       const j = (await res.json()) as { error?: { code?: string; message?: string } };

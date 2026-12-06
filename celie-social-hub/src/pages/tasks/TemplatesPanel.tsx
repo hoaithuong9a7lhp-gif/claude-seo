@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { PRIORITIES, TASK_CATEGORIES, TASK_RECURRENCES, humanize, type TaskCategory } from "@shared/constants";
+import { PRIORITIES, TASK_CATEGORIES, TASK_RECURRENCES, type TaskCategory } from "@shared/constants";
+import { humanize } from "@/lib/i18n";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FormField, FormGrid, FormSection } from "@/components/data/FormField";
 import { ConfirmDialog } from "@/components/data/ConfirmDialog";

@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Eye, Handshake, MoreHorizontal, Pencil } from "lucide-react";
-import { LANGUAGE_LABELS, type CustomerLanguage } from "@shared/constants";
-import { formatNumber } from "@shared/format";
+import { type CustomerLanguage } from "@shared/constants";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { formatNumber } from "@/lib/format";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

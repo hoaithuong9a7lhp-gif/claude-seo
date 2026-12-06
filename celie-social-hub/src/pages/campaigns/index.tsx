@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Megaphone, Plus } from "lucide-react";
 import { CAMPAIGN_STATUSES } from "@shared/constants";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { PageHeader, SectionHeading } from "@/components/data/PageHeader";
 import { KpiStrip, KpiTile } from "@/components/data/KpiTile";
 import { FilterBar } from "@/components/data/FilterBar";

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Download, Plus, Sparkles } from "lucide-react";
-import { CREATOR_PLATFORMS, CREATOR_STATUSES, CUSTOMER_LANGUAGES, LANGUAGE_LABELS, type CustomerLanguage } from "@shared/constants";
-import { formatNumber } from "@shared/format";
+import { CREATOR_PLATFORMS, CREATOR_STATUSES, CUSTOMER_LANGUAGES, type CustomerLanguage } from "@shared/constants";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { formatNumber } from "@/lib/format";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { FilterBar } from "@/components/data/FilterBar";
 import { Pagination } from "@/components/data/Pagination";

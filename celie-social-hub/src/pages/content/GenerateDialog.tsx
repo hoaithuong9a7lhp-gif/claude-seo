@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { FlaskConical, Sparkles } from "lucide-react";
-import { CONTENT_FORMATS, CONTENT_LANGUAGES, CONTENT_PILLARS, PILLAR_LABELS, type ContentLanguage } from "@shared/constants";
+import { CONTENT_FORMATS, CONTENT_LANGUAGES, CONTENT_PILLARS, type ContentLanguage } from "@shared/constants";
+import { PILLAR_LABELS } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

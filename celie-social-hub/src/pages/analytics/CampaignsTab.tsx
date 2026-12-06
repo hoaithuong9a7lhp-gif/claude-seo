@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Megaphone } from "lucide-react";
-import { humanize } from "@shared/constants";
-import { formatNumber, formatVND } from "@shared/format";
+import { humanize } from "@/lib/i18n";
+import { formatNumber, formatVND } from "@/lib/format";
 import { Notice } from "@/components/data/Notice";
 import { StatusBadge } from "@/components/data/StatusBadge";
 import { EmptyState } from "@/components/data/EmptyState";

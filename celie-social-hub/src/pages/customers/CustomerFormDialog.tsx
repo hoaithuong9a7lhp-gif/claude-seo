@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ACQUISITION_SOURCES, CONSENT_CHANNELS, CONSENT_SOURCES, CUSTOMER_LANGUAGES, DATA_SOURCES, LANGUAGE_LABELS, LEAD_STATUSES, humanize } from "@shared/constants";
+import { ACQUISITION_SOURCES, CONSENT_CHANNELS, CONSENT_SOURCES, CUSTOMER_LANGUAGES, DATA_SOURCES, LEAD_STATUSES } from "@shared/constants";
+import { LANGUAGE_LABELS, humanize } from "@/lib/i18n";
 import { ChipInput, FormField, FormGrid, FormSection, Notice, StatusBadge } from "@/components/data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

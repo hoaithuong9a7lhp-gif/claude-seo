@@ -1,4 +1,4 @@
-import { humanize } from "@shared/constants";
+import { humanize } from "@/lib/i18n";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 
 const TONES: Record<string, BadgeTone> = {};

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Scissors } from "lucide-react";
 import { SERVICE_CATEGORIES } from "@shared/constants";
-import { formatVND } from "@shared/format";
+import { formatVND } from "@/lib/format";
 import { DataTable, EmptyState, FormField, FormGrid, MoneyText, Notice, type Column } from "@/components/data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
