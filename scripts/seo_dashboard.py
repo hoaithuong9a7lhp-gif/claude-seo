@@ -295,7 +295,18 @@ def serve(db_path: str, port: int, open_browser: bool, do_sync: bool) -> int:
         print(f"Đồng bộ xong: {res['total_domains']} domain, thêm {res['metrics_added']} số liệu.",
               file=sys.stderr)
     token = secrets.token_urlsafe(24)
-    server = HTTPServer(("127.0.0.1", port), make_handler(backend, token, port))
+    server = None
+    for candidate in range(port, port + 20):
+        try:
+            server = HTTPServer(("127.0.0.1", candidate), make_handler(backend, token, candidate))
+            break
+        except OSError:  # port taken by another program — try the next one
+            print(f"Cổng {candidate} đang bị chương trình khác dùng, thử cổng {candidate + 1}…",
+                  file=sys.stderr)
+    if server is None:
+        print(f"Không tìm được cổng trống từ {port} đến {port + 19}. Dùng --port khác.", file=sys.stderr)
+        return 1
+    port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/"
     print(f"Dashboard đang chạy tại {url}  (Ctrl+C để dừng)", file=sys.stderr, flush=True)
     if open_browser:
