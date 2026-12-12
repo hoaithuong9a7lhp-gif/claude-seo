@@ -225,3 +225,47 @@ def test_split_suffix_and_pseudo_cc():
     assert any("pseudo-ccTLD" in r for r in ph.name_rejects("buntmix.de.com"))
     assert ph.name_rejects("shop.co.uk", ["co.uk"]) == []
     assert ph.name_rejects("shop.co.uk", ["com"]) == [".co.uk not in allowed TLDs"]
+
+
+class _Hdr(FakeResp):
+    def __init__(self, status, text="", data=None, headers=None):
+        super().__init__(status, text, data)
+        self.headers = headers or {}
+
+
+def test_wayback_rate_limit_is_an_error_not_empty_history(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(ph.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(ph, "_http_get", lambda url, params=None: _Hdr(429, "", None, {"Retry-After": "7"}))
+    wb = ph.wayback_history("x.com")
+    assert wb["error"] == "cdx: HTTP 429" and wb["cdx_status"] == 429
+    assert sleeps == [7, 7, 7]
+
+
+def test_wayback_retry_then_success(monkeypatch):
+    monkeypatch.setattr(ph.time, "sleep", lambda s: None)
+    answers = iter([_Hdr(503), _Hdr(200, json.dumps([["t", "s"]]), [["t", "s"]])])
+    monkeypatch.setattr(ph, "_http_get", lambda url, params=None: next(answers))
+    wb = ph.wayback_history("x.com")
+    assert wb["error"] is None and wb["cdx_status"] == 200 and wb["captured_months"] == 0
+
+
+def test_needs_retry_and_retry_pass(conn, tmp_path, monkeypatch):
+    assert ph.needs_retry({"wayback": {"error": "cdx: HTTP 429"}})
+    assert ph.needs_retry({"wayback": {"captured_months": 0, "error": None}})      # old-format empty
+    assert not ph.needs_retry({"wayback": {"captured_months": 0, "cdx_status": 200, "error": None}})
+    assert not ph.needs_retry({"wayback": {"captured_months": 12, "error": None}})
+    path = tmp_path / "c.csv"
+    path.write_text("Domain,DP\nok.com,5\nfailed.com,5\nold.com,5\n")
+    ph.import_candidates(conn, str(path))
+    store = {"ok.com": {"wayback": {"captured_months": 0, "cdx_status": 200, "error": None}},
+             "failed.com": {"wayback": {"error": "cdx: HTTP 429"}},
+             "old.com": {"wayback": {"captured_months": 0, "error": None}}}
+    for d, e in store.items():
+        conn.execute("UPDATE candidates SET enrichment = ?, enriched_at = 'x' WHERE domain = ?",
+                     (json.dumps(e), d))
+    seen = []
+    monkeypatch.setattr(ph, "wayback_history", lambda d, samples=5: seen.append(d) or
+                        {"captured_months": 0, "cdx_status": 200, "error": None, "titles": []})
+    out = ph.enrich(conn, whois=False, retry_errors=True)
+    assert sorted(seen) == ["failed.com", "old.com"] and out["count"] == 2

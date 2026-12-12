@@ -224,16 +224,43 @@ def _http_get(endpoint: str, params: Optional[dict] = None):
                              headers={"User-Agent": USER_AGENT})
 
 
+RETRY_WAITS = (10, 30, 90)  # seconds; archive.org rate-limits bursts with 429
+
+
 def wayback_history(domain: str, samples: int = 5) -> dict:
     """Capture span and sampled homepage titles from the Wayback Machine."""
     out = {"first_capture": None, "last_capture": None, "captured_months": 0,
            "titles": [], "error": None}
+    params = {"url": domain, "output": "json", "fl": "timestamp,statuscode",
+              "filter": "statuscode:200", "collapse": "timestamp:6"}
+    resp = None
+    for attempt in range(len(RETRY_WAITS) + 1):
+        try:
+            resp = _http_get(CDX_URL, params)
+        except Exception as exc:
+            out["error"] = f"cdx: {type(exc).__name__}: {exc}"[:200]
+            resp = None
+        if resp is not None and resp.status_code not in (429, 500, 502, 503, 504):
+            break
+        if attempt < len(RETRY_WAITS):
+            wait = RETRY_WAITS[attempt]
+            retry_after = resp.headers.get("Retry-After") if resp is not None else None
+            if retry_after and str(retry_after).isdigit():
+                wait = min(int(retry_after), 300)
+            time.sleep(wait)
+    if resp is None:
+        return out  # network error recorded above
+    out["cdx_status"] = resp.status_code
+    if resp.status_code != 200:
+        # Rate limit or outage is NOT "no history": record it so scoring
+        # refuses to treat the domain as checked, and a later run retries.
+        out["error"] = f"cdx: HTTP {resp.status_code}"
+        return out
+    out["error"] = None
     try:
-        resp = _http_get(CDX_URL, {"url": domain, "output": "json", "fl": "timestamp,statuscode",
-                                   "filter": "statuscode:200", "collapse": "timestamp:6"})
-        rows = resp.json() if resp.status_code == 200 and resp.text.strip() else []
-    except Exception as exc:
-        out["error"] = f"cdx: {type(exc).__name__}: {exc}"[:200]
+        rows = resp.json() if resp.text.strip() else []
+    except ValueError:
+        out["error"] = "cdx: invalid JSON"
         return out
     stamps = [r[0] for r in rows[1:] if r and r[0].isdigit()]  # row 0 is the header
     if not stamps:
@@ -310,13 +337,33 @@ def name_rejects(domain: str, tlds: Optional[list[str]] = None) -> list[str]:
     return out
 
 
+def needs_retry(enrichment: Optional[dict]) -> bool:
+    """
+    True when a stored Wayback lookup should be redone: it failed, or it was
+    made before HTTP status was recorded and came back empty (an empty answer
+    from that version may have been a hidden rate-limit).
+    """
+    wb = (enrichment or {}).get("wayback") or {}
+    if not enrichment:
+        return False
+    if wb.get("error"):
+        return True
+    return "cdx_status" not in wb and not wb.get("captured_months")
+
+
 def enrich(conn, *, limit: Optional[int] = None, whois: bool = True, force: bool = False,
            samples: int = 5, skip_hard_rejects: bool = False,
-           tlds: Optional[list[str]] = None) -> dict:
-    sql = "SELECT domain FROM candidates WHERE promoted = 0"
-    if not force:
-        sql += " AND enriched_at IS NULL"
-    domains = [r["domain"] for r in conn.execute(sql + " ORDER BY imported_at, domain")]
+           tlds: Optional[list[str]] = None, retry_errors: bool = False) -> dict:
+    if retry_errors:
+        rows = conn.execute("SELECT domain, enrichment FROM candidates WHERE promoted = 0 "
+                            "AND enriched_at IS NOT NULL ORDER BY domain").fetchall()
+        domains = [r["domain"] for r in rows
+                   if needs_retry(json.loads(r["enrichment"]) if r["enrichment"] else None)]
+    else:
+        sql = "SELECT domain FROM candidates WHERE promoted = 0"
+        if not force:
+            sql += " AND enriched_at IS NULL"
+        domains = [r["domain"] for r in conn.execute(sql + " ORDER BY imported_at, domain")]
     skipped = 0
     if skip_hard_rejects:
         kept = [d for d in domains if not name_rejects(d, tlds)]
@@ -573,6 +620,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int)
     p.add_argument("--no-whois", action="store_true")
     p.add_argument("--force", action="store_true", help="re-enrich already enriched domains")
+    p.add_argument("--retry-errors", action="store_true",
+                   help="redo only lookups that failed (rate limit, outage)")
     _enrich_args(p)
 
     p = sub.add_parser("score", help="apply filters and score")
@@ -621,7 +670,7 @@ def dispatch(args, conn):
         tlds = [x.strip().lower().lstrip(".") for x in (args.tlds or "").split(",") if x.strip()]
         return enrich(conn, limit=args.limit, whois=not args.no_whois, force=args.force,
                       samples=args.samples, skip_hard_rejects=args.skip_hard_rejects,
-                      tlds=tlds or None)
+                      tlds=tlds or None, retry_errors=args.retry_errors)
     if cmd == "score":
         return score_all(conn, **_criteria(args))
     if cmd == "run":

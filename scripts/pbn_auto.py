@@ -109,6 +109,16 @@ def run(conn, *, sheet_id: Optional[str], tabs: list[str], csvs: list[str], nich
                 log(f"Enriched {summary['enriched']} so far, ~{max(left, 0)} left")
                 if res["count"] == 0:
                     break
+            # One pass over lookups that failed (rate limit, outage) or that an
+            # older version stored as "no history" without an HTTP status.
+            retry = ph.enrich(conn, samples=samples, skip_hard_rejects=True, tlds=tlds,
+                              retry_errors=True)
+            summary["retried"] = retry["count"]
+            if retry["count"]:
+                log(f"Re-checked {retry['count']} failed/uncertain Wayback lookups")
+            summary["wayback_errors"] = sum(
+                1 for (e,) in conn.execute("SELECT enrichment FROM candidates WHERE enrichment IS NOT NULL")
+                if (json.loads(e).get("wayback") or {}).get("error"))
         finally:
             keep_awake(False)
 
