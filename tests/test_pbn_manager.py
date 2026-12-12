@@ -219,6 +219,7 @@ def test_fetch_gsc_mocked(conn, monkeypatch):
 class _Resp:
     def __init__(self, status, data=None, url="https://rdap.verisign.com/com/v1/domain/a.com"):
         self.status_code, self._data, self.url = status, data, url
+        self.text = json.dumps(data) if data is not None else ""
 
     def json(self):
         return self._data
@@ -244,6 +245,11 @@ def test_rdap_lookup(monkeypatch):
                                   "nameservers": ["ns0.example.net", "ns1.example.net"]}
     monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp(404))
     assert pm.rdap_lookup("a.com")["registered"] is False
+    # rdap.org's own 404 for a TLD without RDAP (.de, .se…) is "unknown", not "available"
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp(
+        404, {"errorCode": 404, "title": "No RDAP service is available for this resource"},
+        url="https://rdap.org/domain/spiegel.de"))
+    assert pm.rdap_lookup("spiegel.de") is None
 
     def boom(*a, **k):
         raise requests.ConnectionError("down")

@@ -564,10 +564,35 @@ def _migrate(conn) -> None:
             conn.execute(f"ALTER TABLE intel_domains ADD COLUMN {col} TEXT")
 
 
+def _repair_rdap_404(conn) -> None:
+    """
+    One-time repair. Older versions read rdap.org's own 404 ("no RDAP service for
+    this TLD", e.g. .de .se .it .pl .fr) as "domain not registered", which made
+    registered names look dropped and buyable. Forget every stored "not
+    registered" RDAP answer; ``ns-check`` / ``collect`` look them up again.
+    """
+    if conn.execute("SELECT 1 FROM intel_settings WHERE key = 'repair_rdap_404_v1'").fetchone():
+        return
+    removed = conn.execute("DELETE FROM intel_checks WHERE kind = 'rdap' AND "
+                           "json_extract(data, '$.registered') = 0").rowcount
+    fixed = 0
+    for row in conn.execute("SELECT domain, enrichment FROM candidates WHERE enrichment LIKE '%\"whois\"%'").fetchall():
+        data = json.loads(row["enrichment"])
+        whois = data.get("whois") or {}
+        if whois.get("registered") is False and whois.get("source") == "rdap":
+            data["whois"] = {"registered": None, "created": None, "note": "re-check: old RDAP 404 bug"}
+            conn.execute("UPDATE candidates SET enrichment = ? WHERE domain = ?", (json.dumps(data), row["domain"]))
+            fixed += 1
+    conn.execute("INSERT INTO intel_settings (key, value) VALUES ('repair_rdap_404_v1', ?)",
+                 (json.dumps({"rdap_rows_removed": removed, "hunter_rows_fixed": fixed, "at": _now()}),))
+    conn.commit()
+
+
 def connect(db_path: str):
     conn = ph.connect(db_path)  # creates pbn_manager + hunter tables too
     conn.executescript(SCHEMA)
     _migrate(conn)
+    _repair_rdap_404(conn)
     for key, value in DEFAULT_SETTINGS.items():
         conn.execute("INSERT OR IGNORE INTO intel_settings (key, value) VALUES (?, ?)", (key, value))
     for name, spec in BUILTIN_PRESETS.items():
@@ -584,7 +609,7 @@ def connect(db_path: str):
 
 
 def get_settings(conn) -> dict:
-    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM intel_settings")}
+    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM intel_settings") if not r["key"].startswith("repair_")}
 
 
 def set_setting(conn, key: str, value: str) -> dict:
@@ -1028,7 +1053,15 @@ _COMMON_NS = re.compile(
     r"wpengine\.com|vercel-dns\.com|netlify\.com|github\.com|gandi\.net|namebrightdns\.com|"
     r"worldnic\.com|register\.com|ui-dns\.(com|de|org|biz)|hostinger\.com|dnspod\.net|hichina\.com|"
     r"alidns\.com|pavietnam\.vn|matbao\.(com|net|vn)|inet\.vn|tenten\.vn|nhanhoa\.com|azdigi\.com|"
-    r"zonedns\.vn|dns\.com|akam\.net|edgedns\.net|dnsimple\.com|cloudflare\.net)$")
+    r"zonedns\.vn|dns\.com|akam\.net|edgedns\.net|dnsimple\.com|cloudflare\.net|"
+    # registrar / marketplace default DNS (seen on partner inventory)
+    r"spaceship\.net|regery\.net|dyna-ns\.net|openprovider\.(nl|eu|be)|namecheaphosting\.com|"
+    r"verify\.hn|atom\.com|gcorelabs\.net|gcdn\.services|inwx\.(com|eu|de)|simply\.com|ovh\.(ca|com)|"
+    r"gransy\.com|gname-dns\.com|share-dns\.(com|net)|namemartns\.com|dns-redirect\.com|"
+    r"op\.(nl|eu|be)|site\.(be|de|eu|nl)|domainnameshop\.com|one\.com|loopia\.se|"
+    r"transip\.(net|nl|eu)|hostnet\.nl|strato\.de|ionos\.(com|de)|hosteurope\.de|"
+    r"aruba\.it|register\.it|home\.pl|nazwa\.pl|epik\.com|"
+    r"name-services\.com|sav\.com|hover\.com|tucows\.com|systemdns\.com)$")
 _CDN_SERVER = re.compile(r"cloudflare|akamai|fastly|cloudfront|sucuri|bunny|incapsula", re.I)
 
 
@@ -1686,7 +1719,7 @@ def bulk_preview(conn, action: str, targets: list, params: Optional[dict] = None
     result = {"action": action, "label": BULK_ACTIONS.get(action) or APPROVAL_BULK.get(action),
               "params": params, "count": len(changes), "changes": changes, "problems": problems}
     if changes:
-        token = secrets.token_urlsafe(12)
+        token = secrets.token_hex(12)  # hex: never starts with "-" (CLI-safe)
         ttl = int(get_settings(conn)["preview_ttl_minutes"])
         now = datetime.now(timezone.utc)
         valid = [c["target"] for c in changes]

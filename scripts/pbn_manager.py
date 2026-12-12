@@ -253,6 +253,12 @@ def rdap_lookup(domain: str) -> Optional[dict]:
     except requests.RequestException:
         return None
     if resp.status_code == 404:
+        # rdap.org answers 404 itself when the TLD has no RDAP service (.de, .se,
+        # .it, .pl, .fr…): that says nothing about the domain. Only a 404 from
+        # the registry's own RDAP server means "not registered".
+        host = (urlparse(resp.url).hostname or "").lower()
+        if host in ("rdap.org", "www.rdap.org") or "no rdap service" in resp.text[:500].lower():
+            return None
         return {"registered": False, "created": None, "expires": None,
                 "registrar": None, "nameservers": [], "status": [], "source": "rdap"}
     if resp.status_code != 200 or not resp.url.startswith("https://"):

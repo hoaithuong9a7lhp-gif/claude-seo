@@ -578,3 +578,23 @@ def test_ns_check_skips_fresh_and_records(conn, monkeypatch):
     assert res["checked"] == 1 and res["failed"] == ["fail.com"]
     res = di.ns_check(conn, ["a.com", "fail.com"], pause=0)
     assert res["skipped_fresh"] == 1 and calls == ["a.com", "fail.com", "fail.com"]
+
+
+def test_repair_of_old_rdap_404_answers(tmp_path):
+    path = str(tmp_path / "p.db")
+    c = di.connect(path)
+    c.execute("DELETE FROM intel_settings WHERE key = 'repair_rdap_404_v1'")  # simulate an old database
+    add_check(c, "spiegel.de", "rdap", {"registered": False, "nameservers": [], "status": []})
+    add_check(c, "ok.com", "rdap", {"registered": True, "nameservers": ["ns1.x.net"], "status": []})
+    c.execute("INSERT INTO candidates (domain, source, imported_at, metrics, enrichment, enriched_at) VALUES "
+              "('google.se', 'x', ?, '{}', ?, ?)",
+              (di._now(), json.dumps({"wayback": {}, "whois": {"registered": False, "created": None, "source": "rdap"}}),
+               di._now()))
+    c.commit()
+    c.close()
+    c = di.connect(path)
+    assert prof(c, "spiegel.de")["lifecycle"] != "dropped"
+    assert prof(c, "google.se")["lifecycle"] != "dropped" and prof(c, "google.se")["buyable_now"] is False
+    assert prof(c, "ok.com")["registered"] is True
+    assert "repair_rdap_404_v1" not in di.get_settings(c)
+    c.close()
