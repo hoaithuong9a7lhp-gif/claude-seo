@@ -83,6 +83,7 @@ def test_wayback_history(monkeypatch):
 
 
 def test_whois_status(monkeypatch):
+    monkeypatch.setattr(ph.pm, "rdap_lookup", lambda d: None)
     monkeypatch.setattr(ph.domain_history, "_shell_whois", lambda d: "No match for \"FOO.COM\".")
     assert ph.whois_status("foo.com") == {"registered": False, "created": None}
     monkeypatch.setattr(ph.domain_history, "_shell_whois",
@@ -151,6 +152,7 @@ def test_run_list_export_promote(conn, tmp_path, monkeypatch):
     stamps = [(f"20{y:02d}0601000000", "Travel Notes") for y in range(9, 22)]
     monkeypatch.setattr(ph, "_http_get", _fake_http({"travelnotes.com": stamps}))
     monkeypatch.setattr(ph.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ph.pm, "rdap_lookup", lambda d: None)
     monkeypatch.setattr(ph.domain_history, "_shell_whois", lambda d: None)
     monkeypatch.setattr(ph.domain_history, "_socket_whois", lambda d: None)
     path = tmp_path / "c.csv"

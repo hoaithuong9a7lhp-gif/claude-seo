@@ -15,7 +15,7 @@ Pipeline
 2. ``enrich``  — public signals per domain:
      * Wayback CDX: first/last capture, number of captured months,
        homepage titles sampled across the domain's history.
-     * WHOIS: registered or available, creation date.
+     * RDAP (WHOIS fallback): registered or available, creation date.
 3. ``score``   — hard rejects (spam history, spam name, hacked-site
    pattern, too few referring domains, over budget, wrong TLD) then a
    0–100 score from referring domains, authority, age, history
@@ -237,6 +237,9 @@ _AVAILABLE_RE = re.compile(r"no match for|not found|no data found|status:\s*free
 
 
 def whois_status(domain: str) -> dict:
+    rdap = pm.rdap_lookup(domain)
+    if rdap is not None:
+        return {"registered": rdap["registered"], "created": rdap["created"], "source": "rdap"}
     raw = domain_history._shell_whois(domain) or domain_history._socket_whois(domain)
     if not raw:
         return {"registered": None, "created": None}

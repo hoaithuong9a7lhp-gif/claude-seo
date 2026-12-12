@@ -214,3 +214,37 @@ def test_fetch_gsc_mocked(conn, monkeypatch):
     assert calls == ["sc-domain:a.com", "https://a.com/"]
     assert res["traffic"] == 300 and res["source"] == "gsc"
     assert pm.traffic_status(conn, "a.com")["quick_wins"][0]["keys"] == ["y"]
+
+
+class _Resp:
+    def __init__(self, status, data=None, url="https://rdap.verisign.com/com/v1/domain/a.com"):
+        self.status_code, self._data, self.url = status, data, url
+
+    def json(self):
+        return self._data
+
+
+def test_rdap_lookup(monkeypatch):
+    import requests
+    data = {
+        "events": [{"eventAction": "registration", "eventDate": "2001-01-13T00:12:14Z"},
+                   {"eventAction": "expiration", "eventDate": "2027-01-13T00:12:14Z"}],
+        "nameservers": [{"ldhName": "NS1.EXAMPLE.NET."}, {"ldhName": "ns0.example.net"}],
+        "entities": [{"roles": ["registrar"],
+                      "vcardArray": ["vcard", [["version", {}, "text", "4.0"],
+                                               ["fn", {}, "text", "MarkMonitor Inc."]]]}],
+    }
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp(200, data))
+    out = pm.rdap_lookup("a.com")
+    assert out == {"registered": True, "created": "2001-01-13", "expires": "2027-01-13",
+                   "registrar": "MarkMonitor Inc.", "nameservers": ["ns0.example.net", "ns1.example.net"],
+                   "source": "rdap"}
+    assert pm._whois("a.com") == {"expires": "2027-01-13", "registrar": "MarkMonitor Inc.",
+                                  "nameservers": ["ns0.example.net", "ns1.example.net"]}
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp(404))
+    assert pm.rdap_lookup("a.com")["registered"] is False
+
+    def boom(*a, **k):
+        raise requests.ConnectionError("down")
+    monkeypatch.setattr(requests, "get", boom)
+    assert pm.rdap_lookup("a.com") is None

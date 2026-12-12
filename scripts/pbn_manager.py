@@ -5,7 +5,7 @@ PBN / domain-portfolio manager.
 Keeps an inventory of the domains you own in SQLite and answers the
 operational questions a network owner has every week:
 
-- Which domains expire soon (WHOIS) or have a dying SSL certificate?
+- Which domains expire soon (RDAP, WHOIS fallback) or have a dying SSL certificate?
 - Which sites are down, redirecting, or parked?
 - Which domains share an obvious footprint (same IP, /24 subnet,
   nameservers, registrar, Analytics / AdSense / GTM ID, CMS generator)?
@@ -232,7 +232,57 @@ def _ssl_expiry(domain: str, ip: str) -> Optional[str]:
         return None
 
 
+RDAP_BOOTSTRAP = "https://rdap.org/domain/{domain}"
+
+
+def rdap_lookup(domain: str) -> Optional[dict]:
+    """
+    Registration data over RDAP (HTTPS, JSON) — the ICANN successor to WHOIS.
+
+    Works where TCP/43 is blocked. rdap.org redirects to the registry's
+    RDAP server listed in the IANA bootstrap file. The host is fixed and
+    ``domain`` is already validated, so this does not take user URLs.
+    Returns None when RDAP cannot answer (unsupported TLD, network error);
+    ``{"registered": False}`` when the registry says the name does not exist.
+    """
+    import requests  # local: keep import cost off commands that never call RDAP
+
+    try:
+        resp = requests.get(RDAP_BOOTSTRAP.format(domain=domain), timeout=20,
+                            headers={"Accept": "application/rdap+json", "User-Agent": USER_AGENT})
+    except requests.RequestException:
+        return None
+    if resp.status_code == 404:
+        return {"registered": False, "created": None, "expires": None,
+                "registrar": None, "nameservers": [], "source": "rdap"}
+    if resp.status_code != 200 or not resp.url.startswith("https://"):
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    events = {e.get("eventAction"): e.get("eventDate") for e in data.get("events", [])}
+    registrar = None
+    for ent in data.get("entities", []):
+        if "registrar" in ent.get("roles", []):
+            for field in (ent.get("vcardArray") or [None, []])[1]:
+                if field and field[0] == "fn":
+                    registrar = field[3]
+    return {
+        "registered": True,
+        "created": (events.get("registration") or "")[:10] or None,
+        "expires": (events.get("expiration") or "")[:10] or None,
+        "registrar": registrar,
+        "nameservers": sorted({(n.get("ldhName") or "").lower().rstrip(".")
+                               for n in data.get("nameservers", []) if n.get("ldhName")}),
+        "source": "rdap",
+    }
+
+
 def _whois(domain: str) -> dict:
+    rdap = rdap_lookup(domain)
+    if rdap and rdap["registered"]:
+        return {k: rdap[k] for k in ("expires", "registrar", "nameservers")}
     raw = domain_history._shell_whois(domain) or domain_history._socket_whois(domain)
     if not raw:
         return {"expires": None, "registrar": None, "nameservers": []}
