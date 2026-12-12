@@ -112,6 +112,54 @@ python scripts/domain_intel.py approvals done 5 --note "đã mua ở Dynadot"
 
 Phép lọc: `>=  <=  >  <` · `=a,b` (một trong) · `!=` · `~chữ` (chứa) · `field?` (có giá trị) · `!field?` (trống).
 
+## Lọc domain để mua và build site mới (GoDaddy Auctions)
+
+Khác với kho đối tác (bạn chỉ đặt link), đây là domain **bạn mua về và tự build**. Nguồn: file
+inventory công khai, miễn phí, cập nhật hằng ngày của GoDaddy Auctions (`inventory.auctions.godaddy.com`).
+
+| Feed | Nội dung |
+|---|---|
+| `closeout` | ~270.000 domain hết hạn bán **mua ngay $5–$50** (+ phí đăng ký 1 năm) |
+| `ending-today` / `ending-tomorrow` | đấu giá kết thúc hôm nay / ngày mai |
+| `biddable`, `expiring` | toàn bộ phiên đấu giá đang mở / domain hết hạn đang đấu giá |
+
+`scripts/domain_sources.py` đọc feed theo kiểu stream (file giải nén hơn 200 MB, chạy khoảng 10 giây), rồi lọc:
+
+1. Bỏ domain 18+ (theo cờ của sàn và theo tên), tên bẩn (spam, nhiều số/gạch), sai đuôi (mặc định `.com/.net/.org`),
+   giá vượt ngân sách (mặc định $60), tuổi dưới 5 năm.
+2. **Kiểm tra backlink giả**: số RD của Semrush trong feed thường bị thổi phồng bởi các trang thống kê/screenshot/
+   rút gọn link tự động (seo-revealed.club, best-seo-domains.com…). Script xét 3 referring domain đứng đầu:
+   nếu cả 3 là trang trại thì `link_spam = true`, domain bị loại và số RD **không** được lưu làm chỉ số.
+   Trong lần chạy thử, khoảng 40.000 domain bị loại vì lý do này.
+3. Chấm điểm sơ bộ (tuổi, referrer thật, RD, định giá) và chỉ giữ N domain tốt nhất (mặc định 300), vì mỗi domain
+   còn phải kiểm tra lịch sử Wayback (chậm).
+4. Ghi vào Domain Intelligence: giá, hạn rao, link sàn, tuổi, định giá, referrer; đưa vào hàng đợi kiểm tra Wayback + RDAP.
+
+Trong feed hiện tại, các trường Majestic (TF/CF/RD) đều bằng 0, nên đừng lọc theo TF.
+
+Bộ lọc trên dashboard:
+
+- `build-new-buy-now`: mua ngay ≤ $65 (đã cộng phí đăng ký), tên sạch, ≥ 5 năm tuổi, lịch sử Wayback ≥ 24 tháng đã kiểm tra và sạch, backlink không phải toàn trang trại.
+- `build-new-auction`: cùng tiêu chí với domain đang đấu giá (giá hiện tại ≤ $100). Bạn tự đặt giá trên GoDaddy.
+- `build-new-needs-history`: domain đã qua lọc sơ bộ nhưng chưa được kiểm tra Wayback.
+
+Tin rao closeout hết hạn theo ngày. Domain có hạn rao đã qua sẽ hiện "Tin rao đã kết thúc" và không còn
+tính là mua được, cho tới khi bạn tải lại feed.
+
+```
+# Windows, một lệnh: tải feed, lọc, kiểm tra Wayback, mở dashboard (bỏ qua kho đối tác)
+powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -GoDaddy closeout -NoSheet
+#   thêm: -GoDaddyMaxPrice 30  -GoDaddyMinAge 10  -GoDaddyKeep 500  -GoDaddy ending-tomorrow
+
+# Lệnh rời
+python scripts/domain_sources.py feeds                                  # danh sách feed
+python scripts/domain_sources.py godaddy --feed closeout --dry-run      # chỉ xem kết quả lọc
+python scripts/domain_sources.py godaddy --feed closeout --keep 300 --enrich
+```
+
+Việc mua vẫn do bạn làm: chọn domain → "Yêu cầu mua" → duyệt → mua tay trên GoDaddy → "Đánh dấu đã làm tay".
+Trước khi mua, mở link sàn xem giá thật, và xem tiêu đề lịch sử (cột `history_titles`) để chắc chủ đề cũ hợp với site bạn định build.
+
 ## Chạy trên Cloudflare (Workers + D1)
 
 ```

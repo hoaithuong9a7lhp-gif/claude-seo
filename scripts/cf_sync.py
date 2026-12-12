@@ -178,12 +178,14 @@ def build_push_sql(conn, *, init: bool = False, approval_updates: Optional[list]
             parts.append(f"INSERT OR IGNORE INTO approvals ({', '.join(cols)}) VALUES "
                          f"({', '.join(lit(r[c]) for c in cols)});")
     else:
-        # Built-in presets added by newer versions of the tool.
+        # Built-in presets: add new ones, refresh untouched ones (builtin = 1);
+        # a preset the user saved under the same name (builtin = 0) is kept.
         for name, spec in di.BUILTIN_PRESETS.items():
-            parts.append("INSERT OR IGNORE INTO filter_presets (name, description, spec, builtin, updated_at) "
-                         f"VALUES ({lit(name)}, {lit(spec['description'])}, "
-                         f"{lit({'where': spec['where'], 'sort': spec['sort'], 'columns': spec.get('columns')})}, "
-                         f"1, {lit(di._now())});")
+            body = lit(json.dumps({'where': spec['where'], 'sort': spec['sort'], 'columns': spec.get('columns')}))
+            parts.append("INSERT INTO filter_presets (name, description, spec, builtin, updated_at) "
+                         f"VALUES ({lit(name)}, {lit(spec['description'])}, {body}, 1, {lit(di._now())}) "
+                         "ON CONFLICT(name) DO UPDATE SET description = excluded.description, spec = excluded.spec "
+                         "WHERE filter_presets.builtin = 1;")
         for key, value in di.DEFAULT_SETTINGS.items():
             parts.append(f"INSERT OR IGNORE INTO intel_settings (key, value) VALUES ({lit(key)}, {lit(value)});")
     for upd in approval_updates or []:

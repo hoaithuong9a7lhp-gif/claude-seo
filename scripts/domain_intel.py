@@ -294,6 +294,9 @@ FIELDS = {
     "cf": ("number", "CF", "SEO"),
     "da": ("number", "DA", "SEO"),
     "authority_source": ("text", "Nguồn chỉ số SEO", "SEO"),
+    "link_spam": ("bool", "Backlink toàn trang trại spam (top RD Semrush)", "SEO"),
+    "clean_referrers": ("number", "Số RD top không phải spam (0–3)", "SEO"),
+    "spam_referrers": ("text", "RD top là trang trại spam", "SEO"),
     "top_urls": ("text", "URL xếp hạng cao", "SEO"),
     "top_countries": ("text", "Phân bổ quốc gia", "SEO"),
     "http_status": ("number", "HTTP status", "Kỹ thuật"),
@@ -301,13 +304,17 @@ FIELDS = {
     "registered": ("bool", "Đã đăng ký (RDAP)", "Đăng ký"),
     "reg_created": ("date", "Ngày tạo domain", "Đăng ký"),
     "reg_expires": ("date", "Ngày hết hạn", "Đăng ký"),
+    "domain_age": ("number", "Tuổi domain (năm, theo sàn)", "Đăng ký"),
     "rdap_checked_at": ("date", "Ngày tra RDAP", "Đăng ký"),
     "listing_type": ("text", "Hình thức (partner = kho đối tác)", "Thị trường"),
     "marketplace": ("text", "Sàn / người bán / đối tác", "Thị trường"),
     "partner_group": ("text", "Nhóm website (theo đối tác)", "Thị trường"),
     "partner_topics": ("text", "Chủ đề GP (theo đối tác)", "Thị trường"),
     "asking_price": ("number", "Giá chào bán", "Thị trường"),
-    "listing_ends": ("date", "Kết thúc đấu giá", "Thị trường"),
+    "listing_ends": ("date", "Kết thúc đấu giá / rao bán", "Thị trường"),
+    "listing_url": ("text", "Link trang rao bán", "Thị trường"),
+    "listing_bids": ("number", "Số lượt đặt giá", "Thị trường"),
+    "valuation": ("number", "Định giá của sàn (USD)", "Thị trường"),
     "buyable_now": ("bool", "Mua được ngay (không cần đấu giá)", "Thị trường"),
     "buy_route": ("text", "Cách mua", "Thị trường"),
     "buy_cost": ("number", "Chi phí mua ước tính (USD)", "Thị trường"),
@@ -375,6 +382,36 @@ BUILTIN_PRESETS = {
         "columns": ["domain", "buy_route", "buy_cost", "rd", "dr", "tf", "wayback_months",
                     "first_capture", "historical_traffic_peak", "current_traffic", "lifecycle",
                     "availability_age_days", "readiness", "sources"],
+    },
+    "build-new-buy-now": {
+        "description": "Mua mới để build: mua ngay ≤ $65 (đã gồm phí đăng ký), .com/.net/.org, tên sạch, "
+                       "≥ 5 năm tuổi, lịch sử Wayback ≥ 24 tháng đã kiểm tra và sạch, backlink không phải toàn "
+                       "trang trại spam",
+        "where": ["buyable_now=true", "buy_cost<=65", "tld=com,net,org", "name_clean=true", "domain_age>=5",
+                  "history_checked=true", "history_spam=false", "wayback_months>=24", "link_spam=false"],
+        "sort": "wayback_months:desc",
+        "columns": ["domain", "buy_route", "buy_cost", "listing_ends", "domain_age", "wayback_months",
+                    "first_capture", "history_spam", "clean_referrers", "rd", "valuation",
+                    "listing_url", "readiness", "history_titles"],
+    },
+    "build-new-auction": {
+        "description": "Mua mới để build qua đấu giá (giá hiện tại ≤ $100): cùng tiêu chí chất lượng; "
+                       "giá cuối thường cao hơn — đặt giá là việc bạn tự làm",
+        "where": ["lifecycle=auction", "asking_price<=100", "tld=com,net,org", "name_clean=true",
+                  "domain_age>=5", "history_checked=true", "history_spam=false", "wayback_months>=24",
+                  "link_spam=false"],
+        "sort": "listing_ends:asc",
+        "columns": ["domain", "asking_price", "listing_bids", "listing_ends", "domain_age", "wayback_months",
+                    "first_capture", "history_spam", "clean_referrers", "rd", "valuation", "listing_url",
+                    "readiness", "history_titles"],
+    },
+    "build-new-needs-history": {
+        "description": "Domain từ sàn (GoDaddy…) đã qua lọc sơ bộ nhưng CHƯA kiểm tra lịch sử Wayback — "
+                       "chạy pbn_auto hoặc domain_sources --enrich để kiểm tra",
+        "where": ["marketplace~godaddy", "history_checked=false", "link_spam=false"],
+        "sort": "domain_age:desc",
+        "columns": ["domain", "listing_type", "asking_price", "listing_ends", "domain_age", "clean_referrers",
+                    "valuation", "marketplace"],
     },
     "partner-resell-quality": {
         "description": "Site trong kho đối tác đủ chất lượng để bán lại GP/textlink: site đang sống, tên sạch, "
@@ -503,11 +540,14 @@ def connect(db_path: str):
     for key, value in DEFAULT_SETTINGS.items():
         conn.execute("INSERT OR IGNORE INTO intel_settings (key, value) VALUES (?, ?)", (key, value))
     for name, spec in BUILTIN_PRESETS.items():
-        conn.execute("INSERT OR IGNORE INTO filter_presets (name, description, spec, builtin, updated_at) "
-                     "VALUES (?, ?, ?, 1, ?)",
-                     (name, spec["description"],
-                      json.dumps({"where": spec["where"], "sort": spec["sort"],
-                                  "columns": spec.get("columns")}), _now()))
+        # new built-ins are added; untouched built-ins follow the current version;
+        # a preset the user saved under the same name (builtin = 0) is left alone
+        body = json.dumps({"where": spec["where"], "sort": spec["sort"], "columns": spec.get("columns")})
+        conn.execute("INSERT INTO filter_presets (name, description, spec, builtin, updated_at) "
+                     "VALUES (?, ?, ?, 1, ?) ON CONFLICT(name) DO UPDATE SET description = excluded.description, "
+                     "spec = excluded.spec WHERE filter_presets.builtin = 1 AND "
+                     "(filter_presets.spec != excluded.spec OR filter_presets.description IS NOT excluded.description)",
+                     (name, spec["description"], body, _now()))
     conn.commit()
     return conn
 
@@ -922,13 +962,22 @@ def _load(conn) -> dict:
     return data
 
 
-def _buy_option(lifecycle: str, intel: dict, settings: dict):
+def _buy_option(lifecycle: str, intel: dict, settings: dict, market: Optional[dict] = None,
+                today: Optional[date] = None):
     """(buyable_now, route, cost). Auctions and redemption-period names are never 'now'."""
     if lifecycle == "dropped":
         return True, "register", float(settings.get("registration_cost", 12))
+    ltype, price = intel.get("listing_type"), intel.get("asking_price")
+    if ltype == "buy_now" and lifecycle != "owned" and (market or {}).get("source"):
+        # marketplace "buy now" of an expired name (GoDaddy closeout): the registrar
+        # sells it although RDAP shows it expired; one year's registration is added.
+        ends = _date(intel.get("listing_ends"))
+        if ends and today and ends < today:
+            return False, "ended", price
+        if price is not None:
+            return True, "buy_now", round(price + float(market.get("fee") or 0), 2)
     if lifecycle in ("owned", "expired", "auction"):
         return False, ("auction" if lifecycle == "auction" else None), intel.get("asking_price")
-    ltype, price = intel.get("listing_type"), intel.get("asking_price")
     if ltype == "partner":
         # partner keeps the domain; you only buy placements on it (GP / textlink / sidebar)
         return False, "partner", None
@@ -946,6 +995,8 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     wb = enrichment.get("wayback") or {}
     site_at, site = data["checks"].get((domain, "site"), (None, None))
     rdap_at, rdap = data["checks"].get((domain, "rdap"), (None, None))
+    _market_at, market = data["checks"].get((domain, "marketplace"), (None, None))
+    market = market or {}
     owned = domain in data["owned"]
     view = _metric_view(data["metrics"].get(domain, []), window, today)
     traffic = view.get("organic_traffic", {})
@@ -1005,7 +1056,14 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
 
     avail_at = _date(rdap_at) if rdap else (_date(cand.get("enriched_at")) if enrichment.get("whois") else None)
     avail_age = (today - avail_at).days if avail_at else None
-    buyable, route, cost = _buy_option(lifecycle, intel, settings)
+    buyable, route, cost = _buy_option(lifecycle, intel, settings, market, today)
+    if route == "ended":
+        warnings.append("Tin rao bán đã kết thúc — tải lại feed của sàn để biết domain còn bán không")
+    if market.get("link_spam"):
+        warnings.append("Top referring domains (Semrush) đều là trang trại spam/thống kê tự động: số RD của "
+                        "sàn không phản ánh backlink thật nên không được dùng")
+    if market.get("fee") and route == "buy_now":
+        warnings.append(f"Chi phí đã cộng phí đăng ký 1 năm ${market['fee']:g} mà sàn tính thêm")
     if route == "register" and (avail_age is None or avail_age > int(settings.get("availability_max_age_days", 3))):
         warnings.append(f"Thông tin 'chưa đăng ký' đã cũ {avail_age} ngày — tra lại RDAP trước khi mua "
                         "(domain có thể đã bị người khác đăng ký)")
@@ -1031,7 +1089,8 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     sources = sorted({r["source"] for r in data["metrics"].get(domain, [])}
                      | ({"wayback"} if cand.get("enriched_at") else set())
                      | ({"rdap"} if rdap or enrichment.get("whois") else set())
-                     | ({"http-check"} if site else set()))
+                     | ({"http-check"} if site else set())
+                     | ({market["source"]} if market.get("source") else set()))
     tops = data["top_urls"].get(domain, [])[:3]
     geo = data["geo"].get(domain, [])[:3]
     owned_niche = (data["owned"].get(domain) or {}).get("niche")
@@ -1060,6 +1119,9 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
         "trend_365d": _trend(series, 365),
         **authority,
         "authority_source": "tool" if "tool" in auth_src else ("seller" if auth_src else None),
+        "link_spam": market.get("link_spam"),
+        "clean_referrers": market.get("clean_referrers"),
+        "spam_referrers": ", ".join(market.get("spam_referrers") or []) or None,
         "top_urls": " | ".join(t["url"] for t in tops) or None,
         "top_countries": ", ".join(
             f"{g['country']} {g['share']:g}%" if g.get("share") is not None else g["country"]
@@ -1070,11 +1132,15 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
         "registered": (rdap or enrichment.get("whois") or {}).get("registered"),
         "reg_created": (rdap or enrichment.get("whois") or {}).get("created"),
         "reg_expires": (rdap or {}).get("expires"),
+        "domain_age": market.get("domain_age"),
         "rdap_checked_at": (rdap_at or (cand.get("enriched_at") if enrichment.get("whois") else None) or "")[:10] or None,
         "listing_type": intel.get("listing_type"),
         "marketplace": intel.get("marketplace"),
         "asking_price": intel.get("asking_price"),
         "listing_ends": intel.get("listing_ends"),
+        "listing_url": intel.get("listing_url"),
+        "listing_bids": market.get("bids"),
+        "valuation": market.get("valuation"),
         "partner_group": intel.get("partner_group"),
         "partner_topics": intel.get("partner_topics"),
         "buyable_now": buyable,

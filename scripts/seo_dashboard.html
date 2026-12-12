@@ -237,13 +237,20 @@ function fmt(name, v) {
   if (name === "traffic_verification") return S.meta.verification[v] || v;
   if (name === "readiness") return S.meta.readiness[v] || v;
   if (name === "current_traffic_kind") return S.meta.kinds[v] || v;
-  if (name === "buy_route") return ({ register: "Đăng ký mới", buy_now: "Mua ngay trên sàn", seller_list: "Giá người bán chào", auction: "Phải đấu giá", partner: "Đặt link qua đối tác (không bán domain)" })[v] || v;
+  if (name === "buy_route") return ({ register: "Đăng ký mới", buy_now: "Mua ngay trên sàn", seller_list: "Giá người bán chào", auction: "Phải đấu giá", partner: "Đặt link qua đối tác (không bán domain)", ended: "Tin rao đã kết thúc" })[v] || v;
   if (name === "user_status") return ({ none: "—", shortlisted: "Đã chọn", watching: "Theo dõi", rejected: "Đã loại" })[v] || v;
   if (f && f.type === "bool") return v ? "Có" : "Không";
   if (name.startsWith("trend_")) return (v > 0 ? "+" : "") + nf.format(v) + "%";
   if (f && f.type === "number") return nf.format(v);
+  if (f && f.type === "date") return String(v).replace("T", " ").slice(0, 16);
   if (Array.isArray(v)) return v.join(", ");
   return String(v);
+}
+// listing pages open in a new tab; only plain https links are turned into anchors
+function cell(name, v) {
+  if (name === "listing_url" && typeof v === "string" && /^https:\/\/[^\s"<>]+$/.test(v))
+    return el("a", { href: v, target: "_blank", rel: "noopener noreferrer", onclick: (e) => e.stopPropagation() }, "Mở trang rao");
+  return fmt(name, v);
 }
 
 // ---------- overview ----------
@@ -336,7 +343,7 @@ function renderTable() {
       onchange: (e) => { e.target.checked ? S.selected.add(r.domain) : S.selected.delete(r.domain); updateSel(); } });
     const tds = S.columns.map(c => {
       const t = (S.fields[c] || {}).type;
-      let txt = fmt(c, r[c]);
+      let txt = cell(c, r[c]);
       if (c === "domain" && r.warnings && r.warnings.length) txt += "  ⚠";
       return el("td", { class: (t === "number" ? "num" : "") + (["sources", "top_urls", "history_titles", "top_countries"].includes(c) ? " trunc" : ""), title: String(r[c] ?? "") }, txt);
     });
@@ -359,7 +366,7 @@ async function openDomain(d) {
     for (const f of S.meta.fields) (groups[f.group] ||= []).push(f);
     for (const [g, fs] of Object.entries(groups)) {
       body.push(el("h3", {}, g));
-      body.push(el("div", { class: "grid2" }, ...fs.flatMap(f => [el("div", {}, f.label), el("div", {}, fmt(f.name, p[f.name]))])));
+      body.push(el("div", { class: "grid2" }, ...fs.flatMap(f => [el("div", {}, f.label), el("div", {}, cell(f.name, p[f.name]))])));
     }
     body.push(el("h3", {}, "Lịch sử số liệu (mỗi dòng ghi rõ loại, nguồn, ngày đo)"));
     body.push(miniTable(["Chỉ số", "Giá trị", "Loại", "Nguồn", "Ngày đo"],

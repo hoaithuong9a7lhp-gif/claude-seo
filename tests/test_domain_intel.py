@@ -505,3 +505,16 @@ def test_migration_adds_partner_columns(tmp_path):
     c = di.connect(path)
     assert prof(c, "keep.com")["partner_group"] is None
     c.close()
+
+
+def test_builtin_presets_follow_new_versions_but_keep_user_overrides(tmp_path):
+    path = str(tmp_path / "p.db")
+    c = di.connect(path)
+    c.execute("UPDATE filter_presets SET spec = '{\"where\": [], \"sort\": null}' WHERE name = 'active-traffic'")
+    di.save_preset(c, "buyable-quality", ["buy_cost<=10"])  # user override of a built-in name
+    c.commit()
+    c.close()
+    c = di.connect(path)
+    assert di.get_preset(c, "active-traffic")["where"] == di.BUILTIN_PRESETS["active-traffic"]["where"]
+    assert di.get_preset(c, "buyable-quality")["where"] == ["buy_cost<=10"]
+    c.close()

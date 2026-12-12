@@ -21,6 +21,11 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -DashboardOnly
+
+.EXAMPLE
+  # Domains to BUY and build new sites: GoDaddy closeouts ($5-$50 buy now),
+  # pre-filtered, then Wayback-checked. Skips the partner sheet.
+  powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -GoDaddy closeout -NoSheet
 #>
 param(
     [string]$Niche = "",
@@ -31,6 +36,11 @@ param(
     [int]$Samples = 3,
     [switch]$SkipEnrich,
     [switch]$NotPartner,
+    [string[]]$GoDaddy = @(),
+    [double]$GoDaddyMaxPrice = 60,
+    [int]$GoDaddyMinAge = 5,
+    [int]$GoDaddyKeep = 300,
+    [switch]$NoSheet,
     [switch]$DashboardOnly,
     [switch]$NoDashboard,
     [int]$Port = 8765,
@@ -91,14 +101,21 @@ if ($DashboardOnly) {
 }
 
 $out = Join-Path $Dir "shortlist.csv"
-$runArgs = @("scripts\pbn_auto.py", "--sheet-id", $SheetId, "--tlds", $Tlds,
-             "--samples", "$Samples", "--out", $out)
-foreach ($t in $Tab) { $runArgs += @("--tab", $t) }
+$runArgs = @("scripts\pbn_auto.py", "--tlds", $Tlds, "--samples", "$Samples", "--out", $out)
+if (-not $NoSheet) {
+    $runArgs += @("--sheet-id", $SheetId)
+    foreach ($t in $Tab) { $runArgs += @("--tab", $t) }
+}
+foreach ($f in $GoDaddy) { $runArgs += @("--godaddy", $f) }
+if ($GoDaddy.Count -gt 0) {
+    $runArgs += @("--godaddy-max-price", $GoDaddyMaxPrice.ToString([Globalization.CultureInfo]::InvariantCulture), "--godaddy-min-age", "$GoDaddyMinAge",
+                  "--godaddy-keep", "$GoDaddyKeep")
+}
 if ($Niche)      { $runArgs += @("--niche", $Niche) }
-if ($MaxPrice -gt 0) { $runArgs += @("--max-price", "$MaxPrice") }
+if ($MaxPrice -gt 0) { $runArgs += @("--max-price", $MaxPrice.ToString([Globalization.CultureInfo]::InvariantCulture)) }
 if ($SkipEnrich) { $runArgs += "--skip-enrich" }
 # The default sheet is a partner's inventory: they keep the domains, you sell placements.
-if (-not $NotPartner) { $runArgs += "--partner" }
+if (-not $NotPartner -and -not $NoSheet) { $runArgs += "--partner" }
 
 Step "Screening domains (Wayback + RDAP can take hours; Ctrl+C is safe, re-run to resume)"
 $log = Join-Path $Dir "pbn_auto_last.json"

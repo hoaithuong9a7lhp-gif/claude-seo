@@ -9,6 +9,8 @@ is bought: the output is a CSV shortlist for a human to review.
 Sources (any combination):
   --sheet-id ID --tab "Kho PBN"   a Google Sheet tab shared "anyone with the link"
   --csv path                      a local CSV export (ExpiredDomains, Ahrefs, …)
+  --godaddy closeout              a GoDaddy Auctions inventory feed, pre-filtered by
+                                  ``domain_sources.py`` (names to buy and build new sites)
 
 Enrichment is resumable: every domain is committed as it finishes, so an
 interrupted run continues where it stopped when started again.
@@ -18,6 +20,7 @@ CLI::
     python scripts/pbn_auto.py --sheet-id 1EUr...AXI --tab "Kho PBN" --niche travel,hotel
     python scripts/pbn_auto.py --csv expired.csv --niche travel --max-price 300
     python scripts/pbn_auto.py --skip-enrich --niche travel        # re-score only
+    python scripts/pbn_auto.py --godaddy closeout --godaddy-keep 300 # buy-and-build candidates
 
 Output: JSON summary on stdout; progress on stderr; shortlist CSV at --out.
 """
@@ -150,6 +153,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--skip-enrich", action="store_true", help="import + score only")
     p.add_argument("--partner", action="store_true",
                    help="the sheet tabs are a partner's inventory (they keep the domains; you sell placements)")
+    p.add_argument("--godaddy", action="append", default=[], metavar="FEED",
+                   help="GoDaddy Auctions feed to screen (closeout, ending-today, ending-tomorrow, "
+                        "biddable, expiring); repeatable")
+    p.add_argument("--godaddy-max-price", type=float, default=60.0)
+    p.add_argument("--godaddy-min-age", type=int, default=5)
+    p.add_argument("--godaddy-tlds", default="com,net,org")
+    p.add_argument("--godaddy-keep", type=int, default=300,
+                   help="best pre-scored names kept per feed (each needs a Wayback check)")
     p.add_argument("--out", default="shortlist.csv")
     p.add_argument("--verdict", default="watch", choices=("buy", "watch", "reject"),
                    help="which verdict to export (default watch)")
@@ -164,6 +175,30 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(json.dumps({"error": "--tab needs --sheet-id"}))
         return 1
     split = lambda s: [x.strip().lower().lstrip(".") for x in (s or "").split(",") if x.strip()]
+    gd_sources = []
+    if args.godaddy:
+        # marketplace feeds go straight into Domain Intelligence and the hunter
+        # queue, so the enrich loop below checks their history too
+        import domain_intel as di
+        import domain_sources as ds
+
+        iconn = di.connect(args.db)
+        try:
+            for feed in args.godaddy:
+                res = ds.run_godaddy(iconn, feed=feed, path=None, tlds=split(args.godaddy_tlds) or None,
+                                     max_price=args.godaddy_max_price, min_age=args.godaddy_min_age,
+                                     buy_now_only=False, allow_link_spam=False, min_clean_referrers=0,
+                                     keep=args.godaddy_keep, refresh=False, dry_run=False, enrich=False,
+                                     samples=args.samples)
+                gd_sources.append({"source": f"godaddy:{feed}", "listings": res["listings"],
+                                   "passed_filters": res["passed_filters"], "kept": res["kept"]})
+                log(f"GoDaddy {feed}: {res['listings']} listings, {res['passed_filters']} passed the "
+                    f"filters, kept the best {res['kept']}")
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": f"GoDaddy feed: {exc}"}, ensure_ascii=False))
+            return 1
+        finally:
+            iconn.close()
     conn = ph.connect(args.db)
     try:
         summary = run(conn, sheet_id=args.sheet_id, tabs=args.tab, csvs=args.csv,
@@ -179,6 +214,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 130
     finally:
         conn.close()
+    summary["sources"] = gd_sources + summary["sources"]
     # Feed the central Domain Intelligence database (dashboard) — non-destructive.
     import domain_intel as di  # local: keeps this script importable without it
     iconn = di.connect(args.db)

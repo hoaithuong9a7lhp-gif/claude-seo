@@ -356,8 +356,16 @@ def needs_retry(enrichment: Optional[dict]) -> bool:
 
 def enrich(conn, *, limit: Optional[int] = None, whois: bool = True, force: bool = False,
            samples: int = 5, skip_hard_rejects: bool = False,
-           tlds: Optional[list[str]] = None, retry_errors: bool = False) -> dict:
-    if retry_errors:
+           tlds: Optional[list[str]] = None, retry_errors: bool = False,
+           domains: Optional[list[str]] = None) -> dict:
+    if domains is not None:
+        # only these names (e.g. a marketplace import), still skipping finished ones
+        sql = "SELECT domain FROM candidates WHERE promoted = 0"
+        if not force:
+            sql += " AND enriched_at IS NULL"
+        pending = {r["domain"] for r in conn.execute(sql)}
+        domains = [d for d in dict.fromkeys(domains) if d in pending]  # keep caller's order
+    elif retry_errors:
         rows = conn.execute("SELECT domain, enrichment FROM candidates WHERE promoted = 0 "
                             "AND enriched_at IS NOT NULL ORDER BY domain").fetchall()
         domains = [r["domain"] for r in rows
