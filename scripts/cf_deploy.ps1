@@ -71,10 +71,19 @@ if (-not (Test-Path $py)) { py -3 -m venv .venv }
 
 $cf = Join-Path $Dir "cloudflare"
 Set-Location $cf
-Step "Installing wrangler"
-npm install --no-audit --no-fund --loglevel=error
-if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
 $wr = Join-Path $cf "node_modules\.bin\wrangler.cmd"
+if (Test-Path $wr) {
+    Step "wrangler already installed"
+} else {
+    Step "Installing wrangler (about 100 MB, 2-10 minutes; the screen can stay still - do NOT press Ctrl+C)"
+    # npm.cmd, not npm.ps1: works whatever the PowerShell execution policy is
+    $npm = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
+    if (-not $npm) { throw "npm not found. Close this window, open a new PowerShell and run again." }
+    & $npm install --no-audit --no-fund --progress=true --loglevel=http
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wr)) {
+        throw "npm install failed (code $LASTEXITCODE). Check the internet connection and run again."
+    }
+}
 
 Step "Cloudflare login (a browser window opens if needed)"
 $who = Run-Native { & $wr whoami }
