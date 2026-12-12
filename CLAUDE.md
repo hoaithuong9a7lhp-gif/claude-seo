@@ -130,7 +130,7 @@ claude-seo/
     ucp_check.py                 # UCP (Universal Commerce Protocol) profile auditor
     unlighthouse_run.py          # Unlighthouse CLI wrapper (site-wide Lighthouse)
     validate_backlink_report.py  # Backlink report validation
-    pbn_manager.py               # Domain-portfolio manager (inventory, health, expiry, footprint, link log)
+    pbn_manager.py               # Domain-portfolio manager (inventory, health, expiry, footprint, links, traffic filter + build plan)
     portability_check.py         # Cross-platform portability lint for SKILL.md files
     release_sign.py              # SHA-256 manifest generator for release signing
     verify_release.py            # Verify checkout integrity against a release manifest

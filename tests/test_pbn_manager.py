@@ -122,3 +122,95 @@ def test_check_domain_dns_failure(monkeypatch):
     monkeypatch.setattr(pm, "validate_url_strict", boom)
     res = pm.check_domain("a.com", whois=False)
     assert res["issues"] == ["dns_failed"] and res["ip"] is None
+
+
+# --- traffic & plan -------------------------------------------------------
+
+def test_num_parsing():
+    assert pm._num("1,234") == 1234
+    assert pm._num("2.5K") == 2500
+    assert pm._num("") is None and pm._num("n/a") is None
+
+
+def test_tier_of():
+    assert [pm.tier_of(v) for v in (None, 0, 5, 150, 5000)] == \
+        ["unknown", "dead", "seed", "growing", "strong"]
+
+
+def test_traffic_import_aliases_and_filter(conn, tmp_path):
+    for d in ("a.com", "b.com", "c.com", "d.com"):
+        pm.add_domain(conn, d)
+    path = tmp_path / "t.csv"
+    path.write_text("Target,Organic Traffic,Organic Keywords,Referring Domains\n"
+                    "a.com,\"2,400\",900,120\nb.com,150,60,30\nc.com,0,0,4\nzzz.com,5,1,1\n")
+    out = pm.import_traffic_csv(conn, str(path), "ahrefs")
+    assert out["recorded"] == ["a.com", "b.com", "c.com"]
+    assert out["skipped"][0]["domain"] == "zzz.com"
+
+    res = pm.filter_traffic(conn, min_traffic=100)
+    assert [d["domain"] for d in res["domains"]] == ["a.com", "b.com"]
+    assert res["by_tier"] == {"strong": 1, "growing": 1, "dead": 1, "unknown": 1}
+    assert pm.filter_traffic(conn, tier="unknown")["domains"][0]["domain"] == "d.com"
+    assert pm.traffic_history(conn, "a.com")[0]["source"] == "ahrefs"
+
+
+def test_traffic_trend(conn):
+    pm.add_domain(conn, "a.com")
+    pm.record_traffic(conn, "a.com", traffic=1000)
+    pm.record_traffic(conn, "a.com", traffic=600)
+    st = pm.traffic_status(conn, "a.com")
+    assert st["trend"] == "down" and st["change_pct"] == -40.0
+    assert pm.filter_traffic(conn, trend="down")["matched"] == 1
+    with pytest.raises(ValueError):
+        pm.record_traffic(conn, "a.com")
+
+
+def test_plan_rules(conn):
+    pm.add_domain(conn, "dead.com", niche="travel")
+    pm.add_domain(conn, "seed.com", niche="pets")
+    pm.add_domain(conn, "down.com")
+    _store(conn, "dead.com", issues=[])
+    _store(conn, "seed.com", issues=[])
+    _store(conn, "down.com", issues=["parked", "noindex"])
+    pm.record_traffic(conn, "dead.com", traffic=0, referring_domains=60)
+    pm.record_traffic(conn, "seed.com", traffic=10, impressions=900,
+                      extra={"quick_wins": [{"keys": ["best cat food"], "position": 6.2, "impressions": 400}]})
+    for _ in range(3):
+        pm.add_link(conn, "seed.com", "https://money.com/", "brand", None)
+
+    dead = pm.plan_domain(conn, "dead.com")
+    assert dead["tier"] == "dead"
+    assert dead["actions"][0]["area"] == "restore"
+
+    seed = pm.plan_domain(conn, "seed.com")
+    areas = {a["area"] for a in seed["actions"]}
+    assert {"content", "ctr", "quick-win", "links"} <= areas
+    assert any("best cat food" in a["action"] for a in seed["actions"])
+    assert [a["priority"] for a in seed["actions"]] == sorted(a["priority"] for a in seed["actions"])
+
+    down = pm.plan_domain(conn, "down.com")
+    assert {a["area"] for a in down["actions"] if a["priority"] == 1} >= {"fix", "data"}
+
+    port = pm.plan_portfolio(conn)
+    assert port["focus"] == ["seed.com"]
+    assert port["drop_candidates"] == []
+
+
+def test_fetch_gsc_mocked(conn, monkeypatch):
+    import types
+    pm.add_domain(conn, "a.com")
+    calls = []
+
+    def fake_query(prop, start, end, dimensions=None, row_limit=1000):
+        calls.append(prop)
+        if prop.startswith("sc-domain"):
+            return {"error": "no access"}
+        return {"error": None, "totals": {"clicks": 280, "impressions": 14000, "position": 18.4},
+                "rows": [{"query": "x", "clicks": 5, "impressions": 50, "position": 3}],
+                "row_count": 1, "quick_wins": [{"keys": ["y"], "position": 7, "impressions": 300}]}
+
+    monkeypatch.setitem(sys.modules, "gsc_query", types.SimpleNamespace(query_search_analytics=fake_query))
+    res = pm.fetch_gsc(conn, "a.com", days=28)
+    assert calls == ["sc-domain:a.com", "https://a.com/"]
+    assert res["traffic"] == 300 and res["source"] == "gsc"
+    assert pm.traffic_status(conn, "a.com")["quick_wins"][0]["keys"] == ["y"]

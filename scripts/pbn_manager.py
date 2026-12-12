@@ -25,6 +25,11 @@ CLI::
     python scripts/pbn_manager.py footprint
     python scripts/pbn_manager.py link add example.com https://money.site/page --anchor "brand name"
     python scripts/pbn_manager.py link list [--target money.site]
+    python scripts/pbn_manager.py traffic import traffic.csv   # Ahrefs/Semrush/Similarweb export
+    python scripts/pbn_manager.py traffic set example.com --traffic 320 --keywords 140 --rd 45
+    python scripts/pbn_manager.py traffic gsc [example.com] --days 28   # needs GSC credentials
+    python scripts/pbn_manager.py traffic filter --min-traffic 100 [--tier growing] [--trend down]
+    python scripts/pbn_manager.py plan [example.com]
     python scripts/pbn_manager.py report
     python scripts/pbn_manager.py remove example.com
 
@@ -46,7 +51,7 @@ import sqlite3
 import ssl
 import sys
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlparse
 
@@ -89,6 +94,18 @@ CREATE TABLE IF NOT EXISTS links (
     anchor      TEXT,
     source_url  TEXT,
     added_at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS traffic (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain            TEXT NOT NULL REFERENCES domains(domain) ON DELETE CASCADE,
+    recorded_at       TEXT NOT NULL,
+    source            TEXT NOT NULL,
+    traffic           INTEGER,
+    impressions       INTEGER,
+    keywords          INTEGER,
+    referring_domains INTEGER,
+    avg_position      REAL,
+    extra             TEXT
 );
 """
 
@@ -479,6 +496,318 @@ def report(conn) -> dict:
         "expiring_60d": expiring(conn, 60),
         "footprint": footprint(conn),
         "links": link_summary(conn)["targets"],
+        "traffic": {
+            k: v for k, v in filter_traffic(conn).items() if k in ("by_tier", "domains")
+        },
+    }
+
+# ---------------------------------------------------------------------------
+# Traffic: record, filter, plan
+# ---------------------------------------------------------------------------
+
+# CSV header aliases (lower-cased) -> column. Covers the usual tool exports.
+_TRAFFIC_ALIASES = {
+    "domain": "domain", "target": "domain", "site": "domain", "url": "domain",
+    "traffic": "traffic", "organic traffic": "traffic", "organic_traffic": "traffic",
+    "clicks": "traffic", "visits": "traffic", "monthly visits": "traffic",
+    "impressions": "impressions",
+    "keywords": "keywords", "organic keywords": "keywords", "organic_keywords": "keywords",
+    "referring domains": "referring_domains", "referring_domains": "referring_domains",
+    "ref domains": "referring_domains", "rd": "referring_domains",
+    "position": "avg_position", "avg position": "avg_position", "avg_position": "avg_position",
+    "source": "source",
+}
+_INT_FIELDS = ("traffic", "impressions", "keywords", "referring_domains")
+
+# Monthly organic visits thresholds.
+TIERS = (("strong", 1000), ("growing", 100), ("seed", 1), ("dead", 0))
+
+
+def _num(value, cast=int):
+    if value in (None, ""):
+        return None
+    text = str(value).replace(",", "").replace(" ", "").strip()
+    mult = 1
+    if text[-1:].lower() in ("k", "m"):
+        mult = 1000 if text[-1].lower() == "k" else 1_000_000
+        text = text[:-1]
+    try:
+        return cast(float(text) * mult)
+    except ValueError:
+        return None
+
+
+def _require_domain(conn, domain: str) -> str:
+    domain = clean_domain(domain)
+    if not conn.execute("SELECT 1 FROM domains WHERE domain = ?", (domain,)).fetchone():
+        raise ValueError(f"{domain} is not in the portfolio — add it first")
+    return domain
+
+
+def record_traffic(conn, domain: str, *, source: str = "manual", extra: Optional[dict] = None,
+                   **metrics) -> dict:
+    domain = _require_domain(conn, domain)
+    row = {k: _num(metrics.get(k)) for k in _INT_FIELDS}
+    row["avg_position"] = _num(metrics.get("avg_position"), float)
+    if all(v is None for v in row.values()):
+        raise ValueError(f"{domain}: no traffic metric given")
+    conn.execute(
+        "INSERT INTO traffic (domain, recorded_at, source, traffic, impressions, keywords, "
+        "referring_domains, avg_position, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (domain, _now(), source, row["traffic"], row["impressions"], row["keywords"],
+         row["referring_domains"], row["avg_position"], json.dumps(extra or {})),
+    )
+    conn.commit()
+    return {"domain": domain, "source": source, **row}
+
+
+def import_traffic_csv(conn, path: str, source: str = "csv") -> dict:
+    recorded, skipped = [], []
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        for line in csv.DictReader(fh):
+            mapped = {}
+            for key, value in line.items():
+                col = _TRAFFIC_ALIASES.get((key or "").strip().lower())
+                if col and col not in mapped:
+                    mapped[col] = (value or "").strip()
+            raw = mapped.pop("domain", "")
+            if not raw:
+                continue
+            try:
+                res = record_traffic(conn, raw, source=mapped.pop("source", "") or source, **mapped)
+                recorded.append(res["domain"])
+            except ValueError as exc:
+                skipped.append({"domain": raw, "reason": str(exc)})
+    return {"recorded": recorded, "skipped": skipped}
+
+
+def fetch_gsc(conn, domain: str, days: int = 28) -> dict:
+    """Pull clicks / impressions / quick wins from Search Console."""
+    domain = _require_domain(conn, domain)
+    try:
+        import gsc_query  # lazy: needs google-api-python-client + credentials
+    except (Exception, SystemExit) as exc:  # gsc_query sys.exit()s on missing deps
+        raise ValueError(f"GSC unavailable ({type(exc).__name__}); run /seo google setup") from None
+    end = datetime.now(timezone.utc).date() - timedelta(days=3)
+    start = end - timedelta(days=days)
+    last_err = None
+    for prop in (f"sc-domain:{domain}", f"https://{domain}/", f"https://www.{domain}/"):
+        res = gsc_query.query_search_analytics(
+            prop, start.isoformat(), end.isoformat(), dimensions=["query"], row_limit=1000)
+        if res.get("error"):
+            last_err = res["error"]
+            continue
+        totals = res.get("totals", {})
+        extra = {
+            "property": prop,
+            "days": days,
+            "quick_wins": res.get("quick_wins", [])[:20],
+            "top_queries": [
+                {"query": r.get("query"),
+                 "clicks": r.get("clicks"), "impressions": r.get("impressions"),
+                 "position": r.get("position")}
+                for r in sorted(res.get("rows", []), key=lambda r: -(r.get("clicks") or 0))[:20]
+            ],
+        }
+        # Normalise clicks to a 30-day figure so tiers compare across windows.
+        monthly = round((totals.get("clicks") or 0) * 30 / max(days, 1))
+        return record_traffic(conn, domain, source="gsc", extra=extra, traffic=monthly,
+                              impressions=round((totals.get("impressions") or 0) * 30 / max(days, 1)),
+                              keywords=res.get("row_count") or len(res.get("rows", [])),
+                              avg_position=totals.get("position"))
+    raise ValueError(f"{domain}: GSC query failed — {last_err}")
+
+
+def traffic_history(conn, domain: str, limit: int = 2) -> list[dict]:
+    rows = conn.execute(
+        "SELECT * FROM traffic WHERE domain = ? ORDER BY id DESC LIMIT ?", (domain, limit)
+    ).fetchall()
+    out = []
+    for row in rows:
+        item = dict(row)
+        item["extra"] = json.loads(item["extra"] or "{}")
+        out.append(item)
+    return out
+
+
+def tier_of(traffic: Optional[int]) -> str:
+    if traffic is None:
+        return "unknown"
+    for name, floor in TIERS:
+        if traffic >= floor:
+            return name
+    return "dead"
+
+
+def traffic_status(conn, domain: str) -> dict:
+    hist = traffic_history(conn, domain)
+    if not hist:
+        return {"domain": domain, "tier": "unknown", "traffic": None, "impressions": None,
+                "keywords": None, "referring_domains": None, "avg_position": None,
+                "source": None, "recorded_at": None, "trend": None, "change_pct": None,
+                "quick_wins": []}
+    cur = hist[0]
+    trend, change = None, None
+    if len(hist) > 1 and hist[1]["traffic"] is not None and cur["traffic"] is not None:
+        prev = hist[1]["traffic"]
+        change = round((cur["traffic"] - prev) / prev * 100, 1) if prev else (100.0 if cur["traffic"] else 0.0)
+        trend = "up" if change >= 15 else "down" if change <= -15 else "flat"
+    return {
+        "domain": domain,
+        "tier": tier_of(cur["traffic"]),
+        "traffic": cur["traffic"],
+        "impressions": cur["impressions"],
+        "keywords": cur["keywords"],
+        "referring_domains": cur["referring_domains"],
+        "avg_position": cur["avg_position"],
+        "source": cur["source"],
+        "recorded_at": cur["recorded_at"],
+        "trend": trend,
+        "change_pct": change,
+        "quick_wins": cur["extra"].get("quick_wins", []),
+    }
+
+
+def filter_traffic(conn, *, min_traffic: int = 0, min_keywords: int = 0,
+                   tier: Optional[str] = None, trend: Optional[str] = None) -> dict:
+    rows = [traffic_status(conn, r["domain"]) for r in
+            conn.execute("SELECT domain FROM domains WHERE status != 'dropped' ORDER BY domain")]
+    matched = [
+        r for r in rows
+        if (r["traffic"] or 0) >= min_traffic
+        and (r["keywords"] or 0) >= min_keywords
+        and (tier is None or r["tier"] == tier)
+        and (trend is None or r["trend"] == trend)
+        and (r["tier"] != "unknown" or (min_traffic == 0 and min_keywords == 0 and tier in (None, "unknown")))
+    ]
+    matched.sort(key=lambda r: -(r["traffic"] or -1))
+    for r in matched:
+        r.pop("quick_wins", None)
+    return {
+        "filters": {"min_traffic": min_traffic, "min_keywords": min_keywords, "tier": tier, "trend": trend},
+        "matched": len(matched),
+        "total": len(rows),
+        "by_tier": dict(Counter(r["tier"] for r in rows)),
+        "domains": matched,
+    }
+
+
+def plan_domain(conn, domain: str) -> dict:
+    """Rule-based traffic plan for one domain. Actions sorted by priority."""
+    domain = _require_domain(conn, domain)
+    info = dict(conn.execute("SELECT * FROM domains WHERE domain = ?", (domain,)).fetchone())
+    check = latest_check(conn, domain) or {}
+    t = traffic_status(conn, domain)
+    issues = set(check.get("issues", []))
+    links_out = conn.execute("SELECT COUNT(*) FROM links WHERE domain = ?", (domain,)).fetchone()[0]
+    actions: list[tuple[int, str, str]] = []  # (priority 1-3, area, text)
+
+    def act(prio, area, text):
+        actions.append((prio, area, text))
+
+    # 1. Blockers — nothing else matters until these are fixed.
+    if not check:
+        act(1, "data", "Run `check` first: health data is missing.")
+    if issues & {"dns_failed", "site_down"}:
+        act(1, "fix", "Site unreachable: fix DNS/hosting before any content work.")
+    if "parked" in issues:
+        act(1, "fix", "Parked page detected: deploy a real site or drop the domain.")
+    if "noindex" in issues:
+        act(1, "fix", "noindex is set: remove it or Google will never send traffic.")
+    if "redirects_offsite" in issues:
+        act(1, "fix", "Homepage redirects to another host: the domain earns no traffic of its own.")
+    if any(i.startswith("http_") for i in issues):
+        act(1, "fix", f"Homepage returns an error ({', '.join(sorted(i for i in issues if i.startswith('http_')))}).")
+    if "domain_expiring" in issues:
+        act(1, "renew", "Domain expires within 30 days: renew (auto-renew on).")
+    if "ssl_expiring" in issues or "no_https" in issues:
+        act(2, "fix", "Fix HTTPS (valid certificate, http→https 301).")
+
+    tier = t["tier"]
+    rd = t["referring_domains"] or 0
+    niche = info.get("niche") or "the domain's original topic"
+
+    # 2. Tier strategy.
+    if tier == "unknown":
+        act(1, "data", "No traffic data: verify the site in Search Console and run `traffic gsc`, "
+                       "or import an Ahrefs/Semrush export with `traffic import`.")
+    elif tier == "dead":
+        if rd >= 20:
+            act(1, "restore", f"0 traffic but {rd} referring domains: pull old URLs from the Wayback "
+                              "Machine / backlink export, rebuild the top-linked pages or 301 them to "
+                              "the closest new page.")
+            act(2, "content", f"Publish 10–15 long-tail articles on {niche} (consistent with the "
+                              "domain's history — check with domain_history.py).")
+        else:
+            act(1, "decide", f"0 traffic and only {rd} referring domains: cost of revival is high. "
+                             "Consider not renewing unless the name itself has value.")
+    elif tier == "seed":
+        act(1, "content", f"Build one topic cluster on {niche}: 1 pillar + 8–12 supporting posts "
+                          "targeting long-tail, low-difficulty queries (`/seo cluster`).")
+        act(2, "indexing", "Submit sitemap, ping IndexNow, check URL Inspection for unindexed pages.")
+        if (t["impressions"] or 0) > 20 * max(t["traffic"] or 1, 1):
+            act(1, "ctr", "Impressions far exceed clicks: rewrite titles/meta descriptions of the "
+                          "pages with the most impressions.")
+    elif tier == "growing":
+        act(1, "content", "Expand around the pages that already earn clicks: add supporting "
+                          "articles and internal links pointing to them.")
+        act(2, "content", "Refresh posts older than 12 months (data, year, screenshots).")
+        act(2, "distribution", "Add a non-Google channel: Pinterest, YouTube Shorts, newsletter or "
+                               "relevant community groups.")
+    elif tier == "strong":
+        act(1, "protect", "This domain is an asset on its own: monitor rankings weekly "
+                          "(`/seo drift baseline`) and avoid risky changes.")
+        act(2, "monetize", "Consider direct monetisation (ads, affiliate, lead-gen) — it may be "
+                           "worth more than the links it passes.")
+
+    # 3. Quick wins from GSC.
+    for qw in t["quick_wins"][:5]:
+        keys = qw.get("keys") or [qw.get("query", "?")]
+        act(2, "quick-win", f"'{keys[0]}' sits at position {qw.get('position')} with "
+                            f"{qw.get('impressions')} impressions: improve that page "
+                            "(depth, headings, internal links) to reach the top 3.")
+
+    # 4. Trend.
+    if t["trend"] == "down":
+        act(1, "investigate", f"Traffic down {abs(t['change_pct'])}%: compare dates with Google updates "
+                              "(`seo_updates.py`), check lost pages and recent changes.")
+    elif t["trend"] == "up":
+        act(3, "scale", f"Traffic up {t['change_pct']}%: double down on the topics driving growth.")
+
+    # 5. Link load vs. traffic.
+    if links_out and tier in ("dead", "seed", "unknown") and links_out >= 3:
+        act(1, "links", f"{links_out} money-site links from a site with little traffic: pause new "
+                        "links until the site earns its own visitors.")
+    elif links_out >= 10:
+        act(2, "links", f"{links_out} money-site links logged: keep them a small share of outbound "
+                        "links and vary anchors (brand / URL first).")
+
+    actions.sort(key=lambda a: a[0])
+    return {
+        "domain": domain,
+        "niche": info.get("niche"),
+        "tier": tier,
+        "traffic": t["traffic"],
+        "trend": t["trend"],
+        "issues": sorted(issues),
+        "money_links": links_out,
+        "actions": [{"priority": p, "area": a, "action": txt} for p, a, txt in actions],
+    }
+
+
+def plan_portfolio(conn) -> dict:
+    plans = [plan_domain(conn, r["domain"]) for r in
+             conn.execute("SELECT domain FROM domains WHERE status != 'dropped' ORDER BY domain")]
+    order = {"strong": 0, "growing": 1, "seed": 2, "dead": 3, "unknown": 4}
+    plans.sort(key=lambda p: (order.get(p["tier"], 5), -(p["traffic"] or 0)))
+    return {
+        "by_tier": dict(Counter(p["tier"] for p in plans)),
+        "focus": [p["domain"] for p in plans if p["tier"] in ("growing", "seed") and not p["issues"]][:10],
+        "drop_candidates": [
+            p["domain"] for p in plans
+            if any(a["area"] == "decide" for a in p["actions"])
+        ],
+        "plans": plans,
     }
 
 
@@ -529,6 +858,33 @@ def build_parser() -> argparse.ArgumentParser:
     q = link_sub.add_parser("list")
     q.add_argument("--target")
 
+    p = sub.add_parser("traffic", help="record and filter traffic per domain")
+    t_sub = p.add_subparsers(dest="traffic_command", required=True)
+    q = t_sub.add_parser("import", help="CSV: domain + traffic/keywords/referring domains columns")
+    q.add_argument("csv_path")
+    q.add_argument("--source", default="csv", help="label, e.g. ahrefs, semrush")
+    q = t_sub.add_parser("set", help="record metrics by hand")
+    q.add_argument("domain")
+    q.add_argument("--traffic", help="monthly organic visits")
+    q.add_argument("--impressions")
+    q.add_argument("--keywords")
+    q.add_argument("--rd", help="referring domains")
+    q.add_argument("--source", default="manual")
+    q = t_sub.add_parser("gsc", help="pull from Google Search Console")
+    q.add_argument("domain", nargs="?")
+    q.add_argument("--days", type=int, default=28)
+    q = t_sub.add_parser("filter", help="domains matching traffic criteria")
+    q.add_argument("--min-traffic", type=int, default=0)
+    q.add_argument("--min-keywords", type=int, default=0)
+    q.add_argument("--tier", choices=[t[0] for t in TIERS] + ["unknown"])
+    q.add_argument("--trend", choices=("up", "down", "flat"))
+    q = t_sub.add_parser("history")
+    q.add_argument("domain")
+    q.add_argument("--limit", type=int, default=12)
+
+    p = sub.add_parser("plan", help="traffic-building plan per domain")
+    p.add_argument("domain", nargs="?")
+
     sub.add_parser("report", help="full portfolio summary")
     return parser
 
@@ -569,6 +925,32 @@ def dispatch(args, conn):
         if args.link_command == "add":
             return add_link(conn, args.domain, args.target_url, args.anchor, args.source_url)
         return link_summary(conn, args.target)
+    if cmd == "traffic":
+        tc = args.traffic_command
+        if tc == "import":
+            return import_traffic_csv(conn, args.csv_path, args.source)
+        if tc == "set":
+            return record_traffic(conn, args.domain, source=args.source, traffic=args.traffic,
+                                  impressions=args.impressions, keywords=args.keywords,
+                                  referring_domains=args.rd)
+        if tc == "gsc":
+            if args.domain:
+                return fetch_gsc(conn, args.domain, args.days)
+            done, failed = [], []
+            for r in conn.execute("SELECT domain FROM domains WHERE status != 'dropped'").fetchall():
+                try:
+                    done.append(fetch_gsc(conn, r["domain"], args.days))
+                except ValueError as exc:
+                    failed.append({"domain": r["domain"], "error": str(exc)})
+            return {"recorded": done, "failed": failed}
+        if tc == "filter":
+            return filter_traffic(conn, min_traffic=args.min_traffic, min_keywords=args.min_keywords,
+                                  tier=args.tier, trend=args.trend)
+        if tc == "history":
+            domain = _require_domain(conn, args.domain)
+            return {"domain": domain, "history": traffic_history(conn, domain, args.limit)}
+    if cmd == "plan":
+        return plan_domain(conn, args.domain) if args.domain else plan_portfolio(conn)
     if cmd == "report":
         return report(conn)
     raise ValueError(f"unknown command {cmd}")
