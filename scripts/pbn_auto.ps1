@@ -103,7 +103,11 @@ $log = Join-Path $Dir "pbn_auto_last.json"
 if ($LASTEXITCODE -ne 0) { throw "pbn_auto.py exited with code $LASTEXITCODE (see $log)" }
 
 Step "Done. Summary: $log"
-if ($NoDashboard) {
+if (Test-Path (Join-Path $Dir "cloudflare\wrangler.toml")) {
+    Step "Syncing with the Cloudflare dashboard"
+    & $py scripts\cf_sync.py sync
+    if (Test-Path $out) { Invoke-Item $out }
+} elseif ($NoDashboard) {
     if (Test-Path $out) { Invoke-Item $out }
 } else {
     Step "Opening dashboard at http://127.0.0.1:$Port (Ctrl+C to stop). Shortlist CSV: $out"

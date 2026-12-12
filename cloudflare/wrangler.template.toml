@@ -1,0 +1,24 @@
+# Template for the Cloudflare dashboard. cf_deploy.ps1 copies it to
+# wrangler.toml (git-ignored) and fills database_id; do not commit wrangler.toml.
+name = "claude-seo-control"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "claude-seo-intel"
+database_id = "__DATABASE_ID__"
+
+[vars]
+# Cloudflare Zero Trust team domain, e.g. "yourteam.cloudflareaccess.com"
+ACCESS_TEAM_DOMAIN = ""
+# "Application Audience (AUD) Tag" of the Access application protecting this Worker
+ACCESS_AUD = ""
+# Optional extra allow-list (comma separated). Access policy is the main gate.
+ALLOWED_EMAILS = ""

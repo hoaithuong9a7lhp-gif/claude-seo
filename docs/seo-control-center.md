@@ -100,6 +100,30 @@ python scripts/domain_intel.py approvals done 5 --note "đã mua ở Dynadot"
 
 Phép lọc: `>=  <=  >  <` · `=a,b` (một trong) · `!=` · `~chữ` (chứa) · `field?` (có giá trị) · `!field?` (trống).
 
+## Chạy trên Cloudflare (Workers + D1)
+
+```
+Máy bạn (Windows)                              Cloudflare
+pbn_auto / pbn_hunter: Wayback, RDAP   ──push──▶  D1: profiles (số liệu đã tính)
+domain_intel: tính traffic, vòng đời   ◀──pull──  D1: quyết định, hàng chờ duyệt, bộ lọc, cài đặt
+cf_sync.py sync: chạy việc đã duyệt              Worker: giao diện tiếng Việt + API
+(tạo workspace, ghi template/lịch)               Cloudflare Access: chỉ email của bạn vào được
+```
+
+- Cài lần đầu: `powershell -ExecutionPolicy Bypass -File $HOME\cf_deploy.ps1`
+  (tự cài Node.js, wrangler, đăng nhập Cloudflare, tạo D1, tải dữ liệu lên, deploy).
+- Bật đăng nhập: Workers & Pages → claude-seo-control → Settings → Domains & Routes → workers.dev →
+  Enable Cloudflare Access, chỉ cho phép email của bạn; rồi chạy lại
+  `cf_deploy.ps1 -TeamDomain <team>.cloudflareaccess.com -Aud <AUD tag>`.
+  **Chưa có hai giá trị này, Worker từ chối mọi truy cập.**
+- Sau mỗi lượt lọc, `pbn_auto.ps1` tự chạy `cf_sync.py sync`. Chạy tay:
+  `.venv\Scripts\python.exe scripts\cf_sync.py sync`.
+- Quyết định làm trên Cloudflare (chọn, loại, duyệt) được kéo về máy ở lần sync kế tiếp. Việc tự động
+  đã duyệt (thu thập dữ liệu, tạo workspace…) do máy bạn chạy khi sync; mua domain, đăng bài, backlink…
+  bạn vẫn làm tay rồi bấm "Đánh dấu đã làm tay".
+- Đổi cài đặt (cửa sổ traffic, giá đăng ký) trên Cloudflare có hiệu lực ở lần sync kế tiếp.
+- Gói Workers Free đủ dùng: lọc chạy bằng SQL trên D1, không tính toán nặng trong Worker.
+
 ## Bước tiếp theo (chưa làm)
 
 1. Workspace: soạn nháp bài viết vào `drafts/`, duyệt từng bài sang `approved/`.
