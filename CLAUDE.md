@@ -82,7 +82,7 @@ claude-seo/
     seo-ecommerce.md             # E-commerce SEO analysis
   hooks/                           # Quality gate hooks
     hooks.json                   # PostToolUse schema validation
-  scripts/                         # Python execution scripts (51 tracked + dev-only helpers)
+  scripts/                         # Python execution scripts (52 tracked + dev-only helpers)
     google_auth.py               # Credential management (OAuth, SA, API key, 4-tier detection)
     backlinks_auth.py            # Backlink API credential management (Moz, Bing)
     moz_api.py                   # Moz Link Explorer API (DA/PA, spam, domains, anchors)
@@ -131,6 +131,7 @@ claude-seo/
     unlighthouse_run.py          # Unlighthouse CLI wrapper (site-wide Lighthouse)
     validate_backlink_report.py  # Backlink report validation
     pbn_manager.py               # Domain-portfolio manager (inventory, health, expiry, footprint, links, traffic filter + build plan)
+    pbn_hunter.py                # Expired/auction domain hunter (import lists, Wayback+WHOIS enrich, spam filter, score, shortlist)
     portability_check.py         # Cross-platform portability lint for SKILL.md files
     release_sign.py              # SHA-256 manifest generator for release signing
     verify_release.py            # Verify checkout integrity against a release manifest
