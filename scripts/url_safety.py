@@ -77,7 +77,7 @@ import re
 import socket
 import threading
 from contextlib import contextmanager
-from typing import Iterator, Optional
+from typing import Iterable, Iterator, Mapping, Optional
 from urllib.parse import urlparse
 
 try:
@@ -352,8 +352,58 @@ def validate_url_strict(url: str) -> tuple[str, str]:
 _dns_patch_lock = threading.Lock()
 
 
+def _proxy_hosts_for(
+    url: str,
+    explicit_proxies: Optional[Mapping[str, str]] = None,
+) -> frozenset:
+    """
+    Return the lower-cased hostnames of the proxies ``requests`` may use
+    for ``url``.
+
+    Environment proxies come from ``requests.utils.get_environ_proxies``,
+    which honours ``NO_PROXY``: when the target is bypassed, no
+    environment proxy host is returned. All schemes in the resulting map
+    are included (not just ``url``'s), so a scheme-changing redirect
+    (https -> http) that switches from ``HTTPS_PROXY`` to ``HTTP_PROXY``
+    keeps working. Only the ``http``/``https``/``all`` entries are used.
+    Proxies passed explicitly via ``proxies=`` are
+    included as well, since ``requests`` will connect to them too.
+    """
+    proxy_urls = []
+    try:
+        env = requests.utils.get_environ_proxies(url, no_proxy=None)
+    except Exception:  # pragma: no cover - defensive; never block on this
+        env = {}
+    # ``urllib.request.getproxies`` turns *every* ``*_PROXY`` env var into
+    # a key (e.g. ``GLOBAL_AGENT_NO_PROXY`` -> ``global_agent_no``), so only
+    # the keys ``requests.utils.select_proxy`` actually consults are used.
+    for key in ("http", "https", "all"):
+        value = (env or {}).get(key)
+        if value:
+            proxy_urls.append(value)
+    for value in (explicit_proxies or {}).values():
+        if value:
+            proxy_urls.append(value)
+
+    hosts = set()
+    for proxy_url in proxy_urls:
+        candidate = proxy_url if "://" in proxy_url else f"http://{proxy_url}"
+        try:
+            host = urlparse(candidate).hostname
+        except ValueError:
+            continue
+        if host:
+            hosts.add(host.lower().strip("[]"))
+    return frozenset(hosts)
+
+
 @contextmanager
-def _pin_dns(hostname: str, pinned_ip: str, port: int) -> Iterator[None]:
+def _pin_dns(
+    hostname: str,
+    pinned_ip: str,
+    port: int,
+    proxy_hosts: Iterable[str] = (),
+) -> Iterator[None]:
     """
     Temporarily override ``socket.getaddrinfo`` so the named host resolves
     only to ``pinned_ip``, AND every other hostname looked up during the
@@ -368,6 +418,25 @@ def _pin_dns(hostname: str, pinned_ip: str, port: int) -> Iterator[None]:
     redirect target was resolved by the unpatched resolver and could
     land on a private IP.
 
+    ``proxy_hosts`` lists the exact hostnames of the HTTP(S) proxies that
+    ``requests`` will connect to for this fetch (see
+    :func:`_proxy_hosts_for`). Lookups for those hosts are passed to the
+    real resolver without the public-IP check, so a proxy on loopback or
+    a private network (``HTTPS_PROXY=http://127.0.0.1:3128``, corporate
+    egress proxies, local MITM debuggers) stays reachable. Only those
+    exact names are exempt; any other loopback/private resolution is
+    still refused.
+
+    Note: when a proxy is in use, ``requests`` never connects to the
+    target itself. The proxy performs the final DNS resolution of the
+    target hostname (CONNECT for https, absolute-URI for http), so the
+    pinned IP only protects the pre-flight validation step done by
+    :func:`validate_url_strict`; it cannot stop the proxy from resolving
+    the name differently. Redirect targets are likewise resolved by the
+    proxy. Operators who need end-to-end rebinding protection must either
+    not proxy these fetches (``NO_PROXY``) or enforce the egress policy
+    at the proxy.
+
     Restores the original function on exit, even on exception.
     """
     if not _dns_patch_lock.acquire(blocking=False):
@@ -378,6 +447,9 @@ def _pin_dns(hostname: str, pinned_ip: str, port: int) -> Iterator[None]:
 
     original_getaddrinfo = socket.getaddrinfo
     target = hostname.lower()
+    allowed_proxies = frozenset(
+        h.lower().strip("[]") for h in proxy_hosts if h
+    ) - {target}
 
     def patched(host, requested_port, *args, **kwargs):
         # Branch 1: the originally-pinned host returns the validated IP
@@ -398,7 +470,14 @@ def _pin_dns(hostname: str, pinned_ip: str, port: int) -> Iterator[None]:
                 f"IPv4 host {host}",
             )
 
-        # Branch 2: every OTHER hostname (redirect target, embedded
+        # Branch 2: the configured proxy host(s) for this request. These
+        # come from the operator's environment / explicit ``proxies=``,
+        # not from the (untrusted) target, so a loopback or private
+        # proxy address is expected and allowed. Exact match only.
+        if host and str(host).lower().strip("[]") in allowed_proxies:
+            return original_getaddrinfo(host, requested_port, *args, **kwargs)
+
+        # Branch 3: every OTHER hostname (redirect target, embedded
         # subresource, library bookkeeping) gets resolved by the real
         # resolver, then each returned record is checked. A single
         # non-public record fails the entire lookup.
@@ -440,7 +519,8 @@ def safe_requests_get(
     parsed = urlparse(norm_url)
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     assert parsed.hostname is not None  # validate_url_strict guarantees this
-    with _pin_dns(parsed.hostname, pinned_ip, port):
+    proxy_hosts = _proxy_hosts_for(norm_url, kwargs.get("proxies"))
+    with _pin_dns(parsed.hostname, pinned_ip, port, proxy_hosts):
         return requests.get(norm_url, timeout=timeout, **kwargs)
 
 
@@ -460,7 +540,8 @@ def safe_requests_head(
     parsed = urlparse(norm_url)
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     assert parsed.hostname is not None
-    with _pin_dns(parsed.hostname, pinned_ip, port):
+    proxy_hosts = _proxy_hosts_for(norm_url, kwargs.get("proxies"))
+    with _pin_dns(parsed.hostname, pinned_ip, port, proxy_hosts):
         return requests.head(norm_url, timeout=timeout, **kwargs)
 
 
@@ -476,7 +557,8 @@ def safe_requests_session(url: str) -> Iterator[requests.Session]:
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     assert parsed.hostname is not None
     session = requests.Session()
-    with _pin_dns(parsed.hostname, pinned_ip, port):
+    proxy_hosts = _proxy_hosts_for(norm_url)
+    with _pin_dns(parsed.hostname, pinned_ip, port, proxy_hosts):
         try:
             yield session
         finally:

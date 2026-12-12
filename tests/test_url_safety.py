@@ -313,7 +313,7 @@ def test_safe_requests_head_uses_strict_validation_and_dns_pin() -> None:
     response = SimpleNamespace(status_code=200)
 
     @contextmanager
-    def fake_pin(hostname: str, pinned_ip: str, port: int):
+    def fake_pin(hostname: str, pinned_ip: str, port: int, proxy_hosts=()):
         captured["pin"] = (hostname, pinned_ip, port)
         yield
 
@@ -344,6 +344,119 @@ def test_safe_requests_head_uses_strict_validation_and_dns_pin() -> None:
     )
     assert captured["pin"] == ("safe.example", "1.1.1.1", 443)
     assert result is response
+
+
+# ---------------------------------------------------------------------------
+# _pin_dns: proxy host allowance (HTTPS_PROXY on loopback)
+# ---------------------------------------------------------------------------
+
+_PROXY_ENV_VARS = (
+    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+    "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+)
+
+
+@pytest.fixture
+def clean_proxy_env(monkeypatch):
+    """Strip any proxy settings inherited from the test runner's env."""
+    for var in _PROXY_ENV_VARS:
+        monkeypatch.delenv(var, raising=False)
+    return monkeypatch
+
+
+def _loopback_resolver(original):
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        if host in ("127.0.0.1", "evil-loopback.example"):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port or 443))]
+        return original(host, port, *args, **kwargs)
+    return fake_getaddrinfo
+
+
+def test_proxy_hosts_for_reads_https_proxy(clean_proxy_env) -> None:
+    clean_proxy_env.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    assert url_safety._proxy_hosts_for("https://example.com/") == {"127.0.0.1"}
+
+
+def test_proxy_hosts_for_respects_no_proxy(clean_proxy_env) -> None:
+    clean_proxy_env.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    clean_proxy_env.setenv("NO_PROXY", "example.com")
+    assert url_safety._proxy_hosts_for("https://example.com/") == frozenset()
+    assert url_safety._proxy_hosts_for("https://other.example/") == {"127.0.0.1"}
+
+
+def test_proxy_hosts_for_empty_without_proxy(clean_proxy_env) -> None:
+    assert url_safety._proxy_hosts_for("https://example.com/") == frozenset()
+
+
+def test_proxy_hosts_for_includes_explicit_proxies(clean_proxy_env) -> None:
+    hosts = url_safety._proxy_hosts_for(
+        "https://example.com/", {"https": "http://Proxy.Internal:3128"}
+    )
+    assert hosts == {"proxy.internal"}
+
+
+def test_pin_dns_allows_configured_proxy_host(clean_proxy_env) -> None:
+    """With HTTPS_PROXY on loopback, the proxy host resolves inside the pin."""
+    clean_proxy_env.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    proxy_hosts = url_safety._proxy_hosts_for("https://pinned.example/")
+    original = socket.getaddrinfo
+    with patch.object(url_safety.socket, "getaddrinfo", side_effect=_loopback_resolver(original)):
+        with url_safety._pin_dns("pinned.example", "8.8.8.8", 443, proxy_hosts):
+            result = socket.getaddrinfo("127.0.0.1", 9)
+            assert result[0][4][0] == "127.0.0.1"
+
+
+def test_pin_dns_still_refuses_other_loopback_host_with_proxy(clean_proxy_env) -> None:
+    """Only the exact proxy host is exempt; other loopback names stay blocked."""
+    clean_proxy_env.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    proxy_hosts = url_safety._proxy_hosts_for("https://pinned.example/")
+    original = socket.getaddrinfo
+    with patch.object(url_safety.socket, "getaddrinfo", side_effect=_loopback_resolver(original)):
+        with url_safety._pin_dns("pinned.example", "8.8.8.8", 443, proxy_hosts):
+            with pytest.raises(socket.gaierror, match="non-public IP"):
+                socket.getaddrinfo("evil-loopback.example", 443)
+            # The proxy's IP literal is allowed, but only as that exact name.
+            assert socket.getaddrinfo("127.0.0.1", 9)[0][4][0] == "127.0.0.1"
+
+
+def test_pin_dns_refuses_loopback_proxy_host_without_proxy(clean_proxy_env) -> None:
+    """No proxy configured: behaviour is unchanged, loopback is refused."""
+    proxy_hosts = url_safety._proxy_hosts_for("https://pinned.example/")
+    assert proxy_hosts == frozenset()
+    original = socket.getaddrinfo
+    with patch.object(url_safety.socket, "getaddrinfo", side_effect=_loopback_resolver(original)):
+        with url_safety._pin_dns("pinned.example", "8.8.8.8", 443, proxy_hosts):
+            with pytest.raises(socket.gaierror, match="non-public IP"):
+                socket.getaddrinfo("127.0.0.1", 9)
+            # Pinned host still returns only the pinned IP.
+            assert socket.getaddrinfo("pinned.example", 443)[0][4][0] == "8.8.8.8"
+
+
+def test_pin_dns_proxy_host_cannot_override_pinned_target(clean_proxy_env) -> None:
+    """A proxy entry naming the target host must not bypass the pin."""
+    original = socket.getaddrinfo
+    with patch.object(url_safety.socket, "getaddrinfo", side_effect=_loopback_resolver(original)):
+        with url_safety._pin_dns("pinned.example", "8.8.8.8", 443, {"pinned.example"}):
+            assert socket.getaddrinfo("pinned.example", 443)[0][4][0] == "8.8.8.8"
+
+
+def test_safe_requests_get_passes_proxy_hosts_to_pin(clean_proxy_env) -> None:
+    clean_proxy_env.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    captured: dict = {}
+
+    @contextmanager
+    def fake_pin(hostname, pinned_ip, port, proxy_hosts=()):
+        captured["proxy_hosts"] = set(proxy_hosts)
+        yield
+
+    with patch.object(
+        url_safety, "validate_url_strict",
+        return_value=("https://safe.example/", "1.1.1.1"),
+    ), patch.object(url_safety, "_pin_dns", side_effect=fake_pin), patch.object(
+        url_safety.requests, "get", return_value=SimpleNamespace(status_code=200),
+    ):
+        url_safety.safe_requests_get("https://safe.example/")
+    assert captured["proxy_hosts"] == {"127.0.0.1"}
 
 
 def test_pin_dns_restores_getaddrinfo_on_exception() -> None:
