@@ -1007,6 +1007,10 @@ def dispatch(args, conn):
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    # Windows consoles default to a legacy code page; JSON may carry
+    # non-ASCII (Vietnamese niche keywords, IDN titles).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     conn = connect(args.db)
     try:

@@ -29,7 +29,7 @@ Pipeline
 CLI::
 
     python scripts/pbn_hunter.py import expired.csv --source expireddomains
-    python scripts/pbn_hunter.py enrich [--limit 50] [--no-whois]
+    python scripts/pbn_hunter.py enrich [--limit 50] [--no-whois] [--samples 3] [--skip-hard-rejects --tlds com,net]
     python scripts/pbn_hunter.py score --niche travel,tour,hotel --max-price 300 --min-rd 15
     python scripts/pbn_hunter.py list [--verdict buy] [--limit 20]
     python scripts/pbn_hunter.py show example.com
@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS candidates (
 # CSV header (lower-cased, stripped) -> metric key.
 _ALIASES = {
     "domain": "domain", "domain name": "domain", "name": "domain", "url": "domain",
+    "tên miền": "domain", "ten mien": "domain", "website": "domain",
     "target": "domain", "item": "domain",
     "bl": "backlinks", "backlinks": "backlinks", "external backlinks": "backlinks",
     "rd": "rd", "referring domains": "rd", "ref domains": "rd", "dp": "rd",
@@ -102,6 +103,28 @@ _ALIASES = {
     "dropping": "ends", "drop date": "ends",
     "status": "status",
 }
+# Generic words that must match a whole header, never its tail
+# ("Nhóm website" is a category column, not the domain).
+_EXACT_ONLY = {"website", "name", "url", "item", "target", "site", "status", "bid", "ends",
+               "price", "sg", "rd", "dp", "bl", "cf"}
+
+
+def _match_header(header: Optional[str]) -> Optional[str]:
+    """
+    Map a CSV header to a metric key.
+
+    Exact alias first; otherwise the alias the header *ends with*, so
+    Google-Sheets exports that merge a banner into the header row
+    ("KHO WEBSITE PBN … Tên miền", "Demo DR") still map.
+    """
+    text = re.sub(r"\s+", " ", (header or "")).strip().lower()
+    if text in _ALIASES:
+        return _ALIASES[text]
+    for alias in sorted(_ALIASES, key=len, reverse=True):
+        if alias not in _EXACT_ONLY and text.endswith(" " + alias):
+            return _ALIASES[alias]
+    return None
+
 _NUMERIC = ("backlinks", "rd", "dr", "tf", "cf", "da", "archive_year", "archive_captures",
             "traffic", "price")
 
@@ -158,7 +181,7 @@ def import_candidates(conn, path: str, source: str = "csv") -> dict:
         for line in csv.DictReader(fh, dialect=dialect):
             metrics: dict = {}
             for key, value in line.items():
-                col = _ALIASES.get((key or "").strip().lower())
+                col = _match_header(key)
                 if col and col not in metrics and value not in (None, ""):
                     metrics[col] = value.strip()
             raw = metrics.pop("domain", "")
@@ -250,23 +273,67 @@ def whois_status(domain: str) -> dict:
             "created": domain_history._parse_date(created) if created else None}
 
 
-def enrich(conn, *, limit: Optional[int] = None, whois: bool = True, force: bool = False) -> dict:
+# Registry second levels people buy as if they were TLDs.
+_MULTI_SUFFIXES = {
+    "co.uk", "org.uk", "me.uk", "ltd.uk", "plc.uk", "com.au", "net.au", "org.au", "co.nz",
+    "com.br", "com.mx", "com.ar", "com.tr", "com.vn", "com.sg", "com.my", "com.ph", "com.hk",
+    "co.in", "com.in", "net.in", "org.in", "co.za", "co.jp", "ne.jp", "co.kr", "com.cn",
+    "edu.pl", "com.pl", "co.id", "web.id", "com.ua", "com.co", "com.pk",
+}
+# CentralNic-style "pseudo ccTLDs": a private second level under .com/.net,
+# sold to look like a country domain. Not the real ccTLD.
+_PSEUDO_CC = re.compile(r"^(?:[a-z]{2}|eu|gb|uk|us|za|sa|jpn)\.(?:com|net)$")
+
+
+def split_suffix(domain: str) -> tuple[str, str]:
+    """Return (registrable label, suffix), e.g. ('shop', 'co.uk') or ('x', 'it.com')."""
+    parts = domain.split(".")
+    if len(parts) >= 3:
+        two = ".".join(parts[-2:])
+        if two in _MULTI_SUFFIXES or _PSEUDO_CC.match(two):
+            return parts[-3], two
+    return parts[-2] if len(parts) >= 2 else domain, parts[-1]
+
+
+def name_rejects(domain: str, tlds: Optional[list[str]] = None) -> list[str]:
+    """Hard rejects decidable from the name alone (no network)."""
+    sld, tld = split_suffix(domain)
+    out = []
+    if _PSEUDO_CC.match(tld):
+        out.append(f".{tld} is a private pseudo-ccTLD, not the country domain")
+    if _NAME_SPAM.search(re.sub(r"[^a-z0-9]", "", sld)):
+        out.append("spam word in domain name")
+    if sld.count("-") >= 2 or sum(c.isdigit() for c in sld) >= 4:
+        out.append("low-quality name (many hyphens/digits)")
+    if tlds and tld not in tlds:
+        out.append(f".{tld} not in allowed TLDs")
+    return out
+
+
+def enrich(conn, *, limit: Optional[int] = None, whois: bool = True, force: bool = False,
+           samples: int = 5, skip_hard_rejects: bool = False,
+           tlds: Optional[list[str]] = None) -> dict:
     sql = "SELECT domain FROM candidates WHERE promoted = 0"
     if not force:
         sql += " AND enriched_at IS NULL"
     domains = [r["domain"] for r in conn.execute(sql + " ORDER BY imported_at, domain")]
+    skipped = 0
+    if skip_hard_rejects:
+        kept = [d for d in domains if not name_rejects(d, tlds)]
+        skipped, domains = len(domains) - len(kept), kept
     if limit:
         domains = domains[:limit]
     done = []
-    for domain in domains:
-        data = {"wayback": wayback_history(domain)}
+    for i, domain in enumerate(domains, 1):
+        data = {"wayback": wayback_history(domain, samples=samples)}
         if whois:
             data["whois"] = whois_status(domain)
         conn.execute("UPDATE candidates SET enrichment = ?, enriched_at = ?, verdict = 'unscored' "
                      "WHERE domain = ?", (json.dumps(data), _now(), domain))
-        conn.commit()
+        conn.commit()  # progress survives Ctrl+C: re-run continues where it stopped
         done.append(domain)
-    return {"enriched": done, "count": len(done)}
+        print(f"[{i}/{len(domains)}] {domain}", file=sys.stderr, flush=True)
+    return {"enriched": done, "count": len(done), "skipped_hard_rejects": skipped}
 
 
 # ---------------------------------------------------------------------------
@@ -285,18 +352,12 @@ def score_candidate(cand: dict, *, niche: list[str], max_price: Optional[float],
     e = cand.get("enrichment") or {}
     wb = e.get("wayback") or {}
     domain = cand["domain"]
-    sld, _, tld = domain.rpartition(".")
+    sld, tld = split_suffix(domain)
     reasons: list[str] = []
     rejects: list[str] = []
 
     # ---- hard rejects -----------------------------------------------------
-    flat = re.sub(r"[^a-z0-9]", "", sld)
-    if _NAME_SPAM.search(flat):
-        rejects.append("spam word in domain name")
-    if sld.count("-") >= 2 or sum(c.isdigit() for c in sld) >= 4:
-        rejects.append("low-quality name (many hyphens/digits)")
-    if tlds and tld not in tlds:
-        rejects.append(f".{tld} not in allowed TLDs")
+    rejects.extend(name_rejects(domain, tlds))
     rd = m.get("rd")
     if rd is not None and rd < min_rd:
         rejects.append(f"only {int(rd)} referring domains (< {min_rd})")
@@ -492,6 +553,13 @@ def _score_args(p):
     p.add_argument("--tlds", help="comma-separated allowed TLDs, e.g. com,net,org")
 
 
+def _enrich_args(p):
+    p.add_argument("--samples", type=int, default=5, help="Wayback homepage snapshots per domain")
+    p.add_argument("--skip-hard-rejects", action="store_true",
+                   help="do not enrich names that fail the spam/TLD/name filters")
+    p.add_argument("--tlds", help="with --skip-hard-rejects: allowed TLDs, e.g. com,net,org")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Expired / auction domain hunter")
     parser.add_argument("--db", default=os.environ.get("CLAUDE_SEO_PBN_DB", pm.DEFAULT_DB))
@@ -505,6 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int)
     p.add_argument("--no-whois", action="store_true")
     p.add_argument("--force", action="store_true", help="re-enrich already enriched domains")
+    _enrich_args(p)
 
     p = sub.add_parser("score", help="apply filters and score")
     _score_args(p)
@@ -514,6 +583,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source", default="csv")
     p.add_argument("--limit", type=int, help="max domains to enrich this run")
     p.add_argument("--no-whois", action="store_true")
+    p.add_argument("--samples", type=int, default=5, help="Wayback homepage snapshots per domain")
+    p.add_argument("--skip-hard-rejects", action="store_true",
+                   help="do not enrich names that fail the spam/TLD/name filters")
     _score_args(p)
 
     p = sub.add_parser("list")
@@ -546,12 +618,17 @@ def dispatch(args, conn):
     if cmd == "import":
         return import_candidates(conn, args.csv_path, args.source)
     if cmd == "enrich":
-        return enrich(conn, limit=args.limit, whois=not args.no_whois, force=args.force)
+        tlds = [x.strip().lower().lstrip(".") for x in (args.tlds or "").split(",") if x.strip()]
+        return enrich(conn, limit=args.limit, whois=not args.no_whois, force=args.force,
+                      samples=args.samples, skip_hard_rejects=args.skip_hard_rejects,
+                      tlds=tlds or None)
     if cmd == "score":
         return score_all(conn, **_criteria(args))
     if cmd == "run":
         imp = import_candidates(conn, args.csv_path, args.source)
-        enr = enrich(conn, limit=args.limit, whois=not args.no_whois)
+        crit = _criteria(args)
+        enr = enrich(conn, limit=args.limit, whois=not args.no_whois, samples=args.samples,
+                     skip_hard_rejects=args.skip_hard_rejects, tlds=crit["tlds"])
         res = score_all(conn, **_criteria(args))
         return {"imported": imp["imported"], "updated": imp["updated"],
                 "enriched": enr["count"], **res}
@@ -571,6 +648,10 @@ def dispatch(args, conn):
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    # Windows consoles default to a legacy code page; JSON may carry
+    # non-ASCII (Vietnamese niche keywords, IDN titles).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     conn = connect(args.db)
     try:
