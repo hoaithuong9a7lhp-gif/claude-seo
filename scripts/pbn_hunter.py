@@ -102,6 +102,9 @@ _ALIASES = {
     "end date": "ends", "auction end": "ends", "end time": "ends", "ends": "ends",
     "dropping": "ends", "drop date": "ends",
     "status": "status",
+    # partner inventory sheets: category and topics (text, kept as-is)
+    "nhóm website": "group", "nhom website": "group", "website group": "group",
+    "guest post chủ đề": "topics", "chủ đề": "topics", "chu de": "topics", "topics": "topics",
 }
 # Generic words that must match a whole header, never its tail
 # ("Nhóm website" is a category column, not the domain).

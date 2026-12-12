@@ -30,6 +30,7 @@ param(
     [double]$MaxPrice = 0,
     [int]$Samples = 3,
     [switch]$SkipEnrich,
+    [switch]$NotPartner,
     [switch]$DashboardOnly,
     [switch]$NoDashboard,
     [int]$Port = 8765,
@@ -96,6 +97,8 @@ foreach ($t in $Tab) { $runArgs += @("--tab", $t) }
 if ($Niche)      { $runArgs += @("--niche", $Niche) }
 if ($MaxPrice -gt 0) { $runArgs += @("--max-price", "$MaxPrice") }
 if ($SkipEnrich) { $runArgs += "--skip-enrich" }
+# The default sheet is a partner's inventory: they keep the domains, you sell placements.
+if (-not $NotPartner) { $runArgs += "--partner" }
 
 Step "Screening domains (Wayback + RDAP can take hours; Ctrl+C is safe, re-run to resume)"
 $log = Join-Path $Dir "pbn_auto_last.json"

@@ -57,6 +57,7 @@ CLI::
     python scripts/domain_intel.py approvals execute 3 4
     python scripts/domain_intel.py approvals done 5 --note "bought at Dynadot, $120"
     python scripts/domain_intel.py workspace list | show example.com
+    python scripts/domain_intel.py partner add "Kho PBN" --label "Đối tác"   # kho của đối tác
 
 Storage: the ``pbn_manager`` database (``--db`` / ``CLAUDE_SEO_PBN_DB``).
 Output: JSON on stdout. Exit code 1 on error.
@@ -96,6 +97,8 @@ CREATE TABLE IF NOT EXISTS intel_domains (
     listing_at      TEXT,
     user_status     TEXT NOT NULL DEFAULT 'none',
     user_note       TEXT,
+    partner_group   TEXT,
+    partner_topics  TEXT,
     first_seen      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
@@ -172,6 +175,11 @@ CREATE TABLE IF NOT EXISTS bulk_previews (
     expires_at  TEXT NOT NULL,
     used_at     TEXT
 );
+CREATE TABLE IF NOT EXISTS intel_partners (
+    source      TEXT PRIMARY KEY,
+    label       TEXT,
+    added_at    TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS workspaces (
     domain      TEXT PRIMARY KEY,
     path        TEXT NOT NULL,
@@ -211,7 +219,7 @@ LIFECYCLES = {
 VERIFICATION = {
     "first_party": "Đã xác minh (GSC/GA4)",
     "tool_estimate": "Ước tính từ công cụ SEO",
-    "seller_claim": "Chỉ có số người bán tự khai",
+    "seller_claim": "Chỉ có số người bán / đối tác tự khai",
     "historical_only": "Chỉ có số liệu lịch sử",
     "none": "Chưa có dữ liệu traffic",
 }
@@ -294,8 +302,10 @@ FIELDS = {
     "reg_created": ("date", "Ngày tạo domain", "Đăng ký"),
     "reg_expires": ("date", "Ngày hết hạn", "Đăng ký"),
     "rdap_checked_at": ("date", "Ngày tra RDAP", "Đăng ký"),
-    "listing_type": ("text", "Hình thức rao bán", "Thị trường"),
-    "marketplace": ("text", "Sàn / người bán", "Thị trường"),
+    "listing_type": ("text", "Hình thức (partner = kho đối tác)", "Thị trường"),
+    "marketplace": ("text", "Sàn / người bán / đối tác", "Thị trường"),
+    "partner_group": ("text", "Nhóm website (theo đối tác)", "Thị trường"),
+    "partner_topics": ("text", "Chủ đề GP (theo đối tác)", "Thị trường"),
     "asking_price": ("number", "Giá chào bán", "Thị trường"),
     "listing_ends": ("date", "Kết thúc đấu giá", "Thị trường"),
     "buyable_now": ("bool", "Mua được ngay (không cần đấu giá)", "Thị trường"),
@@ -365,6 +375,24 @@ BUILTIN_PRESETS = {
         "columns": ["domain", "buy_route", "buy_cost", "rd", "dr", "tf", "wayback_months",
                     "first_capture", "historical_traffic_peak", "current_traffic", "lifecycle",
                     "availability_age_days", "readiness", "sources"],
+    },
+    "partner-resell-quality": {
+        "description": "Site trong kho đối tác đủ chất lượng để bán lại GP/textlink: site đang sống, tên sạch, "
+                       "lịch sử sạch, traffic hiện tại ≥ 100 và DR/RD đo bằng công cụ SEO (không dùng số đối tác khai)",
+        "where": ["listing_type=partner", "http_status<400", "name_clean=true", "history_spam=false",
+                  "authority_source=tool", "current_traffic>=100"],
+        "sort": "current_traffic:desc",
+        "columns": ["domain", "partner_group", "partner_topics", "current_traffic", "current_traffic_source",
+                    "dr", "rd", "http_status", "wayback_months", "history_spam", "claimed_traffic",
+                    "lifecycle", "readiness", "sources"],
+    },
+    "partner-needs-check": {
+        "description": "Site trong kho đối tác chưa được kiểm tra sống/chết (HTTP) — chọn hết rồi tạo yêu cầu "
+                       "'Thu thập dữ liệu' để máy kiểm tra",
+        "where": ["listing_type=partner", "name_clean=true", "!site_checked_at?"],
+        "sort": "domain",
+        "columns": ["domain", "partner_group", "partner_topics", "dr", "da", "wayback_months",
+                    "history_checked", "history_spam", "registered", "lifecycle", "sources"],
     },
     "seller-claims-unverified": {
         "description": "Domain chỉ có số liệu người bán tự khai, cần kiểm tra lại",
@@ -460,9 +488,18 @@ def _num(value) -> Optional[float]:
         return None
 
 
+def _migrate(conn) -> None:
+    """Add columns introduced after a database was created (never drops anything)."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(intel_domains)")}
+    for col in ("partner_group", "partner_topics"):
+        if col not in have:
+            conn.execute(f"ALTER TABLE intel_domains ADD COLUMN {col} TEXT")
+
+
 def connect(db_path: str):
     conn = ph.connect(db_path)  # creates pbn_manager + hunter tables too
     conn.executescript(SCHEMA)
+    _migrate(conn)
     for key, value in DEFAULT_SETTINGS.items():
         conn.execute("INSERT OR IGNORE INTO intel_settings (key, value) VALUES (?, ?)", (key, value))
     for name, spec in BUILTIN_PRESETS.items():
@@ -543,9 +580,40 @@ def _traffic_kind(source: str) -> str:
     return "estimated"
 
 
+def _first_topic(topics: Optional[str]) -> Optional[str]:
+    if not topics:
+        return None
+    first = re.split(r"\s*\|\s*", str(topics).strip())[0].strip()
+    return first[:60] or None
+
+
+def add_partner(conn, source: str, label: Optional[str] = None) -> dict:
+    source = (source or "").strip()
+    if not source:
+        raise ValueError("partner source name is empty (use the import source / sheet tab name)")
+    conn.execute("INSERT OR REPLACE INTO intel_partners (source, label, added_at) VALUES (?, ?, ?)",
+                 (source, (label or "").strip() or None, _now()))
+    audit(conn, "partner_add", source, {"label": label})
+    conn.commit()
+    return {"partner_source": source, "label": label, "synced": sync(conn)}
+
+
+def remove_partner(conn, source: str) -> dict:
+    row = conn.execute("SELECT label FROM intel_partners WHERE source = ?", (source,)).fetchone()
+    if not row:
+        raise ValueError(f"{source!r} is not a partner source")
+    conn.execute("DELETE FROM intel_partners WHERE source = ?", (source,))
+    conn.execute("UPDATE intel_domains SET listing_type = NULL WHERE listing_type = 'partner' AND marketplace = ?",
+                 (row["label"] or source,))
+    audit(conn, "partner_remove", source)
+    conn.commit()
+    return {"removed": source}
+
+
 def sync(conn) -> dict:
     """Pull hunter candidates, owned domains and recorded traffic into Domain Intelligence."""
-    stats = {"domains": 0, "metrics_added": 0, "listings": 0}
+    stats = {"domains": 0, "metrics_added": 0, "listings": 0, "partner_domains": 0}
+    partners = {r["source"]: (r["label"] or r["source"]) for r in conn.execute("SELECT * FROM intel_partners")}
     before = conn.execute("SELECT COUNT(*) FROM intel_domains").fetchone()[0]
     for row in conn.execute("SELECT domain, source, imported_at, metrics FROM candidates").fetchall():
         domain = row["domain"]
@@ -561,7 +629,14 @@ def sync(conn) -> dict:
             if metrics.get(key) is not None:
                 stats["metrics_added"] += add_metric(conn, domain, metric, metrics[key], kind=kind,
                                                      source=source, measured_at=day)
-        if metrics.get("price") is not None or metrics.get("ends"):
+        if source in partners:
+            conn.execute("UPDATE intel_domains SET listing_type = 'partner', marketplace = ?, "
+                         "partner_group = COALESCE(?, partner_group), partner_topics = COALESCE(?, partner_topics), "
+                         "niche = COALESCE(niche, ?) WHERE domain = ?",
+                         (partners[source], metrics.get("group"), metrics.get("topics"),
+                          _first_topic(metrics.get("topics")), domain))
+            stats["partner_domains"] += 1
+        elif metrics.get("price") is not None or metrics.get("ends"):
             cur = conn.execute(
                 "UPDATE intel_domains SET asking_price = COALESCE(asking_price, ?), "
                 "listing_ends = COALESCE(listing_ends, ?), marketplace = COALESCE(marketplace, ?), "
@@ -854,6 +929,9 @@ def _buy_option(lifecycle: str, intel: dict, settings: dict):
     if lifecycle in ("owned", "expired", "auction"):
         return False, ("auction" if lifecycle == "auction" else None), intel.get("asking_price")
     ltype, price = intel.get("listing_type"), intel.get("asking_price")
+    if ltype == "partner":
+        # partner keeps the domain; you only buy placements on it (GP / textlink / sidebar)
+        return False, "partner", None
     if price is not None and ltype in ("buy_now", "seller_list"):
         return True, ltype, price
     return False, None, price
@@ -908,7 +986,7 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
         if rec:
             auth_src.add("seller" if rec["kind"] == "seller_claimed" else "tool")
     if auth_src == {"seller"}:
-        warnings.append("DR/RD/TF/DA chỉ do người bán khai")
+        warnings.append("DR/RD/TF/DA chỉ do người bán / đối tác khai")
 
     name_issues = ph.name_rejects(domain)
     warnings.extend(_vi_reject(r) for r in name_issues)
@@ -931,6 +1009,9 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     if route == "register" and (avail_age is None or avail_age > int(settings.get("availability_max_age_days", 3))):
         warnings.append(f"Thông tin 'chưa đăng ký' đã cũ {avail_age} ngày — tra lại RDAP trước khi mua "
                         "(domain có thể đã bị người khác đăng ký)")
+    if route == "partner":
+        warnings.append("Domain thuộc kho đối tác: bạn chỉ đặt link, không sở hữu domain — đối tác có thể gỡ link "
+                        "hoặc đổi site; chỉ số trong kho là đối tác tự khai, chưa kiểm tra lại")
     if route in ("buy_now", "seller_list"):
         warnings.append("Giá do sàn/người bán đưa ra — kiểm tra lại trên trang rao bán trước khi mua")
     pend = [a for a in data["approvals"].get(domain, []) if a["status"] == "pending"]
@@ -994,6 +1075,8 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
         "marketplace": intel.get("marketplace"),
         "asking_price": intel.get("asking_price"),
         "listing_ends": intel.get("listing_ends"),
+        "partner_group": intel.get("partner_group"),
+        "partner_topics": intel.get("partner_topics"),
         "buyable_now": buyable,
         "buy_route": route,
         "buy_cost": cost,
@@ -1610,6 +1693,15 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("ids", nargs="+")
     a.add_argument("--note")
 
+    s = sub.add_parser("partner", help="mark an import source (sheet tab) as a partner's inventory")
+    prs = s.add_subparsers(dest="partner_cmd", required=True)
+    pa = prs.add_parser("add")
+    pa.add_argument("source", help="import source name, e.g. the sheet tab 'Kho PBN'")
+    pa.add_argument("--label", help="how to show it, e.g. 'Đối tác A'")
+    pa = prs.add_parser("remove")
+    pa.add_argument("source")
+    prs.add_parser("list")
+
     s = sub.add_parser("workspace")
     wsub = s.add_subparsers(dest="ws_cmd", required=True)
     wsub.add_parser("list")
@@ -1677,6 +1769,12 @@ def dispatch(args, conn):
         action = {"decide": "approve" if getattr(args, "approve", False) else "reject_request",
                   "execute": "execute", "done": "mark_done"}[sc]
         return bulk_preview(conn, action, args.ids, {"note": getattr(args, "note", None)})
+    if cmd == "partner":
+        if args.partner_cmd == "add":
+            return add_partner(conn, args.source, args.label)
+        if args.partner_cmd == "remove":
+            return remove_partner(conn, args.source)
+        return {"partners": [dict(r) for r in conn.execute("SELECT * FROM intel_partners ORDER BY source")]}
     if cmd == "workspace":
         if args.ws_cmd == "list":
             return {"workspaces": [workspace_info(conn, r["domain"]) for r in

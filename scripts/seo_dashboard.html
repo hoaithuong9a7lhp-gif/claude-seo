@@ -237,7 +237,7 @@ function fmt(name, v) {
   if (name === "traffic_verification") return S.meta.verification[v] || v;
   if (name === "readiness") return S.meta.readiness[v] || v;
   if (name === "current_traffic_kind") return S.meta.kinds[v] || v;
-  if (name === "buy_route") return ({ register: "Đăng ký mới", buy_now: "Mua ngay trên sàn", seller_list: "Giá người bán chào", auction: "Phải đấu giá" })[v] || v;
+  if (name === "buy_route") return ({ register: "Đăng ký mới", buy_now: "Mua ngay trên sàn", seller_list: "Giá người bán chào", auction: "Phải đấu giá", partner: "Đặt link qua đối tác (không bán domain)" })[v] || v;
   if (name === "user_status") return ({ none: "—", shortlisted: "Đã chọn", watching: "Theo dõi", rejected: "Đã loại" })[v] || v;
   if (f && f.type === "bool") return v ? "Có" : "Không";
   if (name.startsWith("trend_")) return (v > 0 ? "+" : "") + nf.format(v) + "%";

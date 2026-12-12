@@ -148,6 +148,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--samples", type=int, default=3, help="Wayback snapshots per domain")
     p.add_argument("--batch", type=int, default=200, help="domains per enrich batch")
     p.add_argument("--skip-enrich", action="store_true", help="import + score only")
+    p.add_argument("--partner", action="store_true",
+                   help="the sheet tabs are a partner's inventory (they keep the domains; you sell placements)")
     p.add_argument("--out", default="shortlist.csv")
     p.add_argument("--verdict", default="watch", choices=("buy", "watch", "reject"),
                    help="which verdict to export (default watch)")
@@ -181,6 +183,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     import domain_intel as di  # local: keeps this script importable without it
     iconn = di.connect(args.db)
     try:
+        if args.partner:
+            for tab in args.tab:
+                di.add_partner(iconn, tab, label=f"Đối tác: {tab}")
         summary["domain_intel"] = di.sync(iconn)
         summary["dashboard"] = "python scripts/seo_dashboard.py serve"
     finally:

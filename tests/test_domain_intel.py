@@ -457,3 +457,51 @@ def test_buyable_quality_requires_tool_rd_and_clean_history(conn):
     got = [r["domain"] for r in di.find(conn, preset="buyable-quality")["domains"]]
     assert got == ["goodgarden.com"]
     assert prof(conn, "slotgarden.com")["name_clean"] is False
+
+
+def test_partner_inventory(conn, tmp_path):
+    sheet = tmp_path / "kho.csv"
+    sheet.write_text(
+        '"KHO WEBSITE PBN banner Tên miền","Nhóm website","Demo DR","DA","Guest Post Chủ đề"\n'
+        '"TravelNotes.com","General .COM","70","40","Travel | Hotels"\n'
+        '"BestCasino.com","Casino .COM","75","40","Casino"\n', encoding="utf-8")
+    ph.import_candidates(conn, str(sheet), source="Kho PBN")
+    di.add_partner(conn, "Kho PBN", label="Đối tác A")
+    p = prof(conn, "travelnotes.com")
+    assert p["listing_type"] == "partner" and p["marketplace"] == "Đối tác A"
+    assert p["partner_group"] == "General .COM" and p["niche"] == "Travel"
+    assert p["buyable_now"] is False and p["buy_route"] == "partner"
+    assert p["authority_source"] == "seller" and p["readiness"] == "needs_review"
+    assert any("kho đối tác" in w for w in p["warnings"])
+    assert [r["domain"] for r in di.find(conn, where=["partner_group~casino"])["domains"]] == ["bestcasino.com"]
+    assert di.find(conn, preset="partner-needs-check")["matched"] == 1  # casino name is not clean
+    # resale preset needs a live site AND tool-measured numbers, never the partner's own figures
+    assert di.find(conn, preset="partner-resell-quality")["matched"] == 0
+    conn.execute("UPDATE candidates SET enrichment = ?, enriched_at = ? WHERE domain = 'travelnotes.com'",
+                 (json.dumps({"wayback": {"captured_months": 30, "titles": [{"date": "2019", "title": "Travel"}],
+                                          "error": None, "cdx_status": 200}}), di._now()))
+    add_check(conn, "travelnotes.com", "site", {"http_status": 200})
+    di.add_metric(conn, "travelnotes.com", "organic_traffic", 400, kind="estimated", source="ahrefs")
+    di.add_metric(conn, "travelnotes.com", "dr", 22, kind="estimated", source="ahrefs")
+    conn.commit()
+    hit = di.find(conn, preset="partner-resell-quality")["domains"]
+    assert [r["domain"] for r in hit] == ["travelnotes.com"] and hit[0]["dr"] == 22
+    di.remove_partner(conn, "Kho PBN")
+    assert prof(conn, "travelnotes.com")["listing_type"] is None
+    with pytest.raises(ValueError):
+        di.remove_partner(conn, "Kho PBN")
+
+
+def test_migration_adds_partner_columns(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    old = sqlite3.connect(path)
+    old.executescript("CREATE TABLE intel_domains (domain TEXT PRIMARY KEY, niche TEXT, language TEXT, "
+                      "listing_type TEXT, marketplace TEXT, asking_price REAL, currency TEXT, listing_url TEXT, "
+                      "listing_ends TEXT, listing_at TEXT, user_status TEXT NOT NULL DEFAULT 'none', user_note TEXT, "
+                      "first_seen TEXT NOT NULL, updated_at TEXT NOT NULL);"
+                      "INSERT INTO intel_domains (domain, first_seen, updated_at) VALUES ('keep.com', 'x', 'x');")
+    old.close()
+    c = di.connect(path)
+    assert prof(c, "keep.com")["partner_group"] is None
+    c.close()

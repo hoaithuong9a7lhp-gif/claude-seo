@@ -43,6 +43,18 @@ domain đã rơi → đăng ký mới (giá cài đặt, mặc định $12); gi�
 Domain đang đấu giá hoặc đang chờ xoá thì không mua ngay được. Thông tin "chưa đăng ký" cũ hơn 3 ngày
 sẽ có cảnh báo tra lại RDAP. Mức sẵn sàng vẫn là "Cần người duyệt".
 
+### Kho đối tác
+
+Domain trong kho đối tác vẫn thuộc đối tác: bạn chỉ **đặt link** (GP / textlink / sidebar) trên site của họ.
+`pbn_auto.ps1` tự đánh dấu các tab sheet là kho đối tác (`--partner`; tắt bằng `-NotPartner`).
+Chạy tay: `python scripts/domain_intel.py partner add "Kho PBN" --label "Đối tác A"`.
+
+- Không bao giờ "mua được ngay"; cách mua = "Đặt link qua đối tác".
+- DR/DA trong kho là đối tác tự khai ("chưa kiểm tra lại" — chính file ghi vậy).
+- `partner-needs-check`: site chưa kiểm tra sống/chết → chọn hết, tạo yêu cầu "Thu thập dữ liệu".
+- `partner-resell-quality`: site đủ chất lượng để bán lại: đang sống, tên sạch, lịch sử sạch,
+  traffic hiện tại ≥ 100 và DR/RD đo bằng công cụ SEO.
+
 ### Vòng đời domain
 
 `owned` (đã sở hữu) · `active_site` (web đang sống) · `auction` (đấu giá/rao bán) ·

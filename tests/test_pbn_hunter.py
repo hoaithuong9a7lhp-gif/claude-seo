@@ -195,13 +195,14 @@ def test_import_google_sheets_banner_headers(conn, tmp_path):
         '"AwardLoft.com","General .COM","70","40","0",""\n', encoding="utf-8")
     out = ph.import_candidates(conn, str(path), "dohiep")
     assert out["imported"] == 1
-    assert ph._row(conn, "awardloft.com")["metrics"] == {"dr": 70, "da": 40}
+    # "Nhóm website" is the partner's category, never the domain column
+    assert ph._row(conn, "awardloft.com")["metrics"] == {"dr": 70, "da": 40, "group": "General .COM"}
 
 
 def test_match_header():
     assert ph._match_header("Referring Domains") == "rd"
     assert ph._match_header("Demo DR") == "dr"
-    assert ph._match_header("Nhóm website") is None
+    assert ph._match_header("Nhóm website") == "group"  # category column, not the domain
     assert ph._match_header("Website") == "domain"
     assert ph._match_header("Điểm spam") is None
 
