@@ -440,3 +440,20 @@ def test_stale_availability_warns(conn):
     p = prof(conn, "old.com")
     assert p["buyable_now"] and p["availability_age_days"] == 10
     assert any("tra lại RDAP" in w for w in p["warnings"])
+
+
+def test_buyable_quality_requires_tool_rd_and_clean_history(conn):
+    enr = {"wayback": {"first_capture": "20120101", "last_capture": "20220101", "captured_months": 40,
+                       "titles": [{"date": "20120101", "title": "Garden tips"}], "error": None,
+                       "cdx_status": 200}, "whois": {"registered": False}}
+    for d in ("goodgarden.com", "slotgarden.com", "claimonly.com"):
+        conn.execute("INSERT INTO candidates (domain, source, imported_at, enrichment, enriched_at) "
+                     "VALUES (?, 'list', ?, ?, ?)", (d, di._now(), json.dumps(enr), di._now()))
+        add_check(conn, d, "rdap", {"registered": False})
+    di.add_metric(conn, "goodgarden.com", "rd", 25, kind="estimated", source="ahrefs")
+    di.add_metric(conn, "slotgarden.com", "rd", 25, kind="estimated", source="ahrefs")
+    di.add_metric(conn, "claimonly.com", "rd", 90, kind="seller_claimed", source="seller")
+    conn.commit()
+    got = [r["domain"] for r in di.find(conn, preset="buyable-quality")["domains"]]
+    assert got == ["goodgarden.com"]
+    assert prof(conn, "slotgarden.com")["name_clean"] is False

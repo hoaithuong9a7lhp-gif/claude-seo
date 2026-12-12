@@ -87,6 +87,7 @@ python scripts/domain_intel.py import-geo countries.csv --source ahrefs
 python scripts/domain_intel.py find --preset active-traffic
 python scripts/domain_intel.py find --preset buyable-low-cost          # mua được ngay, ≤ $50
 python scripts/domain_intel.py find --preset buyable-low-cost-clean    # + lịch sử sạch ≥ 12 tháng
+python scripts/domain_intel.py find --preset buyable-quality           # + tên sạch, .com/.net/.org, ≥ 24 tháng, RD ≥ 10 (công cụ)
 python scripts/domain_intel.py find --where "current_traffic>=100" --where "lifecycle=active_site,auction" --sort current_traffic:desc
 python scripts/domain_intel.py fields                     # danh sách trường + phép so sánh
 

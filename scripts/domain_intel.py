@@ -262,6 +262,7 @@ APPROVAL_BULK = {
 FIELDS = {
     "domain": ("text", "Domain", "Cơ bản"),
     "tld": ("text", "Đuôi", "Cơ bản"),
+    "name_clean": ("bool", "Tên sạch (không spam, không đuôi giả, ít gạch/số)", "Cơ bản"),
     "lifecycle": ("text", "Vòng đời", "Cơ bản"),
     "readiness": ("text", "Mức sẵn sàng", "Cơ bản"),
     "user_status": ("text", "Quyết định của bạn", "Cơ bản"),
@@ -353,6 +354,17 @@ BUILTIN_PRESETS = {
         "columns": ["domain", "buy_route", "buy_cost", "lifecycle", "availability_age_days",
                     "wayback_months", "history_checked", "history_spam", "historical_traffic_peak",
                     "dr", "rd", "readiness", "sources"],
+    },
+    "buyable-quality": {
+        "description": "Mua ngay ≤ $50 + chất lượng để dễ bán lại: tên sạch, .com/.net/.org, "
+                       "lịch sử sạch ≥ 24 tháng, RD ≥ 10 theo công cụ SEO (không phải người bán khai)",
+        "where": ["buyable_now=true", "buy_cost<=50", "name_clean=true", "tld=com,net,org",
+                  "history_checked=true", "history_spam=false", "wayback_months>=24",
+                  "authority_source=tool", "rd>=10"],
+        "sort": "rd:desc",
+        "columns": ["domain", "buy_route", "buy_cost", "rd", "dr", "tf", "wayback_months",
+                    "first_capture", "historical_traffic_peak", "current_traffic", "lifecycle",
+                    "availability_age_days", "readiness", "sources"],
     },
     "seller-claims-unverified": {
         "description": "Domain chỉ có số liệu người bán tự khai, cần kiểm tra lại",
@@ -898,7 +910,8 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     if auth_src == {"seller"}:
         warnings.append("DR/RD/TF/DA chỉ do người bán khai")
 
-    warnings.extend(_vi_reject(r) for r in ph.name_rejects(domain))
+    name_issues = ph.name_rejects(domain)
+    warnings.extend(_vi_reject(r) for r in name_issues)
     titles = [t.get("title") or "" for t in wb.get("titles", [])]
     history_checked = bool(cand.get("enriched_at")) and not wb.get("error") and "cdx_status" in wb
     spam = bool(ph._spam_hits(" ".join(titles))) or any(ph._CJK.search(t) for t in titles)
@@ -944,6 +957,7 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     return {
         "domain": domain,
         "tld": ph.split_suffix(domain)[1],
+        "name_clean": not name_issues,
         "lifecycle": lifecycle,
         "lifecycle_reasons": why,
         "readiness": readiness,
