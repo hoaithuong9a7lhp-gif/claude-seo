@@ -177,6 +177,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 130
     finally:
         conn.close()
+    # Feed the central Domain Intelligence database (dashboard) — non-destructive.
+    import domain_intel as di  # local: keeps this script importable without it
+    iconn = di.connect(args.db)
+    try:
+        summary["domain_intel"] = di.sync(iconn)
+        summary["dashboard"] = "python scripts/seo_dashboard.py serve"
+    finally:
+        iconn.close()
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 

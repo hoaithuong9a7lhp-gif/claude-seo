@@ -7,7 +7,9 @@
   repository in $HOME\claude-seo, creates a virtual environment, installs
   'requests', then runs pbn_auto.py: download the sheet tab(s), import,
   Wayback + RDAP enrichment, scoring, and a CSV shortlist that is opened
-  at the end. Nothing is bought.
+  at the end. Nothing is bought. Afterwards the SEO Control Center dashboard
+  (scripts/seo_dashboard.py, Vietnamese UI) opens in the browser on
+  127.0.0.1; close it with Ctrl+C in this window.
 
   Re-running is safe: enrichment resumes where it stopped.
 
@@ -16,6 +18,9 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\pbn_auto.ps1 -Niche "travel" -SkipEnrich
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -DashboardOnly
 #>
 param(
     [string]$Niche = "",
@@ -25,6 +30,9 @@ param(
     [double]$MaxPrice = 0,
     [int]$Samples = 3,
     [switch]$SkipEnrich,
+    [switch]$DashboardOnly,
+    [switch]$NoDashboard,
+    [int]$Port = 8765,
     [string]$RepoUrl = "https://github.com/hoaithuong9a7lhp-gif/claude-seo.git",
     [string]$Branch = "claude/sleepy-noether-jyezaw",
     [string]$Dir = (Join-Path $HOME "claude-seo")
@@ -75,6 +83,12 @@ if (-not (Test-Path $py)) {
 Step "Installing requests"
 & $py -m pip install --quiet --disable-pip-version-check requests
 
+if ($DashboardOnly) {
+    Step "Opening dashboard at http://127.0.0.1:$Port (Ctrl+C to stop)"
+    & $py scripts\seo_dashboard.py serve --port $Port
+    exit $LASTEXITCODE
+}
+
 $out = Join-Path $Dir "shortlist.csv"
 $runArgs = @("scripts\pbn_auto.py", "--sheet-id", $SheetId, "--tlds", $Tlds,
              "--samples", "$Samples", "--out", $out)
@@ -89,4 +103,9 @@ $log = Join-Path $Dir "pbn_auto_last.json"
 if ($LASTEXITCODE -ne 0) { throw "pbn_auto.py exited with code $LASTEXITCODE (see $log)" }
 
 Step "Done. Summary: $log"
-if (Test-Path $out) { Invoke-Item $out }
+if ($NoDashboard) {
+    if (Test-Path $out) { Invoke-Item $out }
+} else {
+    Step "Opening dashboard at http://127.0.0.1:$Port (Ctrl+C to stop). Shortlist CSV: $out"
+    & $py scripts\seo_dashboard.py serve --port $Port --no-sync
+}

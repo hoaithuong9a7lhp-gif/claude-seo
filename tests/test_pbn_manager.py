@@ -230,6 +230,7 @@ def test_rdap_lookup(monkeypatch):
         "events": [{"eventAction": "registration", "eventDate": "2001-01-13T00:12:14Z"},
                    {"eventAction": "expiration", "eventDate": "2027-01-13T00:12:14Z"}],
         "nameservers": [{"ldhName": "NS1.EXAMPLE.NET."}, {"ldhName": "ns0.example.net"}],
+        "status": ["client transfer prohibited", "Redemption Period"],
         "entities": [{"roles": ["registrar"],
                       "vcardArray": ["vcard", [["version", {}, "text", "4.0"],
                                                ["fn", {}, "text", "MarkMonitor Inc."]]]}],
@@ -238,7 +239,7 @@ def test_rdap_lookup(monkeypatch):
     out = pm.rdap_lookup("a.com")
     assert out == {"registered": True, "created": "2001-01-13", "expires": "2027-01-13",
                    "registrar": "MarkMonitor Inc.", "nameservers": ["ns0.example.net", "ns1.example.net"],
-                   "source": "rdap"}
+                   "status": ["client transfer prohibited", "redemption period"], "source": "rdap"}
     assert pm._whois("a.com") == {"expires": "2027-01-13", "registrar": "MarkMonitor Inc.",
                                   "nameservers": ["ns0.example.net", "ns1.example.net"]}
     monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp(404))

@@ -254,7 +254,7 @@ def rdap_lookup(domain: str) -> Optional[dict]:
         return None
     if resp.status_code == 404:
         return {"registered": False, "created": None, "expires": None,
-                "registrar": None, "nameservers": [], "source": "rdap"}
+                "registrar": None, "nameservers": [], "status": [], "source": "rdap"}
     if resp.status_code != 200 or not resp.url.startswith("https://"):
         return None
     try:
@@ -275,6 +275,8 @@ def rdap_lookup(domain: str) -> Optional[dict]:
         "registrar": registrar,
         "nameservers": sorted({(n.get("ldhName") or "").lower().rstrip(".")
                                for n in data.get("nameservers", []) if n.get("ldhName")}),
+        # EPP statuses, e.g. "redemption period", "pending delete", "auto renew period".
+        "status": [str(x).lower() for x in data.get("status", []) if x],
         "source": "rdap",
     }
 
