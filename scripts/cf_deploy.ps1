@@ -149,7 +149,7 @@ if ($text -match 'ACCESS_AUD = ""') {
     Write-Host "  2. On the workers.dev row choose 'Enable Cloudflare Access' (or Zero Trust > Access > Applications)."
     Write-Host "  3. Add a policy that allows only your email."
     Write-Host "  4. Copy the 'AUD tag' and your team domain (xxx.cloudflareaccess.com), then run:"
-    Write-Host "     powershell -ExecutionPolicy Bypass -File $HOME\cf_deploy.ps1 -TeamDomain xxx.cloudflareaccess.com -Aud <AUD>"
+    Write-Host "     powershell -ExecutionPolicy Bypass -File $HOME\cf_deploy.ps1 -TeamDomain xxx.cloudflareaccess.com -Aud PASTE_AUD_TAG_HERE"
 } else {
     Step "Done. Open the https://claude-seo-control.<your-subdomain>.workers.dev address printed above."
     Write-Host "After each screening run: & $py scripts\cf_sync.py sync   (pbn_auto.ps1 does this automatically)"
