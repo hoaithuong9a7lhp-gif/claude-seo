@@ -179,3 +179,17 @@ id_rsa
 id_rsa.*
 id_ed25519
 id_ed25519.*
+
+# Cloudflare dashboard (generated per user)
+cloudflare/wrangler.toml
+cloudflare/node_modules/
+cloudflare/.wrangler/
+cloudflare/package-lock.json
+cloudflare/.dev.vars
+
+# local screening outputs (partner inventory data, never committed)
+partner_nameservers.csv
+partner_ns_clusters.json
+footprint_partner.json
+shortlist.csv
+pbn_auto_last.json

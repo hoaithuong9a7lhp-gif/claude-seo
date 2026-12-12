@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trung tâm điều khiển SEO · Domain Intelligence</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --line: #e7e7e7; --axis: #c2c2c2; --accent: #257de0; --accent-ink: #1757ac;
+  --good: #006c10; --warn-bg: #fff4d6; --warn-ink: #7a5200; --bad: #dc3c3d;
+  --ring: rgba(11,11,11,0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --line: #303030; --axis: #474747; --accent: #338ced; --accent-ink: #84b9f3; --good: #53c556;
+    --warn-bg: #3a2d08; --warn-ink: #fbd46b; --bad: #eb6263; --ring: rgba(255,255,255,0.10); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--page); color: var(--ink); }
+header { padding: 16px 24px 8px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: var(--ink-2); margin: 0; }
+.notice { margin: 10px 24px 0; padding: 8px 12px; border-radius: 8px; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ring); color: var(--ink-2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 12px 24px; }
+.tile { background: var(--surface); border-radius: 10px; padding: 12px 14px; box-shadow: 0 0 0 1px var(--ring); }
+.tile .label { color: var(--ink-2); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
+  padding: 4px 10px; cursor: pointer; font: inherit; }
+.chip b { font-variant-numeric: tabular-nums; }
+.chip:hover, .chip:focus-visible { border-color: var(--accent); outline: none; }
+nav.tabs { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+nav.tabs button { font: inherit; background: none; border: 0; padding: 10px 14px; cursor: pointer;
+  color: var(--ink-2); border-bottom: 2px solid transparent; }
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+main { padding: 16px 24px 80px; }
+section[hidden] { display: none; }
+.panel { background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 12px 14px; margin-bottom: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cond { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+select, input[type=text], input[type=number] { font: inherit; padding: 5px 8px; border: 1px solid var(--axis);
+  border-radius: 6px; background: var(--surface); color: var(--ink); }
+button.btn { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { border-color: var(--bad); color: var(--bad); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.muted { color: var(--ink-2); }
+.tablewrap { overflow: auto; max-height: 62vh; border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--surface); z-index: 1; font-weight: 600; cursor: pointer; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.clickable:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+td.trunc { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
+.warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 4px 8px; margin: 3px 0; }
+.warn::before { content: "⚠ "; }
+.bulkbar { position: sticky; bottom: 0; margin-top: 10px; }
+dialog { border: 0; border-radius: 12px; padding: 0; max-width: min(900px, 94vw); width: 100%;
+  background: var(--surface); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog .dh { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+dialog .db { padding: 12px 16px; max-height: 65vh; overflow: auto; }
+dialog .df { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+.grid2 { display: grid; grid-template-columns: 220px 1fr; gap: 2px 12px; }
+.grid2 div:nth-child(odd) { color: var(--ink-2); }
+h3 { font-size: 15px; margin: 14px 0 6px; }
+.colpick { columns: 3 200px; }
+.colpick label { display: block; }
+.ok { color: var(--good); }
+.err { color: var(--bad); }
+.toast { position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: var(--surface);
+  padding: 10px 14px; border-radius: 8px; max-width: 420px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trung tâm điều khiển SEO</h1>
+  <p class="sub">Domain Intelligence: cơ sở dữ liệu domain tập trung</p>
+</header>
+<div class="notice" role="note">
+  Hệ thống chỉ <b>thu thập dữ liệu, báo cáo, soạn nháp</b> và <b>thực thi việc bạn đã duyệt</b>.
+  Mua domain, triển khai web, chọn template, khôi phục nội dung, đăng bài, backlink và chiến dịch traffic
+  đều do bạn quyết định. Traffic lịch sử không bao giờ được tính là traffic hiện tại.
+  Không domain nào được tự gắn nhãn "dùng được ngay".
+</div>
+
+<div class="tiles" id="tiles" aria-live="polite"></div>
+<div class="chips" id="lifecycleChips" aria-label="Lọc nhanh theo vòng đời"></div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="find">Tìm domain</button>
+  <button role="tab" aria-selected="false" data-tab="approvals">Hàng chờ duyệt</button>
+  <button role="tab" aria-selected="false" data-tab="presets">Bộ lọc đã lưu</button>
+  <button role="tab" aria-selected="false" data-tab="settings">Cài đặt</button>
+</nav>
+
+<main>
+<section id="tab-find">
+  <div class="panel">
+    <div class="row">
+      <label>Bộ lọc có sẵn <select id="presetSelect"><option value="">— không dùng —</option></select></label>
+      <button class="btn" id="savePresetBtn">Lưu bộ lọc hiện tại</button>
+      <span class="muted" id="presetDesc"></span>
+    </div>
+    <h3>Điều kiện lọc</h3>
+    <div id="conds"></div>
+    <div class="row">
+      <button class="btn" id="addCond">+ Thêm điều kiện</button>
+      <label>Sắp xếp <select id="sortField"></select></label>
+      <select id="sortDir"><option value="desc">giảm dần</option><option value="asc">tăng dần</option></select>
+      <label>Mỗi trang <select id="pageSize"><option>50</option><option selected>100</option><option>200</option><option>500</option></select></label>
+      <button class="btn primary" id="runFind">Lọc</button>
+      <button class="btn" id="resetFind">Xoá điều kiện</button>
+      <button class="btn" id="colsBtn">Chọn cột</button>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:6px">
+    <span id="resultInfo" class="muted"></span>
+    <span style="flex:1"></span>
+    <button class="btn" id="prevPage">‹ Trước</button>
+    <span id="pageInfo" class="muted"></span>
+    <button class="btn" id="nextPage">Sau ›</button>
+  </div>
+  <div class="tablewrap"><table id="resultTable"><thead></thead><tbody></tbody></table></div>
+  <div class="panel bulkbar">
+    <div class="row">
+      <b id="selCount">Đã chọn 0 domain</b>
+      <button class="btn" id="selAllMatched">Chọn tất cả kết quả khớp</button>
+      <button class="btn" id="selClear">Bỏ chọn</button>
+      <span style="flex:1"></span>
+      <label>Thao tác <select id="bulkAction"></select></label>
+      <select id="bulkApproval" hidden></select>
+      <input type="text" id="bulkValue" placeholder="Giá trị" hidden>
+      <input type="text" id="bulkPayload" placeholder='Chi tiết, vd: news-template' hidden>
+      <button class="btn primary" id="bulkPreview">Xem trước</button>
+    </div>
+  </div>
+</section>
+
+<section id="tab-approvals" hidden>
+  <div class="panel row">
+    <label>Trạng thái <select id="apStatus">
+      <option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt (chờ thực thi)</option>
+      <option value="executed">Đã thực thi</option><option value="rejected">Đã từ chối</option>
+      <option value="failed">Thất bại</option><option value="">Tất cả</option></select></label>
+    <button class="btn" id="apReload">Tải lại</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" data-ap="approve">Duyệt</button>
+    <button class="btn danger" data-ap="reject_request">Từ chối</button>
+    <button class="btn" data-ap="execute">Thực thi (việc tự động được)</button>
+    <button class="btn" data-ap="mark_done">Đánh dấu đã làm tay</button>
+  </div>
+  <p class="muted">Chỉ các việc ghi "tự động được" mới chạy bằng nút Thực thi. Các việc khác (mua domain, triển khai,
+    đăng bài, backlink, chiến dịch traffic) bạn tự làm rồi bấm "Đánh dấu đã làm tay".</p>
+  <div class="tablewrap"><table id="apTable"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section id="tab-presets" hidden>
+  <div class="tablewrap"><table id="presetTable"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section id="tab-settings" hidden>
+  <div class="panel">
+    <div class="grid2" style="align-items:center">
+      <div>Cửa sổ "traffic hiện tại" (ngày)</div>
+      <div class="row"><input type="number" id="setWindow" min="1" style="width:90px">
+        <span class="muted">Số đo cũ hơn mốc này được coi là traffic lịch sử.</span></div>
+      <div>Hạn xác nhận thao tác hàng loạt (phút)</div>
+      <div class="row"><input type="number" id="setTtl" min="1" style="width:90px"></div>
+      <div>Giá đăng ký mới ước tính (USD)</div>
+      <div class="row"><input type="number" id="setRegCost" min="0" style="width:90px">
+        <span class="muted">Dùng cho domain đã rơi trong bộ lọc "mua được ngay".</span></div>
+      <div>Thông tin "chưa đăng ký" hết hạn sau (ngày)</div>
+      <div class="row"><input type="number" id="setAvailAge" min="0" style="width:90px">
+        <span class="muted">Cũ hơn mốc này thì cảnh báo tra lại RDAP trước khi mua.</span></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="saveSettings">Lưu cài đặt</button>
+      <button class="btn" id="syncBtn">Đồng bộ lại dữ liệu từ hunter/portfolio</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dh"><b id="dlgTitle"></b><button class="btn" id="dlgClose" aria-label="Đóng">✕</button></div>
+  <div class="db" id="dlgBody"></div>
+  <div class="df" id="dlgFoot"></div>
+</dialog>
+
+<script>
+"use strict";
+const TOKEN = "__API_TOKEN__";
+const S = { meta: null, fields: {}, conds: [], sort: "", page: 0, matched: 0, rows: [],
+  selected: new Set(), columns: ["domain", "lifecycle", "readiness", "current_traffic", "traffic_verification",
+  "verified_traffic", "historical_traffic_peak", "claimed_traffic", "trend_90d", "dr", "rd", "http_status",
+  "registered", "buyable_now", "buy_cost", "wayback_months", "history_spam", "data_age_days", "sources"] };
+const OPS = [[">=", "≥"], ["<=", "≤"], [">", ">"], ["<", "<"], ["=", "= (một trong, cách nhau dấu phẩy)"],
+  ["!=", "≠"], ["~", "chứa"], ["?", "có giá trị"], ["!?", "trống"]];
+
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) n.append(k instanceof Node ? k : String(k));
+  return n;
+}
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({ error: "Phản hồi không hợp lệ" }));
+  if (!r.ok || data.error) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+function toast(msg, isErr) {
+  const t = el("div", { class: "toast", role: "status" }, msg);
+  if (isErr) t.style.background = "var(--bad)";
+  document.body.append(t); setTimeout(() => t.remove(), isErr ? 7000 : 3500);
+}
+const nf = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+function compact(v) { return new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 }).format(v); }
+function fmt(name, v) {
+  if (v === null || v === undefined || v === "") return "—";
+  const f = S.fields[name];
+  if (name === "lifecycle") return S.meta.lifecycles[v] || v;
+  if (name === "traffic_verification") return S.meta.verification[v] || v;
+  if (name === "readiness") return S.meta.readiness[v] || v;
+  if (name === "current_traffic_kind") return S.meta.kinds[v] || v;
+  if (name === "buy_route") return ({ register: "Đăng ký mới", buy_now: "Mua ngay trên sàn", seller_list: "Giá người bán chào", auction: "Phải đấu giá", partner: "Đặt link qua đối tác (không bán domain)", ended: "Tin rao đã kết thúc" })[v] || v;
+  if (name === "user_status") return ({ none: "—", shortlisted: "Đã chọn", watching: "Theo dõi", rejected: "Đã loại" })[v] || v;
+  if (f && f.type === "bool") return v ? "Có" : "Không";
+  if (name.startsWith("trend_")) return (v > 0 ? "+" : "") + nf.format(v) + "%";
+  if (f && f.type === "number") return nf.format(v);
+  if (f && f.type === "date") return String(v).replace("T", " ").slice(0, 16);
+  if (Array.isArray(v)) return v.join(", ");
+  return String(v);
+}
+// listing pages open in a new tab; only plain https links are turned into anchors
+function cell(name, v) {
+  if (name === "listing_url" && typeof v === "string" && /^https:\/\/[^\s"<>]+$/.test(v))
+    return el("a", { href: v, target: "_blank", rel: "noopener noreferrer", onclick: (e) => e.stopPropagation() }, "Mở trang rao");
+  return fmt(name, v);
+}
+
+// ---------- overview ----------
+function renderOverview(o) {
+  const tiles = [["Tổng domain", o.total], ["Có traffic hiện tại", o.with_current_traffic],
+    ["Traffic đã xác minh (GSC/GA4)", o.with_verified_traffic], ["Yêu cầu chờ duyệt", o.pending_approvals],
+    ["Đã duyệt, chờ thực thi", o.approved_waiting], ["Workspace", o.workspaces]];
+  $("tiles").replaceChildren(...tiles.map(([l, v]) => el("div", { class: "tile" },
+    el("div", { class: "label" }, l), el("div", { class: "value", title: nf.format(v) }, v >= 10000 ? compact(v) : nf.format(v)))));
+  const chips = Object.entries(o.by_lifecycle).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    el("button", { class: "chip", title: "Lọc: vòng đời = " + (S.meta.lifecycles[k] || k),
+      onclick: () => { S.conds = [{ field: "lifecycle", op: "=", value: k }]; $("presetSelect").value = ""; renderConds(); S.page = 0; runFind(); } },
+      (S.meta.lifecycles[k] || k) + " ", el("b", {}, nf.format(n))));
+  $("lifecycleChips").replaceChildren(...chips);
+}
+
+// ---------- filters ----------
+function fieldSelect(value) {
+  const sel = el("select", { "aria-label": "Trường" });
+  const groups = {};
+  for (const f of S.meta.fields) (groups[f.group] ||= []).push(f);
+  for (const [g, fs] of Object.entries(groups)) {
+    const og = el("optgroup", { label: g });
+    for (const f of fs) og.append(el("option", { value: f.name, selected: f.name === value }, f.label));
+    sel.append(og);
+  }
+  return sel;
+}
+function valueHint(field) {
+  if (field === "lifecycle") return Object.keys(S.meta.lifecycles).join(",");
+  if (field === "traffic_verification") return Object.keys(S.meta.verification).join(",");
+  if (field === "readiness") return Object.keys(S.meta.readiness).join(",");
+  if (field === "current_traffic_kind") return "first_party,estimated";
+  const t = (S.fields[field] || {}).type;
+  return t === "bool" ? "true / false" : t === "date" ? "YYYY-MM-DD" : t === "number" ? "số" : "chữ";
+}
+function renderConds() {
+  const box = $("conds");
+  box.replaceChildren(...S.conds.map((c, i) => {
+    const fs = fieldSelect(c.field);
+    const os = el("select", { "aria-label": "Phép so sánh" }, ...OPS.map(([v, l]) => el("option", { value: v, selected: v === c.op }, l)));
+    const vi = el("input", { type: "text", value: c.value || "", placeholder: valueHint(c.field), "aria-label": "Giá trị", size: 28 });
+    fs.onchange = () => { c.field = fs.value; vi.placeholder = valueHint(c.field); };
+    os.onchange = () => { c.op = os.value; vi.disabled = c.op === "?" || c.op === "!?"; };
+    vi.oninput = () => { c.value = vi.value; };
+    vi.onkeydown = (e) => { if (e.key === "Enter") { S.page = 0; runFind(); } };
+    vi.disabled = c.op === "?" || c.op === "!?";
+    return el("div", { class: "cond" }, fs, os, vi,
+      el("button", { class: "btn", "aria-label": "Xoá điều kiện", onclick: () => { S.conds.splice(i, 1); renderConds(); } }, "✕"));
+  }));
+  if (!S.conds.length) box.append(el("div", { class: "muted" }, "Chưa có điều kiện: hiển thị tất cả domain."));
+}
+function exprs() {
+  return S.conds.filter(c => c.field && (c.op === "?" || c.op === "!?" || String(c.value || "").trim()))
+    .map(c => c.op === "?" ? c.field + "?" : c.op === "!?" ? "!" + c.field + "?" : c.field + c.op + String(c.value).trim());
+}
+function condsFromExprs(list) {
+  const re = /^\s*(!?)([a-z0-9_]+)\s*(>=|<=|!=|>|<|=|~|\?)\s*(.*?)\s*$/;
+  return list.map(e => { const m = re.exec(e); if (!m) return null;
+    return { field: m[2], op: m[3] === "?" ? (m[1] ? "!?" : "?") : m[3], value: m[4] }; }).filter(Boolean);
+}
+function sortValue() { const f = $("sortField").value; return f ? f + ":" + $("sortDir").value : ""; }
+
+async function runFind(keepSelection) {
+  const size = +$("pageSize").value;
+  try {
+    const res = await api("/api/find", { where: exprs(), sort: sortValue(), offset: S.page * size, limit: size });
+    S.rows = res.rows; S.matched = res.matched;
+    if (!keepSelection) S.selected.clear();
+    renderTable();
+    const parts = Object.entries(res.by_lifecycle).map(([k, n]) => (S.meta.lifecycles[k] || k) + ": " + nf.format(n));
+    $("resultInfo").textContent = nf.format(res.matched) + " domain khớp" + (parts.length ? " · " + parts.join(" · ") : "");
+    const pages = Math.max(1, Math.ceil(res.matched / size));
+    $("pageInfo").textContent = "Trang " + (S.page + 1) + "/" + pages;
+    $("prevPage").disabled = S.page === 0; $("nextPage").disabled = S.page + 1 >= pages;
+  } catch (e) { toast("Lỗi lọc: " + e.message, true); }
+}
+function renderTable() {
+  const head = el("tr", {}, el("th", {}, el("input", { type: "checkbox", "aria-label": "Chọn cả trang",
+    checked: S.rows.length && S.rows.every(r => S.selected.has(r.domain)),
+    onchange: (e) => { S.rows.forEach(r => e.target.checked ? S.selected.add(r.domain) : S.selected.delete(r.domain)); renderTable(); } })),
+    ...S.columns.map(c => el("th", { title: "Bấm để sắp xếp", onclick: () => {
+      const cur = $("sortField").value === c; $("sortField").value = c;
+      $("sortDir").value = cur && $("sortDir").value === "desc" ? "asc" : "desc"; S.page = 0; runFind(true); } },
+      (S.fields[c] || {}).label || c)));
+  $("resultTable").tHead.replaceChildren(head);
+  const body = S.rows.map(r => {
+    const cb = el("input", { type: "checkbox", "aria-label": "Chọn " + r.domain, checked: S.selected.has(r.domain),
+      onclick: (e) => e.stopPropagation(),
+      onchange: (e) => { e.target.checked ? S.selected.add(r.domain) : S.selected.delete(r.domain); updateSel(); } });
+    const tds = S.columns.map(c => {
+      const t = (S.fields[c] || {}).type;
+      let txt = cell(c, r[c]);
+      if (c === "domain" && r.warnings && r.warnings.length) txt += "  ⚠";
+      return el("td", { class: (t === "number" ? "num" : "") + (["sources", "top_urls", "history_titles", "top_countries"].includes(c) ? " trunc" : ""), title: String(r[c] ?? "") }, txt);
+    });
+    return el("tr", { class: "clickable", onclick: () => openDomain(r.domain) }, el("td", {}, cb), ...tds);
+  });
+  if (!body.length) body.push(el("tr", {}, el("td", { colspan: S.columns.length + 1, class: "muted" }, "Không có domain nào khớp.")));
+  $("resultTable").tBodies[0].replaceChildren(...body);
+  updateSel();
+}
+function updateSel() { $("selCount").textContent = "Đã chọn " + nf.format(S.selected.size) + " domain"; }
+
+// ---------- domain detail ----------
+async function openDomain(d) {
+  try {
+    const p = await api("/api/domain?d=" + encodeURIComponent(d));
+    const body = [];
+    if (p.warnings.length) body.push(...p.warnings.map(w => el("div", { class: "warn" }, w)));
+    body.push(el("p", { class: "muted" }, "Vòng đời: " + fmt("lifecycle", p.lifecycle) + " — " + (p.lifecycle_reasons || []).join("; ")));
+    const groups = {};
+    for (const f of S.meta.fields) (groups[f.group] ||= []).push(f);
+    for (const [g, fs] of Object.entries(groups)) {
+      body.push(el("h3", {}, g));
+      body.push(el("div", { class: "grid2" }, ...fs.flatMap(f => [el("div", {}, f.label), el("div", {}, cell(f.name, p[f.name]))])));
+    }
+    body.push(el("h3", {}, "Lịch sử số liệu (mỗi dòng ghi rõ loại, nguồn, ngày đo)"));
+    body.push(miniTable(["Chỉ số", "Giá trị", "Loại", "Nguồn", "Ngày đo"],
+      p.metrics.map(m => [m.metric, nf.format(m.value), S.meta.kinds[m.kind] || m.kind, m.source, m.measured_at])));
+    if (p.top_url_rows.length) { body.push(el("h3", {}, "URL xếp hạng cao"));
+      body.push(miniTable(["URL", "Traffic", "Từ khoá", "Vị trí", "Nguồn", "Ngày"], p.top_url_rows.map(t => [t.url, t.traffic, t.keyword, t.position, t.source, t.measured_at]))); }
+    if (p.geo_rows.length) { body.push(el("h3", {}, "Phân bổ quốc gia"));
+      body.push(miniTable(["Quốc gia", "Tỉ lệ %", "Traffic", "Nguồn", "Ngày"], p.geo_rows.map(g => [g.country, g.share, g.traffic, g.source, g.measured_at]))); }
+    if (p.approvals.length) { body.push(el("h3", {}, "Yêu cầu duyệt"));
+      body.push(miniTable(["#", "Việc", "Trạng thái", "Ngày tạo", "Ghi chú"], p.approvals.map(a => [a.id, a.action_label, apStatus(a.status), a.requested_at, a.decision_note]))); }
+    body.push(el("h3", {}, "Workspace"));
+    body.push(el("p", {}, p.workspace ? p.workspace.path : "Chưa có (chỉ domain đã sở hữu mới có workspace; tạo qua yêu cầu duyệt \"Tạo workspace\")."));
+    openDialog(p.domain, body, []);
+  } catch (e) { toast(e.message, true); }
+}
+function miniTable(headers, rows) {
+  return el("table", {}, el("thead", {}, el("tr", {}, ...headers.map(h => el("th", {}, h)))),
+    el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, c === null || c === undefined ? "—" : String(c)))))));
+}
+function openDialog(title, bodyNodes, footNodes) {
+  $("dlgTitle").textContent = title; $("dlgBody").replaceChildren(...bodyNodes);
+  $("dlgFoot").replaceChildren(...footNodes, el("button", { class: "btn", onclick: () => $("dlg").close() }, "Đóng"));
+  if (!$("dlg").open) $("dlg").showModal();
+}
+
+// ---------- bulk: preview -> confirm ----------
+function setupBulk() {
+  const a = $("bulkAction");
+  a.replaceChildren(...Object.entries(S.meta.bulk_actions).map(([k, l]) => el("option", { value: k }, l)));
+  $("bulkApproval").replaceChildren(...Object.entries(S.meta.approval_actions).map(([k, v]) =>
+    el("option", { value: k }, v.label + (v.auto ? " (tự động được sau khi duyệt)" : " (bạn làm tay)"))));
+  a.onchange = () => {
+    const v = a.value;
+    $("bulkValue").hidden = !["set_niche", "set_language", "set_note"].includes(v);
+    $("bulkApproval").hidden = v !== "propose";
+    $("bulkPayload").hidden = v !== "propose";
+  };
+  a.onchange();
+}
+function payloadFor(action, text) {
+  text = (text || "").trim();
+  if (!text) return undefined;
+  if (action === "select_template") return { template: text };
+  if (action === "publish_schedule") return { schedule: text };
+  if (action === "purchase") return { max_price: text };
+  return { note: text };
+}
+const KEY_VI = { user_status: "Quyết định", niche: "Niche", language: "Ngôn ngữ", user_note: "Ghi chú",
+  approval: "Yêu cầu duyệt", status: "Trạng thái" };
+function describe(obj) {
+  const parts = Object.entries(obj || {}).map(([k, v]) => {
+    let val = v;
+    if (k === "user_status") val = fmt("user_status", v);
+    else if (k === "approval") val = (S.meta.approval_actions[v] || {}).label || v;
+    else if (k === "status") val = apStatus(v);
+    return (KEY_VI[k] || k) + ": " + (val === null || val === undefined || val === "" ? "—" : val);
+  });
+  return parts.length ? parts.join(" · ") : "—";
+}
+function payloadText(p) {
+  const e = Object.entries(p || {});
+  return e.length ? e.map(([k, v]) => k + ": " + v).join(" · ") : "—";
+}
+async function preview(action, targets, params, onDone) {
+  try {
+    const p = await api("/api/bulk/preview", { action, targets, params });
+    const body = [el("p", {}, "Thao tác: ", el("b", {}, p.label || action), " · áp dụng cho ", el("b", {}, nf.format(p.count)), " mục.")];
+    if (p.problems.length) {
+      body.push(el("h3", {}, "Bỏ qua " + p.problems.length + " mục"));
+      body.push(miniTable(["Mục", "Lý do"], p.problems.slice(0, 300).map(x => [x.target, x.reason])));
+    }
+    if (p.changes.length) {
+      body.push(el("h3", {}, "Sẽ thay đổi"));
+      body.push(miniTable(["Mục", "Trước", "Sau", "Cảnh báo"], p.changes.slice(0, 500).map(c => [
+        c.domain ? "#" + c.target + " " + c.domain + " · " + c.action_label : c.target,
+        describe(c.before), describe(c.after),
+        (c.warnings || []).join(" · ") + (c.lifecycle ? " [" + fmt("lifecycle", c.lifecycle) + " · " + fmt("traffic_verification", c.traffic_verification) + "]" : "")])));
+      if (p.changes.length > 500) body.push(el("p", { class: "muted" }, "… và " + (p.changes.length - 500) + " mục nữa."));
+      body.push(el("p", { class: "muted" }, "Bản xem trước hết hạn sau " + p.expires_in_minutes + " phút. Nếu dữ liệu đổi trong lúc chờ, hệ thống kiểm tra lại trước khi áp dụng."));
+    }
+    const confirmBtn = el("button", { class: "btn primary", disabled: !p.token, onclick: async () => {
+      confirmBtn.disabled = true; confirmBtn.textContent = "Đang thực hiện…";
+      try {
+        const r = await api("/api/bulk/confirm", { token: p.token });
+        const res = [el("p", { class: "ok" }, "Đã thực hiện " + nf.format(r.done) + " mục.")];
+        if (r.failed.length) res.push(el("p", { class: "err" }, "Không thực hiện được " + r.failed.length + " mục:"),
+          miniTable(["Mục", "Lý do"], r.failed.map(x => [x.target, x.reason])));
+        openDialog("Kết quả", res, []);
+        await refreshMeta(); if (onDone) onDone();
+      } catch (e) { toast(e.message, true); confirmBtn.disabled = false; confirmBtn.textContent = "Xác nhận"; }
+    } }, "Xác nhận");
+    openDialog("Xem trước thao tác hàng loạt", body, [confirmBtn]);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- approvals ----------
+function apStatus(s) { return ({ pending: "Chờ duyệt", approved: "Đã duyệt", executed: "Đã thực thi", rejected: "Đã từ chối", failed: "Thất bại" })[s] || s; }
+const apSel = new Set();
+async function loadApprovals() {
+  try {
+    const r = await api("/api/approvals?status=" + encodeURIComponent($("apStatus").value));
+    apSel.clear();
+    $("apTable").tHead.replaceChildren(el("tr", {}, ...["", "#", "Domain", "Việc", "Tự động được?", "Chi tiết", "Trạng thái", "Yêu cầu bởi", "Ngày tạo", "Quyết định", "Kết quả"].map(h => el("th", {}, h))));
+    const rows = r.approvals.map(a => el("tr", {},
+      el("td", {}, el("input", { type: "checkbox", "aria-label": "Chọn yêu cầu " + a.id, onchange: (e) => e.target.checked ? apSel.add(a.id) : apSel.delete(a.id) })),
+      el("td", { class: "num" }, a.id), el("td", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); openDomain(a.domain); } }, a.domain)),
+      el("td", {}, a.action_label), el("td", {}, a.auto_executable ? "Có" : "Không (làm tay)"),
+      el("td", { class: "trunc" }, payloadText(a.payload)), el("td", {}, apStatus(a.status)), el("td", {}, a.requested_by),
+      el("td", {}, a.requested_at), el("td", {}, (a.decided_at || "—") + (a.decision_note ? " · " + a.decision_note : "")),
+      el("td", { class: "trunc", title: a.result ? JSON.stringify(a.result) : "" }, a.result ? JSON.stringify(a.result) : "—")));
+    if (!rows.length) rows.push(el("tr", {}, el("td", { colspan: 11, class: "muted" }, "Không có yêu cầu nào.")));
+    $("apTable").tBodies[0].replaceChildren(...rows);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- presets & settings ----------
+function renderPresets() {
+  const sel = $("presetSelect"); const cur = sel.value;
+  sel.replaceChildren(el("option", { value: "" }, "— không dùng —"), ...S.meta.presets.map(p => el("option", { value: p.name, selected: p.name === cur }, p.name + (p.builtin ? " (mặc định)" : ""))));
+  $("presetTable").tHead.replaceChildren(el("tr", {}, ...["Tên", "Mô tả", "Điều kiện", "Sắp xếp", ""].map(h => el("th", {}, h))));
+  $("presetTable").tBodies[0].replaceChildren(...S.meta.presets.map(p => el("tr", {},
+    el("td", {}, p.name), el("td", {}, p.description || "—"), el("td", {}, p.where.join("  ∧  ")), el("td", {}, p.sort || "—"),
+    el("td", {}, el("button", { class: "btn", onclick: () => { applyPreset(p.name); showTab("find"); } }, "Dùng"), " ",
+      el("button", { class: "btn danger", onclick: async () => {
+        if (!confirm("Xoá bộ lọc \"" + p.name + "\"?")) return;
+        try { await api("/api/presets/delete", { name: p.name }); await refreshMeta(); toast("Đã xoá bộ lọc"); } catch (e) { toast(e.message, true); } } }, "Xoá")))));
+}
+function applyPreset(name) {
+  const p = S.meta.presets.find(x => x.name === name);
+  $("presetSelect").value = name; $("presetDesc").textContent = p ? (p.description || "") : "";
+  if (!p) return;
+  S.conds = condsFromExprs(p.where);
+  const m = /^(-?)([a-z0-9_]+)(?::(asc|desc))?$/i.exec(p.sort || "");
+  $("sortField").value = m ? m[2] : ""; $("sortDir").value = m && (m[1] === "-" || m[3] === "desc") ? "desc" : "asc";
+  if (p.columns && p.columns.length) S.columns = p.columns;
+  renderConds(); S.page = 0; runFind();
+}
+async function refreshMeta() {
+  S.meta = await api("/api/meta");
+  S.fields = Object.fromEntries(S.meta.fields.map(f => [f.name, f]));
+  renderOverview(S.meta.overview); renderPresets();
+  $("setWindow").value = S.meta.settings.current_window_days; $("setTtl").value = S.meta.settings.preview_ttl_minutes;
+  $("setRegCost").value = S.meta.settings.registration_cost; $("setAvailAge").value = S.meta.settings.availability_max_age_days;
+}
+function pickColumns() {
+  const boxes = S.meta.fields.map(f => el("label", {}, el("input", { type: "checkbox", value: f.name, checked: S.columns.includes(f.name) }), " " + f.label));
+  const wrap = el("div", { class: "colpick" }, ...boxes);
+  openDialog("Chọn cột hiển thị", [wrap], [el("button", { class: "btn primary", onclick: () => {
+    const picked = boxes.map(b => b.firstChild).filter(i => i.checked).map(i => i.value);
+    S.columns = picked.length ? (picked.includes("domain") ? picked : ["domain", ...picked]) : ["domain"];
+    $("dlg").close(); renderTable(); } }, "Áp dụng")]);
+}
+function showTab(name) {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  for (const t of ["find", "approvals", "presets", "settings"]) $("tab-" + t).hidden = t !== name;
+  if (name === "approvals") loadApprovals();
+}
+
+// ---------- wiring ----------
+async function init() {
+  try { await refreshMeta(); } catch (e) { toast("Không tải được dữ liệu: " + e.message, true); return; }
+  $("sortField").replaceChildren(el("option", { value: "" }, "— mặc định —"), ...S.meta.fields.filter(f => f.type !== "bool")
+    .map(f => el("option", { value: f.name }, f.label)));
+  setupBulk(); renderConds();
+  document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $("addCond").onclick = () => { S.conds.push({ field: "current_traffic", op: ">=", value: "" }); renderConds(); };
+  $("runFind").onclick = () => { S.page = 0; runFind(); };
+  $("resetFind").onclick = () => { S.conds = []; $("presetSelect").value = ""; $("presetDesc").textContent = ""; renderConds(); S.page = 0; runFind(); };
+  $("presetSelect").onchange = (e) => e.target.value ? applyPreset(e.target.value) : null;
+  $("pageSize").onchange = () => { S.page = 0; runFind(true); };
+  $("prevPage").onclick = () => { S.page--; runFind(true); };
+  $("nextPage").onclick = () => { S.page++; runFind(true); };
+  $("colsBtn").onclick = pickColumns;
+  $("selClear").onclick = () => { S.selected.clear(); renderTable(); };
+  $("selAllMatched").onclick = async () => {
+    try { const r = await api("/api/find", { where: exprs(), sort: sortValue(), limit: 1, all_domains: true });
+      r.all_domains.forEach(d => S.selected.add(d)); renderTable(); } catch (e) { toast(e.message, true); } };
+  $("bulkPreview").onclick = () => {
+    if (!S.selected.size) return toast("Hãy chọn ít nhất một domain", true);
+    const action = $("bulkAction").value;
+    const params = {};
+    if (action === "propose") { params.action = $("bulkApproval").value; const pl = payloadFor(params.action, $("bulkPayload").value); if (pl) params.payload = pl; }
+    else if (!$("bulkValue").hidden) params.value = $("bulkValue").value;
+    preview(action, [...S.selected], params, () => runFind(true));
+  };
+  $("savePresetBtn").onclick = async () => {
+    const name = prompt("Tên bộ lọc (chữ, số, dấu cách, - _ .):", $("presetSelect").value || "");
+    if (!name) return;
+    const description = prompt("Mô tả ngắn (không bắt buộc):", "") || undefined;
+    try { await api("/api/presets/save", { name, where: exprs(), sort: sortValue(), columns: S.columns, description });
+      await refreshMeta(); $("presetSelect").value = name; toast("Đã lưu bộ lọc \"" + name + "\""); } catch (e) { toast(e.message, true); }
+  };
+  $("apReload").onclick = loadApprovals; $("apStatus").onchange = loadApprovals;
+  document.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => {
+    if (!apSel.size) return toast("Hãy chọn ít nhất một yêu cầu", true);
+    const note = (b.dataset.ap === "approve" || b.dataset.ap === "reject_request" || b.dataset.ap === "mark_done") ? (prompt("Ghi chú (không bắt buộc):", "") || undefined) : undefined;
+    preview(b.dataset.ap, [...apSel].map(String), note ? { note } : {}, loadApprovals);
+  });
+  $("saveSettings").onclick = async () => {
+    try { await api("/api/settings", { key: "current_window_days", value: $("setWindow").value });
+      await api("/api/settings", { key: "preview_ttl_minutes", value: $("setTtl").value });
+      await api("/api/settings", { key: "registration_cost", value: $("setRegCost").value });
+      await api("/api/settings", { key: "availability_max_age_days", value: $("setAvailAge").value });
+      await refreshMeta(); toast("Đã lưu cài đặt"); runFind(true); } catch (e) { toast(e.message, true); } };
+  $("syncBtn").onclick = async () => {
+    try { const r = await api("/api/sync", {}); await refreshMeta(); toast("Đồng bộ xong: thêm " + r.domains + " domain, " + r.metrics_added + " số liệu"); runFind(true); }
+    catch (e) { toast(e.message, true); } };
+  $("dlgClose").onclick = () => $("dlg").close();
+  $("sortField").value = "current_traffic"; $("sortDir").value = "desc";
+  runFind();
+}
+init();
+</script>
+</body>
+</html>
