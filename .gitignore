@@ -186,3 +186,10 @@ cloudflare/node_modules/
 cloudflare/.wrangler/
 cloudflare/package-lock.json
 cloudflare/.dev.vars
+
+# local screening outputs (partner inventory data, never committed)
+partner_nameservers.csv
+partner_ns_clusters.json
+footprint_partner.json
+shortlist.csv
+pbn_auto_last.json
