@@ -26,6 +26,11 @@
   # Domains to BUY and build new sites: GoDaddy closeouts ($5-$50 buy now),
   # pre-filtered, then Wayback-checked. Skips the partner sheet.
   powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -GoDaddy closeout -NoSheet
+
+.EXAMPLE
+  # Partner inventory: look up every site's nameservers (RDAP) and report
+  # which ones share a nameserver set (exposed network footprint).
+  powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -NsCheck
 #>
 param(
     [string]$Niche = "",
@@ -41,6 +46,7 @@ param(
     [int]$GoDaddyMinAge = 5,
     [int]$GoDaddyKeep = 300,
     [switch]$NoSheet,
+    [switch]$NsCheck,
     [switch]$DashboardOnly,
     [switch]$NoDashboard,
     [int]$Port = 8765,
@@ -101,6 +107,15 @@ if ($DashboardOnly) {
 }
 
 $out = Join-Path $Dir "shortlist.csv"
+if ($NsCheck) {
+    Step "Looking up nameservers of partner sites (RDAP; Ctrl+C is safe, re-run to resume)"
+    & $py scripts\domain_intel.py ns-check --preset partner-ns-unchecked
+    if ($LASTEXITCODE -ne 0) { throw "ns-check exited with code $LASTEXITCODE" }
+    $fp = Join-Path $Dir "footprint_partner.json"
+    & $py scripts\domain_intel.py footprint --where "listing_type=partner" | Set-Content -Path $fp -Encoding UTF8
+    Step "Nameserver clusters saved to $fp (dashboard preset: partner-ns-exposed)"
+    $out = $fp
+} else {
 $runArgs = @("scripts\pbn_auto.py", "--tlds", $Tlds, "--samples", "$Samples", "--out", $out)
 if (-not $NoSheet) {
     $runArgs += @("--sheet-id", $SheetId)
@@ -121,8 +136,9 @@ Step "Screening domains (Wayback + RDAP can take hours; Ctrl+C is safe, re-run t
 $log = Join-Path $Dir "pbn_auto_last.json"
 & $py @runArgs | Tee-Object -FilePath $log
 if ($LASTEXITCODE -ne 0) { throw "pbn_auto.py exited with code $LASTEXITCODE (see $log)" }
-
 Step "Done. Summary: $log"
+}
+
 if (Test-Path (Join-Path $Dir "cloudflare\wrangler.toml")) {
     Step "Syncing with the Cloudflare dashboard"
     & $py scripts\cf_sync.py sync

@@ -73,6 +73,7 @@ import os
 import re
 import secrets
 import sys
+import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
@@ -332,6 +333,14 @@ FIELDS = {
     "data_age_days": ("number", "Tuổi dữ liệu (ngày)", "Nguồn"),
     "pending_approvals": ("number", "Yêu cầu đang chờ duyệt", "Duyệt"),
     "has_workspace": ("bool", "Có workspace", "Duyệt"),
+    "nameservers": ("text", "Nameserver (RDAP)", "Dấu vết mạng"),
+    "ns_provider": ("text", "Nhà cung cấp DNS", "Dấu vết mạng"),
+    "ns_type": ("text", "Loại NS (common / cloudflare / private / self)", "Dấu vết mạng"),
+    "ns_shared": ("number", "Số domain khác dùng cùng bộ NS", "Dấu vết mạng"),
+    "ns_exposed": ("bool", "Lộ nameserver (dùng chung NS riêng / cùng cặp Cloudflare)", "Dấu vết mạng"),
+    "ip_shared": ("number", "Số domain khác cùng IP (không tính CDN)", "Dấu vết mạng"),
+    "ids_shared": ("number", "Số domain khác cùng mã GA / GTM / AdSense", "Dấu vết mạng"),
+    "footprint_risk": ("text", "Mức lộ dấu vết (cao / trung bình / thấp)", "Dấu vết mạng"),
 }
 
 BUILTIN_PRESETS = {
@@ -430,6 +439,28 @@ BUILTIN_PRESETS = {
         "sort": "domain",
         "columns": ["domain", "partner_group", "partner_topics", "dr", "da", "wayback_months",
                     "history_checked", "history_spam", "registered", "lifecycle", "sources"],
+    },
+    "partner-ns-exposed": {
+        "description": "Site trong kho đối tác bị lộ nameserver: nhiều site dùng chung bộ NS riêng (hoặc cùng cặp "
+                       "NS Cloudflare) — dễ bị nhận ra là cùng một mạng. Sắp theo số site dùng chung",
+        "where": ["listing_type=partner", "ns_exposed=true"],
+        "sort": "ns_shared:desc",
+        "columns": ["domain", "nameservers", "ns_provider", "ns_type", "ns_shared", "ip_shared", "ids_shared",
+                    "footprint_risk", "partner_group", "http_status", "dr", "readiness"],
+    },
+    "partner-footprint-clean": {
+        "description": "Site trong kho đối tác đã tra nameserver và không thấy dấu vết dùng chung (NS, IP, mã GA/AdSense)",
+        "where": ["listing_type=partner", "nameservers?", "footprint_risk=thấp"],
+        "sort": "domain",
+        "columns": ["domain", "nameservers", "ns_provider", "ns_type", "ns_shared", "ip_shared", "partner_group",
+                    "http_status", "dr", "current_traffic", "readiness"],
+    },
+    "partner-ns-unchecked": {
+        "description": "Site trong kho đối tác chưa tra nameserver — chạy `domain_intel.py ns-check --preset "
+                       "partner-ns-unchecked` (chỉ tra RDAP, nhanh) hoặc tạo yêu cầu 'Thu thập dữ liệu'",
+        "where": ["listing_type=partner", "!nameservers?"],
+        "sort": "domain",
+        "columns": ["domain", "partner_group", "partner_topics", "dr", "registered", "lifecycle"],
     },
     "seller-claims-unverified": {
         "description": "Domain chỉ có số liệu người bán tự khai, cần kiểm tra lại",
@@ -986,6 +1017,90 @@ def _buy_option(lifecycle: str, intel: dict, settings: dict, market: Optional[di
     return False, None, price
 
 
+# Shared DNS that millions of unrelated sites use: sharing it says nothing.
+_COMMON_NS = re.compile(
+    r"(^|\.)(domaincontrol\.com|registrar-servers\.com|awsdns-\d+\.(com|net|org|co\.uk)|googledomains\.com|"
+    r"google\.com|azure-dns\.(com|net|org|info)|nsone\.net|ultradns\.(com|net|org|biz)|dnsmadeeasy\.com|"
+    r"digitalocean\.com|linode\.com|vultr\.com|hetzner\.(com|de)|first-ns\.de|ovh\.net|anycast\.me|"
+    r"dns-parking\.com|dnsowl\.com|name\.com|dynadot\.com|porkbun\.com|cloudns\.net|he\.net|wixdns\.net|"
+    r"squarespacedns\.com|shopify\.com|myshopify\.com|parkingcrew\.net|sedoparking\.com|bodis\.com|"
+    r"above\.com|afternic\.com|dan\.com|hostgator\.com|bluehost\.com|siteground\.net|wordpress\.com|"
+    r"wpengine\.com|vercel-dns\.com|netlify\.com|github\.com|gandi\.net|namebrightdns\.com|"
+    r"worldnic\.com|register\.com|ui-dns\.(com|de|org|biz)|hostinger\.com|dnspod\.net|hichina\.com|"
+    r"alidns\.com|pavietnam\.vn|matbao\.(com|net|vn)|inet\.vn|tenten\.vn|nhanhoa\.com|azdigi\.com|"
+    r"zonedns\.vn|dns\.com|akam\.net|edgedns\.net|dnsimple\.com|cloudflare\.net)$")
+_CDN_SERVER = re.compile(r"cloudflare|akamai|fastly|cloudfront|sucuri|bunny|incapsula", re.I)
+
+
+def _registrable(host: str) -> str:
+    sld, suffix = ph.split_suffix(host)
+    return f"{sld}.{suffix}"
+
+
+def ns_classify(nameservers: list, domain: str) -> tuple[Optional[str], Optional[str]]:
+    """(type, provider) of a nameserver set: common / cloudflare / self / private."""
+    ns = [n for n in (nameservers or []) if n]
+    if not ns:
+        return None, None
+    if all(n.endswith(".ns.cloudflare.com") for n in ns):
+        return "cloudflare", "cloudflare"
+    owners = sorted({_registrable(n) for n in ns})
+    if all(_COMMON_NS.search(n) for n in ns):
+        return "common", ", ".join(owners)
+    if owners == [domain]:
+        return "self", domain
+    return "private", ", ".join(owners)
+
+
+def _footprint_index(data: dict) -> dict:
+    """How many domains share each NS set, IP and tracking ID (whole database)."""
+    ns_sets, ips, ids = defaultdict(set), defaultdict(set), defaultdict(set)
+    for (domain, kind), (_at, chk) in data["checks"].items():
+        if kind == "rdap" and chk.get("nameservers"):
+            ns_sets[",".join(sorted(chk["nameservers"]))].add(domain)
+        elif kind == "site":
+            if chk.get("ip") and not _CDN_SERVER.search(str(chk.get("server") or "")):
+                ips[chk["ip"]].add(domain)
+            for key in ("ga_id", "gtm_id", "adsense_id"):
+                vals = chk.get(key) or []
+                for v in (vals if isinstance(vals, list) else [vals]):
+                    ids[f"{key}:{str(v).lower()}"].add(domain)
+            if chk.get("nameservers"):  # owned-domain health checks carry WHOIS nameservers
+                ns_sets.setdefault(",".join(sorted(chk["nameservers"])), set()).add(domain)
+    return {"ns": ns_sets, "ip": ips, "ids": ids}
+
+
+def _footprint(domain: str, data: dict, rdap: Optional[dict], site: Optional[dict]) -> dict:
+    idx = data.get("footprint") or {"ns": {}, "ip": {}, "ids": {}}
+    ns = sorted((rdap or {}).get("nameservers") or (site or {}).get("nameservers") or [])
+    ns_type, provider = ns_classify(ns, domain)
+    ns_shared = len(idx["ns"].get(",".join(ns), set()) - {domain}) if ns else None
+    exposed = None
+    if ns_type:
+        exposed = bool((ns_type == "private" and ns_shared >= 1) or (ns_type == "cloudflare" and ns_shared >= 2))
+    ip_shared = ids_shared = None
+    if site:
+        ip = site.get("ip")
+        ip_shared = len(idx["ip"].get(ip, set()) - {domain}) if ip and ip in idx["ip"] else 0
+        others = set()
+        for key in ("ga_id", "gtm_id", "adsense_id"):
+            vals = site.get(key) or []
+            for v in (vals if isinstance(vals, list) else [vals]):
+                others |= idx["ids"].get(f"{key}:{str(v).lower()}", set())
+        ids_shared = len(others - {domain})
+    if ns_type is None and site is None:
+        risk = None
+    elif exposed or (ids_shared or 0) >= 1:
+        risk = "cao"
+    elif (ip_shared or 0) >= 1 or (ns_type in ("private", "cloudflare") and (ns_shared or 0) >= 1):
+        risk = "trung bình"
+    else:
+        risk = "thấp"
+    return {"nameservers": ", ".join(ns) or None, "ns_provider": provider, "ns_type": ns_type,
+            "ns_shared": ns_shared, "ns_exposed": exposed, "ip_shared": ip_shared, "ids_shared": ids_shared,
+            "footprint_risk": risk}
+
+
 def build_profile(domain: str, data: dict, *, window: int, today: date,
                   settings: Optional[dict] = None) -> dict:
     settings = settings or DEFAULT_SETTINGS
@@ -996,6 +1111,7 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     site_at, site = data["checks"].get((domain, "site"), (None, None))
     rdap_at, rdap = data["checks"].get((domain, "rdap"), (None, None))
     _market_at, market = data["checks"].get((domain, "marketplace"), (None, None))
+    foot = _footprint(domain, data, rdap, site)
     market = market or {}
     owned = domain in data["owned"]
     view = _metric_view(data["metrics"].get(domain, []), window, today)
@@ -1062,6 +1178,11 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
     if market.get("link_spam"):
         warnings.append("Top referring domains (Semrush) đều là trang trại spam/thống kê tự động: số RD của "
                         "sàn không phản ánh backlink thật nên không được dùng")
+    if foot["ns_exposed"]:
+        warnings.append(f"Lộ nameserver: {foot['ns_shared']} domain khác dùng cùng bộ NS {foot['nameservers']} "
+                        "— dễ bị nhận ra là cùng một mạng site")
+    if foot["ids_shared"]:
+        warnings.append(f"{foot['ids_shared']} domain khác dùng chung mã GA / GTM / AdSense với site này")
     if market.get("fee") and route == "buy_now":
         warnings.append(f"Chi phí đã cộng phí đăng ký 1 năm ${market['fee']:g} mà sàn tính thêm")
     if route == "register" and (avail_age is None or avail_age > int(settings.get("availability_max_age_days", 3))):
@@ -1161,12 +1282,14 @@ def build_profile(domain: str, data: dict, *, window: int, today: date,
         "data_age_days": (today - _date(updated)).days if updated else None,
         "pending_approvals": len(pend),
         "has_workspace": domain in data["workspaces"],
+        **foot,
         "warnings": warnings,
     }
 
 
 def profiles(conn, domains: Optional[list[str]] = None) -> list[dict]:
     data = _load(conn)
+    data["footprint"] = _footprint_index(data)
     settings = get_settings(conn)
     window = int(settings["current_window_days"])
     today = _today()
@@ -1647,6 +1770,55 @@ def resolve_targets(conn, *, domains: Optional[str] = None, preset: Optional[str
     raise ValueError("choose targets with --domains, --preset or --where")
 
 
+def ns_check(conn, domains: list[str], *, max_age_days: int = 30, pause: float = 0.3,
+             progress=None) -> dict:
+    """RDAP-only lookup (registration + nameservers) — much faster than a full collect."""
+    fresh = {r["domain"] for r in conn.execute(
+        "SELECT domain FROM intel_checks WHERE kind = 'rdap' AND checked_at >= ?",
+        ((datetime.now(timezone.utc) - timedelta(days=max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ"),))}
+    todo = [d for d in dict.fromkeys(domains) if d not in fresh]
+    done, failed = 0, []
+    for i, domain in enumerate(todo, 1):
+        domain = ensure_domain(conn, domain)
+        rdap = pm.rdap_lookup(domain)
+        if rdap is None:
+            failed.append(domain)
+        else:
+            conn.execute("INSERT INTO intel_checks (domain, kind, checked_at, data) VALUES (?, 'rdap', ?, ?)",
+                         (domain, _now(), json.dumps(rdap)))
+            conn.commit()  # resumable: a re-run skips what is already fresh
+            done += 1
+        if progress:
+            progress(f"[{i}/{len(todo)}] {domain}")
+        if pause:
+            time.sleep(pause)
+    audit(conn, "ns_check", None, {"checked": done, "failed": len(failed)}, actor="system")
+    conn.commit()
+    return {"checked": done, "skipped_fresh": len(domains) - len(todo), "failed": failed[:100],
+            "failed_count": len(failed)}
+
+
+def footprint_clusters(rows: list[dict], *, min_size: int = 2, limit: int = 50) -> dict:
+    """Group profiles by shared nameserver set (only private / Cloudflare sets are informative)."""
+    groups = defaultdict(list)
+    for r in rows:
+        if r.get("nameservers") and r.get("ns_type") in ("private", "cloudflare"):
+            groups[(r["nameservers"], r["ns_type"], r["ns_provider"])].append(r["domain"])
+    clusters = [{"nameservers": ns, "type": t, "provider": prov, "count": len(ds), "domains": sorted(ds)[:30]}
+                for (ns, t, prov), ds in groups.items() if len(ds) >= min_size]
+    clusters.sort(key=lambda c: -c["count"])
+    checked = [r for r in rows if r.get("nameservers")]
+    exposed = [r for r in rows if r.get("ns_exposed")]
+    by_type = defaultdict(int)
+    for r in checked:
+        by_type[r["ns_type"]] += 1
+    return {"domains": len(rows), "with_nameservers": len(checked), "ns_exposed": len(exposed),
+            "by_ns_type": dict(by_type),
+            "by_risk": {k: sum(1 for r in rows if r.get("footprint_risk") == k)
+                        for k in ("cao", "trung bình", "thấp")},
+            "clusters": clusters[:limit], "cluster_count": len(clusters)}
+
+
 def overview(conn) -> dict:
     rows = profiles(conn)
     by = lambda key: dict(sorted(  # noqa: E731
@@ -1682,6 +1854,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("sync", help="pull hunter/portfolio data into Domain Intelligence")
     sub.add_parser("overview")
+
+    s = sub.add_parser("ns-check", help="RDAP lookup (nameservers, registration) for many domains")
+    _targets_args(s)
+    s.add_argument("--max-age-days", type=int, default=30, help="skip domains looked up more recently")
+    s.add_argument("--pause", type=float, default=0.3, help="seconds between lookups")
+
+    s = sub.add_parser("footprint", help="clusters of domains sharing a nameserver set")
+    s.add_argument("--preset")
+    s.add_argument("--where", action="append", default=[])
+    s.add_argument("--min-size", type=int, default=2)
+    s.add_argument("--limit", type=int, default=50)
     sub.add_parser("fields")
 
     s = sub.add_parser("find")
@@ -1786,6 +1969,16 @@ def dispatch(args, conn):
         return sync(conn)
     if cmd == "overview":
         return overview(conn)
+    if cmd == "ns-check":
+        targets = resolve_targets(conn, domains=args.domains, preset=args.preset, where=args.where,
+                                  limit=args.limit)
+        return ns_check(conn, targets, max_age_days=args.max_age_days, pause=args.pause, progress=_log)
+    if cmd == "footprint":
+        rows = profiles(conn)
+        if args.preset or args.where:
+            spec = get_preset(conn, args.preset) if args.preset else {"where": []}
+            rows = apply_filters(rows, list(spec["where"]) + list(args.where))
+        return footprint_clusters(rows, min_size=args.min_size, limit=args.limit)
     if cmd == "fields":
         return {"fields": [{"name": k, "type": t, "label": lbl, "group": g} for k, (t, lbl, g) in FIELDS.items()],
                 "lifecycles": LIFECYCLES, "traffic_verification": VERIFICATION, "readiness": READINESS,

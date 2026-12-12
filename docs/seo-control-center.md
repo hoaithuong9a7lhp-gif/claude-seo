@@ -160,6 +160,27 @@ python scripts/domain_sources.py godaddy --feed closeout --keep 300 --enrich
 Việc mua vẫn do bạn làm: chọn domain → "Yêu cầu mua" → duyệt → mua tay trên GoDaddy → "Đánh dấu đã làm tay".
 Trước khi mua, mở link sàn xem giá thật, và xem tiêu đề lịch sử (cột `history_titles`) để chắc chủ đề cũ hợp với site bạn định build.
 
+## Kiểm tra kho đối tác có lộ nameserver không
+
+Mạng site dễ bị nhận ra nhất khi nhiều site dùng chung một bộ nameserver riêng. Đặt link trên các site đó
+rủi ro hơn: một site bị phạt thì các site cùng dấu vết dễ bị kéo theo.
+
+- Tra nameserver bằng RDAP, chỉ tra đăng ký nên nhanh hơn thu thập đầy đủ. Có thể dừng giữa chừng; chạy lại sẽ bỏ qua domain đã tra trong 30 ngày:
+  `powershell -ExecutionPolicy Bypass -File $HOME\pbn_auto.ps1 -NsCheck`
+  (hoặc `python scripts/domain_intel.py ns-check --preset partner-ns-unchecked`)
+- Phân loại bộ NS:
+  - `common`: DNS dùng chung của nhà đăng ký/hosting lớn (GoDaddy, Namecheap, AWS, Mắt Bão…). Dùng chung là bình thường, không tính là lộ.
+  - `cloudflare`: 3 site trở lên cùng một cặp NS Cloudflare → nhiều khả năng cùng một tài khoản → lộ.
+  - `private`: NS riêng (ns1.tenmang.xyz…). Từ 2 site trở lên dùng chung → lộ.
+  - `self`: site dùng NS trên chính tên miền của nó.
+- Thêm hai dấu vết khác, lấy từ lần kiểm tra site: cùng IP (không tính IP của CDN như Cloudflare) và cùng mã GA / GTM / AdSense.
+- `footprint_risk`:
+  - cao: lộ NS hoặc trùng mã theo dõi.
+  - trung bình: trùng IP hoặc trùng NS ở mức thấp.
+  - thấp: không có dấu vết nào.
+- Bộ lọc: `partner-ns-exposed`, `partner-footprint-clean`, `partner-ns-unchecked`.
+- Danh sách cụm site dùng chung NS: `python scripts/domain_intel.py footprint --where "listing_type=partner"`.
+
 ## Chạy trên Cloudflare (Workers + D1)
 
 ```

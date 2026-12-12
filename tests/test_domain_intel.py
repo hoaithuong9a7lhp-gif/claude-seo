@@ -518,3 +518,63 @@ def test_builtin_presets_follow_new_versions_but_keep_user_overrides(tmp_path):
     assert di.get_preset(c, "active-traffic")["where"] == di.BUILTIN_PRESETS["active-traffic"]["where"]
     assert di.get_preset(c, "buyable-quality")["where"] == ["buy_cost<=10"]
     c.close()
+
+
+# ---------------------------------------------------------------- footprint / nameservers
+
+def test_ns_classify():
+    assert di.ns_classify(["ns01.domaincontrol.com", "ns02.domaincontrol.com"], "a.com")[0] == "common"
+    assert di.ns_classify(["anna.ns.cloudflare.com", "bob.ns.cloudflare.com"], "a.com") == ("cloudflare", "cloudflare")
+    assert di.ns_classify(["ns1.a.com", "ns2.a.com"], "a.com") == ("self", "a.com")
+    assert di.ns_classify(["ns1.mynet.xyz", "ns2.mynet.xyz"], "a.com") == ("private", "mynet.xyz")
+    assert di.ns_classify([], "a.com") == (None, None)
+
+
+def test_partner_nameserver_exposure(conn):
+    di.add_partner(conn, "Kho PBN")
+    ns_priv = ["ns1.pbnhost.xyz", "ns2.pbnhost.xyz"]
+    cf = ["anna.ns.cloudflare.com", "bob.ns.cloudflare.com"]
+    plan = {"p1.com": ns_priv, "p2.com": ns_priv, "c1.com": cf, "c2.com": cf, "c3.com": cf,
+            "c4.com": ["x.ns.cloudflare.com", "y.ns.cloudflare.com"], "g1.com": ["ns01.domaincontrol.com", "ns02.domaincontrol.com"],
+            "g2.com": ["ns01.domaincontrol.com", "ns02.domaincontrol.com"]}
+    for d, ns in plan.items():
+        di.ensure_domain(conn, d)
+        conn.execute("UPDATE intel_domains SET listing_type = 'partner' WHERE domain = ?", (d,))
+        add_check(conn, d, "rdap", {"registered": True, "nameservers": ns, "status": []})
+    di.ensure_domain(conn, "unchecked.com")
+    conn.execute("UPDATE intel_domains SET listing_type = 'partner' WHERE domain = 'unchecked.com'")
+    conn.commit()
+    p = {r["domain"]: r for r in di.profiles(conn)}
+    assert p["p1.com"]["ns_exposed"] is True and p["p1.com"]["ns_shared"] == 1
+    assert p["p1.com"]["footprint_risk"] == "cao"
+    assert any("Lộ nameserver" in w for w in p["p1.com"]["warnings"])
+    assert p["c1.com"]["ns_exposed"] is True and p["c1.com"]["ns_shared"] == 2  # 3 sites, same Cloudflare pair
+    assert p["c4.com"]["ns_exposed"] is False and p["c4.com"]["footprint_risk"] == "thấp"
+    assert p["g1.com"]["ns_exposed"] is False and p["g1.com"]["ns_type"] == "common"  # shared registrar DNS is normal
+    assert p["unchecked.com"]["ns_exposed"] is None and p["unchecked.com"]["footprint_risk"] is None
+    exposed = di.find(conn, preset="partner-ns-exposed")
+    assert [d["domain"] for d in exposed["domains"]][:3] == ["c1.com", "c2.com", "c3.com"]
+    assert {d["domain"] for d in di.find(conn, preset="partner-ns-unchecked")["domains"]} == {"unchecked.com"}
+    assert {d["domain"] for d in di.find(conn, preset="partner-footprint-clean")["domains"]} == {"c4.com", "g1.com", "g2.com"}
+    cl = di.footprint_clusters(di.profiles(conn))
+    assert cl["clusters"][0]["count"] == 3 and cl["ns_exposed"] == 5
+
+
+def test_shared_tracking_id_and_ip_but_not_cdn(conn):
+    add_check(conn, "a.com", "site", {"ip": "1.2.3.4", "server": "nginx", "ga_id": ["G-ABC"], "http_status": 200})
+    add_check(conn, "b.com", "site", {"ip": "1.2.3.4", "server": "nginx", "ga_id": ["G-ABC"], "http_status": 200})
+    add_check(conn, "c.com", "site", {"ip": "104.21.1.1", "server": "cloudflare", "http_status": 200})
+    add_check(conn, "d.com", "site", {"ip": "104.21.1.1", "server": "cloudflare", "http_status": 200})
+    p = {r["domain"]: r for r in di.profiles(conn)}
+    assert p["a.com"]["ids_shared"] == 1 and p["a.com"]["ip_shared"] == 1 and p["a.com"]["footprint_risk"] == "cao"
+    assert p["c.com"]["ip_shared"] == 0 and p["c.com"]["footprint_risk"] == "thấp"
+
+
+def test_ns_check_skips_fresh_and_records(conn, monkeypatch):
+    calls = []
+    monkeypatch.setattr(pm, "rdap_lookup", lambda d: calls.append(d) or (
+        None if d == "fail.com" else {"registered": True, "nameservers": ["ns1.x.net"], "status": []}))
+    res = di.ns_check(conn, ["a.com", "fail.com"], pause=0)
+    assert res["checked"] == 1 and res["failed"] == ["fail.com"]
+    res = di.ns_check(conn, ["a.com", "fail.com"], pause=0)
+    assert res["skipped_fresh"] == 1 and calls == ["a.com", "fail.com", "fail.com"]
