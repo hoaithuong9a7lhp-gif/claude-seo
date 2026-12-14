@@ -4,7 +4,7 @@ import Poster from '../../components/Poster.astro';
 import MovieCard from '../../components/MovieCard.astro';
 import SaveButton from '../../components/SaveButton.astro';
 import WhereToWatch from '../../components/WhereToWatch.astro';
-import { getMovie, getMovieTags, getCast, getScenes, getCollectionsForMovie, getGuidesForMovie, loadCatalogue } from '../../lib/db';
+import { getMovie, getMovieTags, getCast, getScenes, getCollectionsForMovie, getGuidesForMovie, loadCatalogue, first } from '../../lib/db';
 import { resolveTrackingId } from '../../lib/affiliate';
 import { similarTo } from '../../lib/similar';
 import { movieLd, breadcrumbLd } from '../../lib/seo';
@@ -21,6 +21,10 @@ const genres = tags.filter((t) => t.kind === 'genre');
 const moods = tags.filter((t) => t.kind === 'mood');
 const self = catalogue.find((m) => m.id === movie.id);
 const similar = self ? similarTo(self, catalogue, 6) : [];
+// The movie's own "Movies like …" collection (hub for that query), plus a short list of lists it appears on.
+const likeSlug = `movies-like-${movie.slug.replace(/-\d{4}$/, '')}`;
+const likeCollection = await first<{ slug: string }>("SELECT slug FROM movie_collections WHERE slug = ? AND status='published'", likeSlug);
+const featuredIn = [...collections.filter((c) => !c.slug.startsWith('movies-like-')), ...collections.filter((c) => c.slug.startsWith('movies-like-'))].slice(0, 5);
 const country = Astro.locals.country;
 const site = Astro.site!.toString();
 const stickyOn = (Astro.locals.variants?.sticky_cta ?? 'on') === 'on';
@@ -56,21 +60,30 @@ const hasQuery = [...Astro.url.searchParams.keys()].length > 0;
     {scenes.length > 0 && (
       <section class="mt-8" aria-labelledby="scenes-h">
         <h2 id="scenes-h" class="h2">{scenes.length > 1 ? 'The scenes people share' : 'About this scene'}</h2>
+        {scenes.length > 3 && (
+          <nav aria-label="Scenes on this page" class="mt-3 flex flex-wrap gap-2">
+            {scenes.map((s: any) => <a class="chip no-underline" href={`#${s.slug}`} data-scene-link>{s.title}</a>)}
+          </nav>
+        )}
         <div class="mt-3 space-y-4">
-          {scenes.map((s: any) => (
-            <div class="card p-4 sm:p-6" id={s.slug}>
-              <h3 class="text-lg font-bold">{s.title}</h3>
+          {scenes.map((s: any, i: number) => {
+            const body = <div class="prose-sf"><p><strong>The set-up.</strong> {s.context}</p><p><strong>What happens.</strong> {s.what_happens}</p><p><strong>Why it works.</strong> {s.why_it_works}</p></div>;
+            const inner = <>
               {s.characters && <p class="mt-1 text-sm text-muted">In the scene: {s.characters}</p>}
               {s.has_spoilers ? (
                 <details class="mt-3">
                   <summary class="chip cursor-pointer border-warn text-warn">Spoiler warning — tap to read</summary>
-                  <div class="prose-sf"><p><strong>The set-up.</strong> {s.context}</p><p><strong>What happens.</strong> {s.what_happens}</p><p><strong>Why it works.</strong> {s.why_it_works}</p></div>
+                  {body}
                 </details>
-              ) : (
-                <div class="prose-sf"><p><strong>The set-up.</strong> {s.context}</p><p><strong>What happens.</strong> {s.what_happens}</p><p><strong>Why it works.</strong> {s.why_it_works}</p></div>
-              )}
-            </div>
-          ))}
+              ) : body}
+            </>;
+            // First three scenes are open; the rest are collapsed so the page stays short on a phone.
+            return i < 3 ? (
+              <div class="card p-4 sm:p-6" id={s.slug}><h3 class="text-lg font-bold">{s.title}</h3>{inner}</div>
+            ) : (
+              <details class="card p-4 sm:p-6" id={s.slug}><summary class="cursor-pointer"><h3 class="inline text-lg font-bold">{s.title}</h3></summary>{inner}</details>
+            );
+          })}
         </div>
       </section>
     )}
@@ -110,8 +123,11 @@ const hasQuery = [...Astro.url.searchParams.keys()].length > 0;
         <ul class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
           {similar.map((r) => <li><MovieCard movie={r.movie} note={r.reasons[0]} cta="similar" /></li>)}
         </ul>
-        {collections.length > 0 && (
-          <p class="mt-4 text-sm">Featured in: {collections.map((c, i) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/collections/${c.slug}`}>{c.title}</a></>)}</p>
+        {likeCollection && (
+          <p class="mt-4"><a class="btn-ghost" href={`/collections/${likeCollection.slug}`} data-ev="internal_cta" data-label="movie-like-collection">All movies like {movie.title}, with reasons</a></p>
+        )}
+        {featuredIn.length > 0 && (
+          <p class="mt-4 text-sm">Featured in: {featuredIn.map((c, i) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/collections/${c.slug}`}>{c.title}</a></>)}</p>
         )}
       </section>
     )}

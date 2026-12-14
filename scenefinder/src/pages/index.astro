@@ -44,7 +44,7 @@ const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Scene
   <section class="wrap mt-12" aria-labelledby="col-h">
     <h2 id="col-h" class="h2">Collections</h2>
     <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-      {collections.map((c: any) => (
+      {collections.filter((c: any) => !c.slug.startsWith('movies-like-')).map((c: any) => (
         <li><a href={`/collections/${c.slug}`} class="card block p-4 no-underline hover:border-muted">
           <span class="block text-lg font-bold text-ink">{c.title}</span><span class="text-sm text-muted">{c.n} movies</span>
         </a></li>

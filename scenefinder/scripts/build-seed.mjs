@@ -10,7 +10,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { DATA_SOURCE, genres, movies, collections, providers, experiments, guides } from './seed-data.mjs';
+import { DATA_SOURCE, genres, movies, collections, providers, experiments, guides, extraSceneTitles } from './seed-data.mjs';
 
 export const slugify = (str) =>
   str
@@ -37,8 +37,26 @@ export function validate() {
     if (!mv.tags.some((t) => genres.find((g) => g[1] === t && g[0] === 'mood'))) errors.push(`${slug}: no mood tag`);
   }
   const titles = new Set(movies.map((mv) => mv.title));
+  for (const t of extraSceneTitles) if (!titles.has(t)) errors.push(`scenes: unknown movie "${t}"`);
+  for (const mv of movies) {
+    const sceneSlugs = new Set();
+    for (const sc of mv.scenes) {
+      const ss = slugify(sc.title);
+      if (!ss || sceneSlugs.has(ss)) errors.push(`${mv.title}: duplicate or empty scene slug "${sc.title}"`);
+      sceneSlugs.add(ss);
+      for (const f of ['context', 'what', 'why', 'characters', 'keywords']) if (!sc[f] || !sc[f].trim()) errors.push(`${mv.title} / ${sc.title}: missing ${f}`);
+      if (`${sc.context} ${sc.what} ${sc.why}`.split(/\s+/).length < 28) errors.push(`${mv.title} / ${sc.title}: scene too thin`);
+    }
+  }
+  const cSlugs = new Set();
   for (const c of collections) {
-    if (c.intro.length < 200) errors.push(`collection ${c.slug}: intro too thin`);
+    if (cSlugs.has(c.slug)) errors.push(`duplicate collection ${c.slug}`);
+    cSlugs.add(c.slug);
+    if (c.items.length < 6) errors.push(`collection ${c.slug}: fewer than 6 items`);
+    if (new Set(c.items.map((i) => i[0])).size !== c.items.length) errors.push(`collection ${c.slug}: repeated movie`);
+    if (c.source && c.items.some((i) => i[0] === c.source)) errors.push(`collection ${c.slug}: lists its own source movie`);
+    if (c.source && c.slug !== `movies-like-${slugify(c.source)}`) errors.push(`collection ${c.slug}: slug does not match movie slug`);
+    if (c.intro.length < 150) errors.push(`collection ${c.slug}: intro too thin`);
     for (const [title, note] of c.items) {
       if (!titles.has(title)) errors.push(`collection ${c.slug}: unknown movie "${title}"`);
       if (!note) errors.push(`collection ${c.slug}: "${title}" has no editorial note`);

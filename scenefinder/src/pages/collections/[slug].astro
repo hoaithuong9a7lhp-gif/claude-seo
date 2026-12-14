@@ -8,15 +8,21 @@ const c = await getCollection(Astro.params.slug!);
 if (!c) return new Response(null, { status: 404 });
 const items = await getCollectionItems(c.id);
 const site = Astro.site!.toString();
+// "Movies like X" lists link back to X itself, so the movie page and its list point at each other.
+// (Exact match on the slug minus "-YYYY": D1 rejects LIKE/GLOB patterns longer than 50 bytes.)
+const isLike = c.slug.startsWith('movies-like-');
+const source = isLike ? (await all<any>("SELECT slug, title, year FROM movies WHERE status='published' AND substr(slug, 1, length(slug) - 5) = ?", c.slug.slice('movies-like-'.length)))[0] : null;
+const pageTitle = isLike ? `${c.title}: ${items.length} Comedies to Watch Next` : c.title;
 // Spoke -> hub: link back to the pillar guide(s) that feature this collection.
 const guides = await all<any>("SELECT slug, title FROM guides g WHERE g.status='published' AND EXISTS (SELECT 1 FROM json_each(g.body_json, '$.collections') j WHERE j.value = ?)", c.slug);
 ---
-<Base title={c.title} description={c.intro.slice(0, 155)} ogType="article"
+<Base title={pageTitle} description={c.intro.slice(0, 155)} ogType="article"
   ld={[breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Collections', path: '/collections' }, { name: c.title, path: `/collections/${c.slug}` }]), itemListLd(site, c.title, items)]}>
   <article class="wrap max-w-3xl pt-6">
     <nav aria-label="Breadcrumb" class="text-xs text-muted"><a href="/">Home</a> › <a href="/collections">Collections</a> › <span aria-current="page">{c.title}</span></nav>
     <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">{c.title}</h1>
     <p class="mt-4 text-lg text-ink/90">{c.intro}</p>
+    {source && <p class="mt-3 text-sm text-muted">Not seen it yet? Start with <a class="text-accent underline" href={`/movies/${source.slug}`} data-ev="internal_cta" data-label="collection-source">{source.title} ({source.year})</a> &mdash; scenes, cast and where to watch.</p>}
     <ol class="mt-8 space-y-4">
       {items.map((m) => (
         <li class="card flex gap-4 p-4">

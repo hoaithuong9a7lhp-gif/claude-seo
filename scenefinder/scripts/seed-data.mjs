@@ -6,6 +6,11 @@
 // editorial text. This file intentionally contains NO streaming availability, NO ratings,
 // NO prices and NO revenue numbers - those must come from verified sources.
 
+import scenesA from './seed-scenes-a.mjs';
+import scenesB from './seed-scenes-b.mjs';
+import scenesC from './seed-scenes-c.mjs';
+import likeCollections from './seed-collections-like.mjs';
+
 export const DATA_SOURCE = 'seed:manual-unverified';
 
 export const genres = [
@@ -31,8 +36,11 @@ export const genres = [
   ['genre', 'undercover', 'Undercover & disguise', null],
 ];
 
+// Extra scenes live in seed-scenes-*.mjs (one row per scene) and are appended per movie.
+const extraScenes = { ...scenesA, ...scenesB, ...scenesC };
 const m = (title, year, runtime, rating, director, cast, tags, synopsis, style, goodFor, headsUp, scenes = []) => ({
-  title, year, runtime, rating, director, cast, tags, synopsis, style, goodFor, headsUp, scenes,
+  title, year, runtime, rating, director, cast, tags, synopsis, style, goodFor, headsUp,
+  scenes: [...scenes, ...(extraScenes[title] ?? []).map(([t, context, what, why, characters, keywords, spoilers = 0]) => ({ title: t, context, what, why, characters, keywords, spoilers }))],
 });
 const s = (title, context, what, why, characters, keywords, spoilers = 0) => ({
   title, context, what, why, characters, keywords, spoilers,
@@ -487,7 +495,7 @@ export const movies = [
     'Pervasive sexual content and strong language.'),
 ];
 
-export const collections = [
+const curatedCollections = [
   {
     slug: 'movies-like-white-chicks',
     title: 'Movies Like White Chicks',
@@ -553,6 +561,9 @@ export const collections = [
     ],
   },
 ];
+
+export const collections = [...curatedCollections, ...likeCollections];
+export const extraSceneTitles = Object.keys(extraScenes);
 
 export const providers = [
   // slug, name, homepage, search template, is_amazon

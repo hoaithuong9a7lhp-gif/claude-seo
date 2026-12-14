@@ -1,7 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { listCollections } from '../../lib/db';
-const collections = await listCollections();
+const all = await listCollections();
+const collections = all.filter((c: any) => !c.slug.startsWith('movies-like-'));
+const like = all.filter((c: any) => c.slug.startsWith('movies-like-')).sort((a: any, b: any) => a.title.localeCompare(b.title));
 ---
 <Base title="Movie Collections" description="Hand-picked comedy lists with a reason for every film on them.">
   <div class="wrap pt-6">
@@ -16,5 +18,14 @@ const collections = await listCollections();
         </a></li>
       ))}
     </ul>
+    {like.length > 0 && (
+      <section class="mt-10" aria-labelledby="like-h">
+        <h2 id="like-h" class="h2">Movies like&hellip;</h2>
+        <p class="mt-1 text-sm text-muted">Liked one film? Each list gives eight more and says what they have in common.</p>
+        <ul class="mt-4 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+          {like.map((c: any) => <li><a class="block min-h-11 py-2 text-accent underline" href={`/collections/${c.slug}`}>{c.title}</a></li>)}
+        </ul>
+      </section>
+    )}
   </div>
 </Base>

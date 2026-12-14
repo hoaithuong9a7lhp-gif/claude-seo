@@ -82,3 +82,7 @@
     root.dataset.theme = next; safe(function () { ls.setItem('sf_theme', next); });
   });
 })();
+
+// Open a collapsed scene when it is the link target (chips on the movie page, or a #scene URL).
+(function(){function o(){var id=decodeURIComponent(location.hash.slice(1));if(!id)return;var e=document.getElementById(id);if(e&&e.tagName==='DETAILS'){e.open=true;e.scrollIntoView();}}
+addEventListener('hashchange',o);o();})();
