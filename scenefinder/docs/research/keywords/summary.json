@@ -1,0 +1,39 @@
+{
+ "total": 4766,
+ "by_status": {
+  "target": 3352,
+  "exclude": 645,
+  "phase-2": 191,
+  "review": 578
+ },
+ "by_priority": {
+  "P1": 324,
+  "P2": 1028,
+  "P3": 1637,
+  "P4": 363,
+  "-": 1414
+ },
+ "by_type_targetable": {
+  "scene": 324,
+  "generic": 707,
+  "quotes": 303,
+  "song": 220,
+  "movies_like": 278,
+  "bare": 174,
+  "parents": 191,
+  "cast": 313,
+  "streaming": 194,
+  "is_on": 243,
+  "where_to_watch": 192,
+  "who_plays": 213,
+  "_skipped": 1414
+ },
+ "by_competition_targetable": {
+  "low-medium": 324,
+  "medium": 1028,
+  "high": 1589,
+  "medium-high": 48,
+  "very high": 363,
+  "_skipped": 1414
+ }
+}
