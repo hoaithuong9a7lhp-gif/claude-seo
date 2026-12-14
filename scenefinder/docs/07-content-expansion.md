@@ -70,3 +70,15 @@ D1 từ chối mẫu `LIKE`/`GLOB` dài hơn 50 byte, làm 3 collection có tên
 - 43/43 trang collection trả 200; 39/39 trang "Movies like" mới có link về phim gốc.
 - 40/40 trang phim có mục cảnh và link tới collection của nó.
 - Link sâu tới cảnh thu gọn mở đúng cảnh; không tràn ngang trên iPhone 14.
+
+## Bổ sung: trang /find và 8 guide (đợt 3)
+
+**Trang `/find`** — landing có thể index cho cụm "find a movie by describing a scene". Bản không có `?q=` được index (canonical `/find`, ~980 từ, WebApplication + BreadcrumbList JSON-LD); mọi view có `?q=` là `noindex, follow`. Kết quả trỏ thẳng vào cảnh khớp nhất (`/movies/{slug}#{scene}`), có nhãn Strong/Possible/Weak; truy vấn không khớp trả về rỗng, không đoán bừa. Ô tìm ở trang chủ nay gửi về `/find`.
+
+**8 guide mới** (tổng 9): buddy-comedy-movies, family-comedy-movies, 90s-comedy-movies, high-school-comedy-movies, parody-movies, black-comedy-movies-90s-2000s, comedy-movies-for-date-night, r-rated-comedy-movies.
+
+Khác với kế hoạch ở `05`: ba chủ đề sports / 2000s / wedding **không** được dựng vì catalogue hiện có dưới 5 phim phù hợp hoặc trùng ý định tìm kiếm với collection đã có (cannibalisation). Thay bằng high-school, parody và R-rated — mỗi chủ đề có ≥7 phim trong catalogue.
+
+Kiểm tra tự động khi seed: mỗi guide ≥700 từ, description ≤160 ký tự, phim/collection tham chiếu phải tồn tại, cột "US rating"/"Year" trong bảng phải khớp dữ liệu phim, cluster key không trùng.
+
+**Chưa kiểm chứng:** toàn bộ nội dung guide do AI soạn từ trí nhớ, chưa có người đối chiếu với phim. Cần biên tập viên rà trước khi chạy traffic thật (trường `reviewed_by` đang trống).

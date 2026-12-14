@@ -104,7 +104,7 @@ export const loadCatalogue = async () => {
     all<any>(`SELECT ${CARD}, m.director FROM movies m WHERE m.status='published'`),
     all<any>('SELECT mg.movie_id, g.slug, g.kind FROM movie_genres mg JOIN genres g ON g.id = mg.genre_id'),
     all<any>('SELECT mc.movie_id, a.name, mc.character_name FROM movie_cast mc JOIN actors a ON a.id = mc.actor_id'),
-    all<any>("SELECT movie_id, title, keywords, what_happens, context FROM scenes WHERE status='published' AND movie_id IS NOT NULL"),
+    all<any>("SELECT movie_id, slug, title, keywords, what_happens, context FROM scenes WHERE status='published' AND movie_id IS NOT NULL"),
   ]);
   const byId = new Map<number, any>();
   for (const m of movies) byId.set(m.id, { ...m, tags: [], moods: [], cast: [], characters: [], scenes: [] });

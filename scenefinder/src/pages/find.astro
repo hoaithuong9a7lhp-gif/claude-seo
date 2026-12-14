@@ -1,0 +1,134 @@
+---
+/**
+ * Scene finder landing page. Indexable tool page for "find a movie by describing a scene"
+ * queries; result views (?q=) are noindex and canonicalise back to /find.
+ * Matching is keyword-based over our own scene notes (src/lib/finder.ts): no AI, no uploads.
+ */
+import Base from '../layouts/Base.astro';
+import Poster from '../components/Poster.astro';
+import SearchForm from '../components/SearchForm.astro';
+import { all, loadCatalogue } from '../lib/db';
+import { findMovies } from '../lib/finder';
+import { breadcrumbLd } from '../lib/seo';
+
+const q = (Astro.url.searchParams.get('q') ?? '').slice(0, 160).trim();
+const hits = q ? findMovies(q, await loadCatalogue(), 6) : [];
+const LABEL = { strong: 'Strong match', possible: 'Possible match', weak: 'Weak match' } as const;
+const [counts, popular] = await Promise.all([
+  all<any>("SELECT (SELECT COUNT(*) FROM movies WHERE status='published') AS movies, (SELECT COUNT(*) FROM scenes WHERE status='published') AS scenes"),
+  // Two scenes from each of the first movies in the catalogue: internal links straight to scene anchors.
+  q ? Promise.resolve([]) : all<any>(`SELECT s.slug AS scene_slug, s.title AS scene_title, m.slug, m.title, m.year FROM scenes s JOIN movies m ON m.id = s.movie_id AND m.status='published'
+    WHERE s.status='published' AND s.has_spoilers = 0 AND s.id IN (SELECT MIN(id) FROM scenes WHERE status='published' AND has_spoilers = 0 GROUP BY movie_id) ORDER BY m.title LIMIT 40`),
+]);
+const { movies: nMovies, scenes: nScenes } = counts[0];
+const EXAMPLES = [
+  'two FBI agents dress up as women at a party',
+  'big guy sings a thousand miles in the car',
+  'lawyer cannot lie and beats himself up in a bathroom',
+  'kid slaps aftershave on his face and screams',
+  'man in a tuxedo at a job interview with his stepbrother',
+  'girl shows up to a halloween party in a scary costume',
+];
+const FAQ = [
+  ['How do I find a movie if I only remember one scene?', 'Type what you saw in plain words: who was in the scene, where it happened and what they did. Two or three concrete details - a car, a song, a costume, a job - work better than a summary of the whole plot.'],
+  ['Can I upload a screenshot or a video clip?', 'Not yet. The finder works on text only. We have chosen not to accept uploads until we can handle them properly, which means deleting images as soon as a search is finished.'],
+  ['Does this use AI?', `No. It matches the words you type against scene notes written for each film in our guide, and a small list of synonyms. That makes it predictable: it cannot invent a film that does not exist, and it tells you when a match is weak.`],
+  ['Why did it not find my movie?', `The guide currently covers ${nMovies} comedies. If the scene is from a film outside that list - or from a sequel - the finder will say it has no confident match instead of guessing.`],
+  ['Is it free?', 'Yes. There is no account and no limit on searches.'],
+];
+const site = Astro.site!.toString();
+const appLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'SceneFinder scene finder', url: new URL('/find', site).toString(), applicationCategory: 'EntertainmentApplication', operatingSystem: 'Any', isAccessibleForFree: true,
+  description: 'Find a comedy movie by describing a scene you remember.' };
+---
+<Base title={q ? `Scene matches for “${q}”` : 'Find a Movie by Describing a Scene'} canonicalPath="/find" noindex={!!q}
+  description={`Remember a scene but not the title? Describe what happened and SceneFinder matches it against ${nScenes} scenes from ${nMovies} comedies. Free, no sign-up.`}
+  ld={q ? [] : [appLd, breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Find a movie by scene', path: '/find' }])]}>
+  <div class="wrap max-w-2xl pt-6">
+    <h1 class="text-3xl font-extrabold sm:text-4xl">Find a movie by describing a scene</h1>
+    <p class="mt-2 text-lg text-ink/90">Saw a clip and can't name the film? Type what happened in the scene. We match it against {nScenes} scenes from {nMovies} comedies and show you the closest ones.</p>
+    <div class="mt-4"><SearchForm q={q} autofocus={false} action="/find" placeholder="e.g. guy sings in the car on a date" /></div>
+
+    {q ? (
+      <section class="mt-6" aria-live="polite">
+        {hits.length === 0 ? (
+          <div class="card p-5">
+            <p class="font-semibold">No confident match for “{q}”.</p>
+            <p class="mt-1 text-sm text-muted">We'd rather say "not sure" than guess. Try a different detail - a song, a place, what someone was wearing - or the name of an actor. The guide covers {nMovies} comedies so far, so the film may simply not be in it yet.</p>
+          </div>
+        ) : (
+          <>
+            <p class="text-sm text-muted">{hits.length} possible match{hits.length > 1 ? 'es' : ''}, best first. These are keyword matches against our scene notes, so read the scene before trusting a result.</p>
+            <ul class="mt-3 space-y-3">
+              {hits.map((h) => (
+                <li><a href={`/movies/${h.movie.slug}${h.scene?.slug ? `#${h.scene.slug}` : ''}`} class="card flex gap-3 p-3 no-underline hover:border-muted" data-ev="internal_cta" data-label={`find-${h.confidence}`}>
+                  <div class="w-16 shrink-0"><Poster title={h.movie.title} year={h.movie.year} slug={h.movie.slug} url={h.movie.poster_url} /></div>
+                  <div class="min-w-0">
+                    <span class={`text-xs font-semibold uppercase tracking-wide ${h.confidence === 'strong' ? 'text-ok' : 'text-warn'}`}>{LABEL[h.confidence]}</span>
+                    <span class="block font-bold text-ink">{h.movie.title} <span class="font-normal text-muted">({h.movie.year})</span></span>
+                    {h.scene ? <span class="block text-sm text-ink/90">Closest scene: {h.scene.title}</span> : <span class="line-clamp-2 block text-sm text-muted">{h.movie.synopsis}</span>}
+                  </div>
+                </a></li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p class="mt-4 text-sm"><a class="text-accent underline" href="/find">Start a new search</a></p>
+      </section>
+    ) : (
+      <>
+        <section class="mt-6" aria-labelledby="try-h">
+          <h2 id="try-h" class="text-sm font-semibold text-muted">Try one of these</h2>
+          <ul class="mt-2 flex flex-wrap gap-2">
+            {EXAMPLES.map((e) => <li><a class="chip no-underline" rel="nofollow" href={`/find?q=${encodeURIComponent(e)}`}>{e}</a></li>)}
+          </ul>
+        </section>
+
+        <section class="prose-sf" aria-labelledby="how-h">
+          <h2 id="how-h">How it works</h2>
+          <ol class="mt-3 list-decimal space-y-2 pl-5">
+            <li><strong>Describe the scene.</strong> Say who was there, where they were and what they did. "Two men in orange and blue tuxedos at a party" is better than "a funny old comedy".</li>
+            <li><strong>Check the matches.</strong> Each result names the closest scene and is labelled as a strong or possible match. Open it to read what happens in that scene.</li>
+            <li><strong>See where to watch.</strong> Every movie page has cast, the scenes people share and where the film can be found.</li>
+          </ol>
+        </section>
+
+        <section class="prose-sf" aria-labelledby="tips-h">
+          <h2 id="tips-h">Tips for a better match</h2>
+          <ul>
+            <li><strong>Use concrete nouns.</strong> Objects, places, jobs and costumes - "bunk beds", "golf course", "beauty pageant" - narrow things down fastest.</li>
+            <li><strong>Mention a song</strong> if one was playing. A title or a line of the lyric is often enough on its own.</li>
+            <li><strong>Add an actor</strong> if you recognised one, even if you are not sure of the name.</li>
+            <li><strong>Leave out opinions.</strong> Words like "hilarious" or "classic" match nothing.</li>
+            <li><strong>Try a second detail</strong> if the first search misses. A different moment from the same clip may be the one we have notes on.</li>
+          </ul>
+        </section>
+
+        <section class="prose-sf" aria-labelledby="limits-h">
+          <h2 id="limits-h">What it can and can't do</h2>
+          <p>The finder searches our own guide: {nMovies} comedy films and {nScenes} scenes, each with a written description. It does not search the whole of cinema, and it does not cover television episodes yet. If your scene is from a film we have not written up, you will get "no confident match" - which is deliberate. A wrong answer delivered confidently is worse than no answer.</p>
+          <p>It works on text only. There is no image or video upload, and nothing you type is tied to an account.</p>
+        </section>
+
+        {popular.length > 0 && (
+          <section class="mt-10" aria-labelledby="pop-h">
+            <h2 id="pop-h" class="h2">Scenes people look up</h2>
+            <p class="mt-1 text-sm text-muted">One well-known scene from each film in the guide.</p>
+            <ul class="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+              {popular.map((p: any) => (
+                <li><a class="block min-h-11 py-2 no-underline" href={`/movies/${p.slug}#${p.scene_slug}`} data-ev="internal_cta" data-label="find-popular">
+                  <span class="text-accent underline">{p.scene_title}</span> <span class="text-sm text-muted">&mdash; {p.title} ({p.year})</span>
+                </a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section class="prose-sf" aria-labelledby="faq-h">
+          <h2 id="faq-h">Questions</h2>
+          {FAQ.map(([question, answer]) => <div class="mt-4"><h3 class="font-bold">{question}</h3><p>{answer}</p></div>)}
+        </section>
+      </>
+    )}
+  </div>
+  {q && <script is:inline define:vars={{ n: hits.length }}>addEventListener('load',function(){try{navigator.sendBeacon('/api/event',JSON.stringify({event:'search',path:'/find',label:n?'hit':'miss',value:n}))}catch(e){}})</script>}
+</Base>

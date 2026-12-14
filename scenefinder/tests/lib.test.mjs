@@ -33,7 +33,7 @@ const catalogue = movies.map((m, i) => ({
   id: i + 1, title: m.title, year: m.year, director: m.director, synopsis: m.synopsis, slug: slugify(m.title),
   cast: m.cast.map((c) => c[0]), characters: m.cast.map((c) => c[1]),
   tags: m.tags.filter((t) => !t.includes('comedy') || t === 'comedy'), moods: m.tags.filter((t) => t.endsWith('-comedy') || ['laugh-out-loud', 'dark-humor', 'feel-good'].includes(t)),
-  scenes: m.scenes.map((s) => ({ title: s.title, keywords: s.keywords, what_happens: s.what, context: s.context })),
+  scenes: m.scenes.map((s) => ({ slug: slugify(s.title), title: s.title, keywords: s.keywords, what_happens: s.what, context: s.context })),
 }));
 
 test('scene finder: brief example resolves to White Chicks first', () => {
@@ -66,4 +66,23 @@ test('seed data validates and contains no availability, prices or ratings', () =
   assert.ok(!/INSERT[^;]*streaming_availability/.test(sql));
   assert.ok(!/INSERT[^;]*(revenue_reports|conversion_events)/.test(sql));
   assert.ok(movies.length >= 30 && movies.length <= 50);
+});
+
+test('scene finder: names the matching scene and stays honest', () => {
+  const cases = [
+    ['big guy sings a thousand miles in the car', 'White Chicks', 'latrell-sings-a-thousand-miles'],
+    ['kid slaps aftershave on his face and screams', 'Home Alone', 'the-aftershave'],
+    ['man eats spaghetti with maple syrup', 'Elf', 'spaghetti-and-syrup'],
+    ['naked man jumps out of the car trunk with a crowbar', 'The Hangover', 'mr-chow-in-the-trunk'],
+    ['two guys in orange and blue tuxedos', 'Dumb and Dumber', 'the-tuxedos'],
+    ['girl asks what day it is october 3rd', 'Mean Girls', 'october-3rd'],
+    ['boyfriend has a no ragrets tattoo', "We're the Millers", 'no-ragrets'],
+  ];
+  for (const [q, title, scene] of cases) {
+    const top = findMovies(q, catalogue)[0];
+    assert.equal(top?.movie.title, title, q);
+    assert.equal(top.scene?.slug, scene, q);
+  }
+  assert.equal(findMovies('mean girls', catalogue)[0].scene, null, 'a bare title should not pick a scene');
+  assert.deepEqual(findMovies('quantum physics documentary', catalogue), []);
 });

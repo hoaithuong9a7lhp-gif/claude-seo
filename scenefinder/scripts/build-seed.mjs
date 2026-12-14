@@ -70,6 +70,15 @@ export function validate() {
     const referenced = [...g.sections.flatMap((x) => x.movies), ...g.sections.flatMap((x) => (x.table?.rows ?? []).map((r) => r[0]))];
     for (const t of referenced) if (!titles.has(t)) errors.push(`guide ${g.slug}: unknown movie "${t}"`);
     for (const c of g.collections) if (!collectionSlugs.has(c)) errors.push(`guide ${g.slug}: unknown collection ${c}`);
+    // A "US rating" column must agree with the movie entry, so a guide cannot drift from the catalogue.
+    for (const x of g.sections) {
+      const col = x.table?.head.indexOf('US rating') ?? -1;
+      if (col < 0) continue;
+      for (const r of x.table.rows) { const mv = movies.find((m) => m.title === r[0]); if (mv && mv.rating !== r[col]) errors.push(`guide ${g.slug}: ${r[0]} rating ${r[col]} != ${mv.rating}`); }
+      const yc = x.table.head.indexOf('Year');
+      if (yc >= 0) for (const r of x.table.rows) { const mv = movies.find((m) => m.title === r[0]); if (mv && String(mv.year) !== r[yc]) errors.push(`guide ${g.slug}: ${r[0]} year ${r[yc]} != ${mv.year}`); }
+    }
+    if (new Set(guides.map((y) => y.cluster)).size !== guides.length) errors.push('guides: duplicate cluster key');
   }
   return errors;
 }

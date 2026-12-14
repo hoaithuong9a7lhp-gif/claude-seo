@@ -23,7 +23,7 @@ for (const [canon, words] of Object.entries({
 const stem = (t: string) => CANON[t] ?? t.replace(/(ing|ed|es|s)$/, '');
 
 export type Confidence = 'strong' | 'possible' | 'weak';
-export interface FinderHit<T> { movie: T; score: number; confidence: Confidence; matchedOn: string[] }
+export interface FinderHit<T> { movie: T; score: number; confidence: Confidence; matchedOn: string[]; scene: { slug?: string; title: string } | null }
 
 export function findMovies<T extends { title: string; year: number; synopsis?: string | null; cast: string[]; characters: string[]; tags: string[]; scenes: any[] }>(
   query: string, catalogue: T[], limit = 8,
@@ -53,7 +53,14 @@ export function findMovies<T extends { title: string; year: number; synopsis?: s
     if (!score) continue;
     const coverage = qTokens.length ? matchedTokens.size / qTokens.length : 1;
     const confidence: Confidence = titleHit || (coverage >= 0.6 && matchedTokens.size >= 3) ? 'strong' : coverage >= 0.34 && matchedTokens.size >= 2 ? 'possible' : 'weak';
-    hits.push({ movie: m, score: score * (0.5 + coverage), confidence, matchedOn: [...matchedOn] });
+    // Which single scene explains the match best? Needs at least two query words so one stray word does not pick a scene.
+    let scene: FinderHit<T>['scene'] = null, best = 1;
+    for (const s of m.scenes) {
+      const st = new Set(tokenize(`${s.title} ${s.keywords ?? ''} ${s.what_happens ?? ''} ${s.context ?? ''}`).map(stem));
+      const n = qTokens.filter((t) => st.has(t)).length;
+      if (n > best) { best = n; scene = { slug: s.slug, title: s.title }; }
+    }
+    hits.push({ movie: m, score: score * (0.5 + coverage) + (scene ? best : 0), confidence, matchedOn: [...matchedOn], scene });
   }
   hits.sort((a, b) => b.score - a.score);
   // Single-token queries that only brush a plot field are noise.

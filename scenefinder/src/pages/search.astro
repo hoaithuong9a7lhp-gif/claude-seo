@@ -25,12 +25,12 @@ const LABEL = { strong: 'Strong match', possible: 'Possible match', weak: 'Weak 
             <p class="text-sm text-muted">{hits.length} result{hits.length > 1 ? 's' : ''}. Matches are based on keywords in our scene notes, so check the scene description before trusting a result.</p>
             <ul class="mt-3 space-y-3">
               {hits.map((h) => (
-                <li><a href={`/movies/${h.movie.slug}`} class="card flex gap-3 p-3 no-underline hover:border-muted" data-ev="internal_cta" data-label={`search-${h.confidence}`}>
+                <li><a href={`/movies/${h.movie.slug}${h.scene?.slug ? `#${h.scene.slug}` : ''}`} class="card flex gap-3 p-3 no-underline hover:border-muted" data-ev="internal_cta" data-label={`search-${h.confidence}`}>
                   <div class="w-16 shrink-0"><Poster title={h.movie.title} year={h.movie.year} slug={h.movie.slug} url={h.movie.poster_url} /></div>
                   <div class="min-w-0">
                     <span class={`text-xs font-semibold uppercase tracking-wide ${h.confidence === 'strong' ? 'text-ok' : 'text-warn'}`}>{LABEL[h.confidence]}</span>
                     <span class="block font-bold text-ink">{h.movie.title} <span class="font-normal text-muted">({h.movie.year})</span></span>
-                    <span class="line-clamp-2 text-sm text-muted">{h.movie.scenes[0]?.title ? `Scene: ${h.movie.scenes[0].title}. ` : ''}{h.movie.synopsis}</span>
+                    <span class="line-clamp-2 text-sm text-muted">{h.scene ? `Scene: ${h.scene.title}. ` : ''}{h.movie.synopsis}</span>
                   </div>
                 </a></li>
               ))}

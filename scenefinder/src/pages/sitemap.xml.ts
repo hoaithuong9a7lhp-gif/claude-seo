@@ -9,7 +9,7 @@ export const GET: APIRoute = async ({ site }) => {
     all<any>(`SELECT a.slug FROM actors a WHERE (SELECT COUNT(*) FROM movie_cast mc JOIN movies m ON m.id=mc.movie_id AND m.status='published' WHERE mc.actor_id=a.id) >= 3`),
     all<any>("SELECT slug, updated_at FROM guides WHERE status='published'"),
   ]);
-  const urls: [string, string?][] = [['/'], ['/movies'], ['/comedy'], ['/collections'], ['/guides'], ['/roulette'], ['/about'], ['/affiliate-disclosure'],
+  const urls: [string, string?][] = [['/'], ['/movies'], ['/comedy'], ['/collections'], ['/guides'], ['/find'], ['/roulette'], ['/about'], ['/affiliate-disclosure'],
     ...movies.map((m) => [`/movies/${m.slug}`, m.updated_at] as [string, string]),
     ...collections.map((c) => [`/collections/${c.slug}`, c.updated_at] as [string, string]),
     ...guides.map((g) => [`/guides/${g.slug}`, g.updated_at] as [string, string]),

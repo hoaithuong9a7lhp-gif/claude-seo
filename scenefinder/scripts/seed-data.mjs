@@ -10,6 +10,7 @@ import scenesA from './seed-scenes-a.mjs';
 import scenesB from './seed-scenes-b.mjs';
 import scenesC from './seed-scenes-c.mjs';
 import likeCollections from './seed-collections-like.mjs';
+import moreGuides from './seed-guides.mjs';
 
 export const DATA_SOURCE = 'seed:manual-unverified';
 
@@ -600,7 +601,7 @@ export const experiments = [
 
 // Pillar pages. Original editorial text; every factual statement is limited to what the
 // movie entries above already contain. `movies` lists the spokes of each section by title.
-export const guides = [
+const firstGuides = [
   {
     slug: 'undercover-comedy-movies',
     cluster: 'undercover-disguise',
@@ -673,3 +674,5 @@ export const guides = [
     collections: ['movies-like-white-chicks', 'buddy-cop-comedies'],
   },
 ];
+
+export const guides = [...firstGuides, ...moreGuides];
