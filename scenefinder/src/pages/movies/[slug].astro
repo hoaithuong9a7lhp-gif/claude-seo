@@ -4,7 +4,7 @@ import Poster from '../../components/Poster.astro';
 import MovieCard from '../../components/MovieCard.astro';
 import SaveButton from '../../components/SaveButton.astro';
 import WhereToWatch from '../../components/WhereToWatch.astro';
-import { getMovie, getMovieTags, getCast, getScenes, getCollectionsForMovie, loadCatalogue } from '../../lib/db';
+import { getMovie, getMovieTags, getCast, getScenes, getCollectionsForMovie, getGuidesForMovie, loadCatalogue } from '../../lib/db';
 import { resolveTrackingId } from '../../lib/affiliate';
 import { similarTo } from '../../lib/similar';
 import { movieLd, breadcrumbLd } from '../../lib/seo';
@@ -14,8 +14,8 @@ if (!movie) return new Response(null, { status: 404, statusText: 'Not found' });
 
 const utmCampaign = Astro.url.searchParams.get('utm_campaign');
 const fromSocial = !!Astro.url.searchParams.get('utm_source');
-const [tags, cast, scenes, collections, catalogue, tag] = await Promise.all([
-  getMovieTags(movie.id), getCast(movie.id), getScenes(movie.id), getCollectionsForMovie(movie.id), loadCatalogue(), resolveTrackingId(utmCampaign),
+const [tags, cast, scenes, collections, catalogue, tag, guides] = await Promise.all([
+  getMovieTags(movie.id), getCast(movie.id), getScenes(movie.id), getCollectionsForMovie(movie.id), loadCatalogue(), resolveTrackingId(utmCampaign), getGuidesForMovie(movie.id),
 ]);
 const genres = tags.filter((t) => t.kind === 'genre');
 const moods = tags.filter((t) => t.kind === 'mood');
@@ -114,6 +114,10 @@ const hasQuery = [...Astro.url.searchParams.keys()].length > 0;
           <p class="mt-4 text-sm">Featured in: {collections.map((c, i) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/collections/${c.slug}`}>{c.title}</a></>)}</p>
         )}
       </section>
+    )}
+
+    {guides.length > 0 && (
+      <p class="mt-6 text-sm">Read the guide: {guides.map((g, i) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/guides/${g.slug}`} data-ev="internal_cta" data-label="movie-guide">{g.title}</a></>)}</p>
     )}
 
     <section class="card mt-10 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">

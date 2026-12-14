@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listGuides } from '../../lib/db';
+import { breadcrumbLd } from '../../lib/seo';
+const guides = await listGuides();
+---
+<Base title="Movie Guides" description="In-depth SceneFinder guides to comedy sub-genres: what defines them, the films to know and how to choose between them."
+  ld={[breadcrumbLd(Astro.site!.toString(), [{ name: 'Home', path: '/' }, { name: 'Guides', path: '/guides' }])]}>
+  <div class="wrap max-w-3xl pt-6">
+    <h1 class="text-3xl font-extrabold">Guides</h1>
+    <p class="mt-2 text-muted">Longer reads that explain a type of comedy and connect the films, scenes and lists around it.</p>
+    <ul class="mt-6 space-y-3">
+      {guides.map((g: any) => (
+        <li><a href={`/guides/${g.slug}`} class="card block p-5 no-underline hover:border-muted">
+          <span class="block text-lg font-bold text-ink">{g.title}</span>
+          <span class="mt-1 block text-sm text-muted">{g.description}</span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

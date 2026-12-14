@@ -113,3 +113,11 @@ export const loadCatalogue = async () => {
   for (const s of scenes) byId.get(s.movie_id)?.scenes.push(s);
   return [...byId.values()];
 };
+
+// ---- guides (pillar pages) ----
+export const listGuides = () => all<any>("SELECT slug, title, description, updated_at FROM guides WHERE status='published' ORDER BY id");
+export const getGuide = (slug: string) => first<any>("SELECT * FROM guides WHERE slug = ? AND status='published'", slug);
+export const getGuideMovies = (guideId: number) =>
+  all<MovieCard>(`SELECT ${CARD} FROM guide_movies gm JOIN movies m ON m.id = gm.movie_id AND m.status='published' WHERE gm.guide_id = ?`, guideId);
+export const getGuidesForMovie = (movieId: number) =>
+  all<{ slug: string; title: string }>("SELECT g.slug, g.title FROM guide_movies gm JOIN guides g ON g.id = gm.guide_id AND g.status='published' WHERE gm.movie_id = ?", movieId);

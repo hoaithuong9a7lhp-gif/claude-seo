@@ -2,12 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import Poster from '../../components/Poster.astro';
 import SaveButton from '../../components/SaveButton.astro';
-import { getCollection, getCollectionItems } from '../../lib/db';
+import { getCollection, getCollectionItems, all } from '../../lib/db';
 import { breadcrumbLd, itemListLd } from '../../lib/seo';
 const c = await getCollection(Astro.params.slug!);
 if (!c) return new Response(null, { status: 404 });
 const items = await getCollectionItems(c.id);
 const site = Astro.site!.toString();
+// Spoke -> hub: link back to the pillar guide(s) that feature this collection.
+const guides = await all<any>("SELECT slug, title FROM guides g WHERE g.status='published' AND EXISTS (SELECT 1 FROM json_each(g.body_json, '$.collections') j WHERE j.value = ?)", c.slug);
 ---
 <Base title={c.title} description={c.intro.slice(0, 155)} ogType="article"
   ld={[breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Collections', path: '/collections' }, { name: c.title, path: `/collections/${c.slug}` }]), itemListLd(site, c.title, items)]}>
@@ -30,5 +32,6 @@ const site = Astro.site!.toString();
         </li>
       ))}
     </ol>
+    {guides.length > 0 && <p class="mt-6 text-sm">Read the guide: {guides.map((g: any, i: number) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/guides/${g.slug}`}>{g.title}</a></>)}</p>}
   </article>
 </Base>

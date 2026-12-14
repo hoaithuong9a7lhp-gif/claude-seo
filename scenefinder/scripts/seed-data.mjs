@@ -586,3 +586,79 @@ export const experiments = [
     status: 'draft',
   },
 ];
+
+// Pillar pages. Original editorial text; every factual statement is limited to what the
+// movie entries above already contain. `movies` lists the spokes of each section by title.
+export const guides = [
+  {
+    slug: 'undercover-comedy-movies',
+    cluster: 'undercover-disguise',
+    title: 'Undercover Comedy Movies: A Guide to Disguises, Fake Identities and Covers That Barely Hold',
+    description: 'A guide to undercover and disguise comedies: what the genre is, the films that define it, who each one suits, and how to tell them apart.',
+    keyword: 'undercover comedy movies',
+    intro: 'Some of the most shared comedy scenes online come from the same kind of film: somebody is pretending to be someone they are not, everyone around them believes it, and the audience is the only one in on the joke. This guide explains how undercover comedies work, sorts the best-known ones by the kind of disguise involved, and helps you work out which one a clip came from and which one to watch tonight.',
+    sections: [
+      {
+        id: 'how-it-works', h2: 'What makes an undercover comedy work',
+        paras: [
+          'Every film in this guide runs on the same engine. A character takes on a false identity for a reason that matters to them - a case, a job, their children, a pay-day - and then has to live inside it for far longer than is comfortable. The comedy does not come from the disguise itself. It comes from the gap between who the character is and who they are pretending to be, and from how close that gap keeps coming to being noticed.',
+          'That is why these films produce such shareable scenes. A good undercover set piece is self-contained: you can see the lie, you can see the person it is being told to, and you can see it about to fall apart. You do not need the rest of the plot to find it funny, which is exactly what makes a two-minute clip travel.',
+          'The films differ in three ways that are worth knowing before you pick one: who is undercover (police, a parent, a criminal), how physical the disguise is (a full-body transformation or just a cover story), and how rough the humor gets. The sections below are organised around the first of those, and the table near the end covers the third.',
+        ],
+        movies: [],
+      },
+      {
+        id: 'cops-in-the-wrong-world', h2: 'Law enforcement in a world they do not fit',
+        paras: [
+          'The most common version sends officers into a social world that is the opposite of their own. The case is rarely the point; the fish-out-of-water friction is.',
+          'White Chicks pushes the idea furthest. Two FBI agent brothers disguise themselves as a pair of wealthy socialite sisters for a weekend in the Hamptons, and the film gets its laughs from a cover that should not fool anyone and somehow fools everyone. 21 Jump Street sends two young officers back to high school and adds a twist: the social rules have changed since they left, so the one who used to be popular is now the outsider. Miss Congeniality uses a single agent rather than a pair, placing a scruffy, no-nonsense FBI agent inside a national beauty pageant.',
+          'If you saw a clip of two men disguised as women at a party, a charity auction or in a club dance-off, it is almost certainly White Chicks. A clip of adults obviously too old to be in a high-school classroom points to 21 Jump Street.',
+        ],
+        movies: ['White Chicks', '21 Jump Street', 'Miss Congeniality'],
+      },
+      {
+        id: 'personal-disguise', h2: 'Disguises for personal reasons',
+        paras: [
+          'Take away the badge and the same structure becomes more emotional. In Mrs. Doubtfire, an out-of-work actor disguises himself as an elderly British nanny so that he can keep seeing his children after a divorce. The disguise is the most complete in this guide - a full physical transformation with a different voice - and the stakes are personal rather than professional, which is why the film is remembered as warmly as it is.',
+          'The restaurant sequence, in which he has to be at two tables as two different people at once, is a textbook example of the genre: one person, one lie, and a situation designed to make the lie impossible to maintain.',
+        ],
+        movies: ['Mrs. Doubtfire'],
+      },
+      {
+        id: 'fake-identities', h2: 'Fake identities without a costume',
+        paras: [
+          'Not every cover needs prosthetics. We\'re the Millers builds an entire fake family: a small-time dealer recruits a pretend wife and two pretend children to look like wholesome holidaymakers in an RV. Nobody changes their face; they change their story, and the comedy comes from four strangers having to act like they love each other.',
+          'Bad Boys uses a swap rather than a disguise: two Miami detectives have to trade identities to protect a witness, so the family man has to play the bachelor and the bachelor has to play the family man. It is an action film first, but the swap drives most of its jokes. Central Intelligence sits at the lighter end, pulling an ordinary accountant into a spy plot alongside a relentlessly cheerful CIA agent.',
+        ],
+        movies: ['We\'re the Millers', 'Bad Boys', 'Central Intelligence'],
+      },
+      {
+        id: 'which-one', h2: 'Which one should you watch?',
+        paras: [
+          'The quickest way to choose is by how rough you want the humor to be. Each movie page has a fuller content note; the summary below uses the US rating and the tone described on those pages.',
+        ],
+        table: {
+          head: ['Movie', 'US rating', 'Who is undercover', 'Tone'],
+          rows: [
+            ['Mrs. Doubtfire', 'PG-13', 'A father, as a nanny', 'Warm, family-friendly with some innuendo'],
+            ['Miss Congeniality', 'PG-13', 'An FBI agent, in a pageant', 'Light makeover comedy'],
+            ['Central Intelligence', 'PG-13', 'An accountant pulled into a spy plot', 'Friendly odd-couple action comedy'],
+            ['White Chicks', 'PG-13', 'Two FBI agents, as socialites', 'Broad and crude; some humor has dated'],
+            ['21 Jump Street', 'R', 'Two police officers, as students', 'Self-aware, strong language and drug jokes'],
+            ['We\'re the Millers', 'R', 'A dealer and a fake family', 'Raunchy road comedy'],
+            ['Bad Boys', 'R', 'Two detectives swapping lives', 'Action first, banter second'],
+          ],
+        },
+        movies: [],
+      },
+    ],
+    faq: [
+      ['What is the movie where two FBI agents dress up as women?', 'That is White Chicks (2004), directed by Keenen Ivory Wayans. Shawn Wayans and Marlon Wayans play FBI agent brothers who go undercover as two socialite sisters.'],
+      ['What is the movie where a dad dresses up as a nanny?', 'Mrs. Doubtfire (1993), with Robin Williams as a father who disguises himself as an elderly British nanny to spend time with his children.'],
+      ['What is the movie where cops go back to high school?', '21 Jump Street (2012), with Jonah Hill and Channing Tatum as two young officers sent undercover as students.'],
+      ['Which undercover comedies are suitable for family viewing?', 'Of the films in this guide, Mrs. Doubtfire, Miss Congeniality and Central Intelligence are rated PG-13 and are the gentlest in tone. White Chicks is also PG-13 but relies on crude humor. 21 Jump Street, We\'re the Millers and Bad Boys are rated R. Check the content note on each movie page.'],
+      ['Where can I watch these movies?', 'Streaming catalogues change often and differ by country. Each movie page on SceneFinder shows where a film is available only when we have verified it, with the date we checked; otherwise it gives you direct search links to the major services.'],
+    ],
+    collections: ['movies-like-white-chicks', 'buddy-cop-comedies'],
+  },
+];

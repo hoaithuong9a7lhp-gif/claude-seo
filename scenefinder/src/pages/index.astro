@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Grid from '../components/Grid.astro';
 import SearchForm from '../components/SearchForm.astro';
-import { listFeatured, listMoods, listCollections } from '../lib/db';
-const [featured, moods, collections] = await Promise.all([listFeatured(12), listMoods(), listCollections()]);
+import { listFeatured, listMoods, listCollections, listGuides } from '../lib/db';
+const [featured, moods, collections, guides] = await Promise.all([listFeatured(12), listMoods(), listCollections(), listGuides()]);
 const site = Astro.site!.toString();
 const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'SceneFinder', url: site,
   potentialAction: { '@type': 'SearchAction', target: `${site}search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }];
@@ -51,4 +51,13 @@ const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Scene
       ))}
     </ul>
   </section>
+
+  {guides.length > 0 && (
+    <section class="wrap mt-12" aria-labelledby="guide-h">
+      <h2 id="guide-h" class="h2">Guides</h2>
+      <ul class="mt-4 space-y-3">
+        {guides.map((g: any) => <li><a href={`/guides/${g.slug}`} class="card block p-4 no-underline hover:border-muted"><span class="block text-lg font-bold text-ink">{g.title}</span><span class="text-sm text-muted">{g.description}</span></a></li>)}
+      </ul>
+    </section>
+  )}
 </Base>

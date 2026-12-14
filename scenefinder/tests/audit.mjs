@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const axeSource = require('axe-core').source;
 const BASE = process.env.BASE || 'http://localhost:4322';
-const pages = ['/movies/white-chicks-2004?utm_source=facebook&utm_campaign=page001', '/', '/collections/best-2000s-comedy-movies', '/search?q=jim+carrey', '/comedy/laugh-out-loud'];
+const pages = ['/movies/white-chicks-2004?utm_source=facebook&utm_campaign=page001', '/', '/collections/best-2000s-comedy-movies', '/search?q=jim+carrey', '/comedy/laugh-out-loud', '/guides/undercover-comedy-movies'];
 const browser = await chromium.launch();
 const out = [];
 for (const scheme of ['dark', 'light']) {

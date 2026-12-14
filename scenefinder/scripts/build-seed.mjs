@@ -10,7 +10,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { DATA_SOURCE, genres, movies, collections, providers, experiments } from './seed-data.mjs';
+import { DATA_SOURCE, genres, movies, collections, providers, experiments, guides } from './seed-data.mjs';
 
 export const slugify = (str) =>
   str
@@ -43,6 +43,15 @@ export function validate() {
       if (!titles.has(title)) errors.push(`collection ${c.slug}: unknown movie "${title}"`);
       if (!note) errors.push(`collection ${c.slug}: "${title}" has no editorial note`);
     }
+  }
+  const collectionSlugs = new Set(collections.map((c) => c.slug));
+  for (const g of guides) {
+    if (g.description.length > 160) errors.push(`guide ${g.slug}: description over 160 chars`);
+    const words = [g.intro, ...g.sections.flatMap((x) => x.paras), ...g.faq.flat()].join(' ').split(/\s+/).length;
+    if (words < 700) errors.push(`guide ${g.slug}: too thin (${words} words)`);
+    const referenced = [...g.sections.flatMap((x) => x.movies), ...g.sections.flatMap((x) => (x.table?.rows ?? []).map((r) => r[0]))];
+    for (const t of referenced) if (!titles.has(t)) errors.push(`guide ${g.slug}: unknown movie "${t}"`);
+    for (const c of g.collections) if (!collectionSlugs.has(c)) errors.push(`guide ${g.slug}: unknown collection ${c}`);
   }
   return errors;
 }
@@ -85,6 +94,12 @@ export function buildSql() {
     c.items.forEach(([title, note], i) => {
       out.push(`INSERT OR IGNORE INTO collection_items (collection_id,movie_id,position,note) VALUES ((SELECT id FROM movie_collections WHERE slug=${q(c.slug)}),${movieRef(title)},${i + 1},${q(note)});`);
     });
+  }
+  for (const g of guides) {
+    const body = { sections: g.sections, faq: g.faq.map(([q2, a2]) => ({ q: q2, a: a2 })), collections: g.collections };
+    out.push(`INSERT OR IGNORE INTO guides (slug,cluster_key,title,description,target_keyword,intro,body_json,status,published_at) VALUES (${[g.slug, g.cluster, g.title, g.description, g.keyword, g.intro, JSON.stringify(body), 'published'].map(q).join(',')},datetime('now'));`);
+    const spokes = new Set([...g.sections.flatMap((x) => x.movies), ...g.sections.flatMap((x) => (x.table?.rows ?? []).map((r) => r[0]))]);
+    for (const t of spokes) out.push(`INSERT OR IGNORE INTO guide_movies (guide_id,movie_id) VALUES ((SELECT id FROM guides WHERE slug=${q(g.slug)}),${movieRef(t)});`);
   }
   for (const e of experiments) {
     out.push(`INSERT OR IGNORE INTO experiments (key,name,hypothesis,variants,primary_metric,status,started_at) VALUES (${q(e.key)},${q(e.name)},${q(e.hypothesis)},${q(JSON.stringify(e.variants))},${q(e.metric)},${q(e.status)},${e.status === 'running' ? "datetime('now')" : 'NULL'});`);
