@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Your Watchlist" description="Movies you saved on this device." noindex>
+  <div class="wrap max-w-2xl pt-6">
+    <h1 class="text-3xl font-extrabold">Your watchlist</h1>
+    <p class="mt-1 text-sm text-muted">Saved on this device only. No account, nothing sent to our servers. Clearing your browser data removes it.</p>
+    <ul id="wl" class="mt-6 space-y-2"></ul>
+    <div id="wl-empty" class="card mt-6 hidden p-5"><p class="font-semibold">Nothing saved yet.</p><p class="mt-1 text-sm text-muted">Tap “Save to watchlist” on any movie page.</p><a class="btn-primary mt-4" href="/movies">Browse movies</a></div>
+    <noscript><p class="card mt-6 p-5">The watchlist needs JavaScript because it is stored in your browser.</p></noscript>
+  </div>
+  <script is:inline>
+    function sfRender(items) {
+      var ul = document.getElementById('wl'); ul.textContent = '';
+      document.getElementById('wl-empty').classList.toggle('hidden', items.length > 0);
+      items.forEach(function (i) {
+        if (!/^[a-z0-9-]+$/.test(i.slug)) return;
+        var li = document.createElement('li'); li.className = 'card flex items-center justify-between gap-3 p-3';
+        var a = document.createElement('a'); a.href = '/movies/' + i.slug; a.className = 'font-semibold no-underline'; a.textContent = i.title + ' (' + i.year + ')';
+        var b = document.createElement('button'); b.className = 'chip'; b.textContent = 'Remove'; b.setAttribute('data-save', ''); b.dataset.slug = i.slug; b.dataset.title = i.title; b.dataset.year = i.year;
+        li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+      });
+    }
+    document.addEventListener('sf:watchlist', function (e) { sfRender(e.detail); });
+  </script>
+</Base>

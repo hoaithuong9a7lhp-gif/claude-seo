@@ -1,0 +1,88 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run, audit } from '../../lib/db';
+import { ADMIN, s, n, oneOf, back, isDate, csvCell } from '../../lib/admin';
+const CODE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = s(f, 'action');
+  try {
+    if (action === 'add_page') {
+      const code = s(f, 'code', 40), name = s(f, 'name', 120);
+      const mon = oneOf(s(f, 'monetization_status'), ['monetized', 'in_review', 'not_eligible', 'restricted'] as const);
+      if (!code || !CODE.test(code) || !name || !mon) return back(Astro.url, 'Code (lowercase letters/digits, e.g. page001), name and status are required.', false);
+      await run('INSERT INTO facebook_pages (code, name, fb_page_id, monetization_status, primary_country) VALUES (?,?,?,?,?)', code, name, s(f, 'fb_page_id', 40), mon, s(f, 'primary_country', 2)?.toUpperCase() ?? null);
+      await audit(ADMIN, 'add_facebook_page', 'facebook_pages', code);
+      return back(Astro.url, 'Page added.');
+    }
+    if (action === 'add_video') {
+      const pageId = n(f, 'facebook_page_id'), code = s(f, 'code', 40), movieId = n(f, 'movie_id'), date = s(f, 'publish_date', 10);
+      if (!pageId || !code || !CODE.test(code) || !movieId) return back(Astro.url, 'Page, video code (e.g. video001) and movie are required.', false);
+      if (date && !isDate(date)) return back(Astro.url, 'Publish date must be YYYY-MM-DD.', false);
+      await run(`INSERT INTO facebook_videos (facebook_page_id, code, fb_video_id, movie_id, scene_id, content_category, target_country, campaign_id, publish_date) VALUES (?,?,?,?,?,?,?,?,?)`,
+        pageId, code, s(f, 'fb_video_id', 40), movieId, n(f, 'scene_id'), s(f, 'content_category', 60), s(f, 'target_country', 2)?.toUpperCase() ?? null, s(f, 'campaign_id', 60), date);
+      await audit(ADMIN, 'add_facebook_video', 'facebook_videos', code, { pageId, movieId });
+      return back(Astro.url, 'Video mapped (pending review). Approve it to export its URL.');
+    }
+    if (action === 'review') {
+      const id = n(f, 'id'), st = oneOf(s(f, 'review_status'), ['approved', 'rejected', 'pending'] as const);
+      if (!id || !st) return back(Astro.url, 'Invalid request.', false);
+      await run("UPDATE facebook_videos SET review_status = ?, updated_at = datetime('now') WHERE id = ?", st, id);
+      await audit(ADMIN, 'review_video', 'facebook_videos', id, { st });
+      return back(Astro.url, 'Review status updated.');
+    }
+  } catch (e: any) { return back(Astro.url, /UNIQUE/.test(String(e)) ? 'That code or ID already exists.' : `Could not save: ${String(e.message ?? e).slice(0, 160)}`, false); }
+  return back(Astro.url, 'Unknown action.', false);
+}
+const site = Astro.site!.toString().replace(/\/$/, '');
+const [pages, videos, movies, scenes] = await Promise.all([
+  all<any>(`SELECT p.*, (SELECT tracking_id FROM affiliate_tracking_ids t WHERE t.facebook_page_id = p.id AND t.is_active = 1) tag,
+      (SELECT COUNT(DISTINCT e.session_id) FROM traffic_events e WHERE e.utm_campaign = p.code AND e.event='pageview' AND e.day >= date('now','-28 days')) sessions28
+    FROM facebook_pages p ORDER BY p.code`),
+  all<any>(`SELECT v.*, p.code page_code, m.slug, m.title, m.status movie_status, s.slug scene_slug,
+      (SELECT COUNT(DISTINCT e.session_id) FROM traffic_events e WHERE e.utm_campaign = p.code AND e.utm_content = v.code AND e.event='pageview') sessions,
+      (SELECT COUNT(*) FROM traffic_events e WHERE e.utm_campaign = p.code AND e.utm_content = v.code AND e.event IN ('provider_click','affiliate_click')) outbound
+    FROM facebook_videos v JOIN facebook_pages p ON p.id = v.facebook_page_id LEFT JOIN movies m ON m.id = v.movie_id LEFT JOIN scenes s ON s.id = v.scene_id ORDER BY v.id DESC LIMIT 500`),
+  all<any>("SELECT id, title, year FROM movies WHERE status='published' ORDER BY title"),
+  all<any>('SELECT s.id, s.title, m.title movie FROM scenes s JOIN movies m ON m.id = s.movie_id ORDER BY m.title'),
+]);
+const urlFor = (v: any) => v.slug ? `${site}/movies/${v.slug}?utm_source=${encodeURIComponent(v.utm_source)}&utm_medium=${encodeURIComponent(v.utm_medium)}&utm_campaign=${encodeURIComponent(v.page_code)}&utm_content=${encodeURIComponent(v.code)}${v.scene_slug ? `#${v.scene_slug}` : ''}` : '';
+if (Astro.url.searchParams.get('format') === 'csv') {
+  // Export for Auto Click Web: approved videos whose movie page is published.
+  const rows = videos.filter((v) => v.review_status === 'approved' && v.movie_status === 'published');
+  const head = ['page_code', 'video_code', 'fb_video_id', 'movie', 'content_category', 'target_country', 'campaign_id', 'publish_date', 'landing_url'];
+  const csv = [head.join(','), ...rows.map((v) => [v.page_code, v.code, v.fb_video_id, v.title, v.content_category, v.target_country, v.campaign_id, v.publish_date, urlFor(v)].map(csvCell).join(','))].join('\n');
+  return new Response(csv + '\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="scenefinder-landing-urls.csv"' } });
+}
+---
+<Admin title="Facebook traffic">
+  <p class="mt-2 max-w-3xl text-sm text-muted">One canonical URL per movie; pages and videos differ only by UTM. <code>utm_campaign</code> = page code, <code>utm_content</code> = video code. Only approved videos pointing at published movies are exported.</p>
+
+  <h2 class="h2 mt-6">Pages</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Code</th><th>Name</th><th>Monetization</th><th>Country</th><th>Tracking ID</th><th>Site sessions (28d)</th></tr></thead>
+    <tbody>{pages.length ? pages.map((p) => <tr><td><code>{p.code}</code></td><td>{p.name}</td><td>{p.monetization_status}</td><td>{p.primary_country}</td><td>{p.tag ? <code>{p.tag}</code> : <a class="underline" href="/admin/affiliate">assign</a>}</td><td>{p.sessions28}</td></tr>) : <tr><td colspan="6" class="text-muted">No pages yet.</td></tr>}</tbody></table></div>
+  <form method="post" class="card mt-3 grid gap-2 p-4 md:grid-cols-6">
+    <input type="hidden" name="action" value="add_page" />
+    <input name="code" required placeholder="page001" class="field" /><input name="name" required placeholder="Page name" class="field md:col-span-2" />
+    <input name="fb_page_id" placeholder="Meta page ID (optional)" class="field" />
+    <select name="monetization_status" class="field" aria-label="Monetization status"><option value="not_eligible">not eligible</option><option value="in_review">in review</option><option value="monetized">monetized</option><option value="restricted">restricted</option></select>
+    <input name="primary_country" maxlength="2" placeholder="US" class="field" />
+    <button class="btn-primary md:col-span-6">Add page</button>
+  </form>
+
+  <div class="mt-8 flex items-end justify-between"><h2 class="h2">Videos → landing URLs</h2><a class="btn-ghost" href="?format=csv">Export approved URLs (CSV)</a></div>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Page</th><th>Video</th><th>Movie</th><th>Review</th><th>Sessions</th><th>Outbound</th><th>Landing URL</th><th></th></tr></thead>
+    <tbody>{videos.length ? videos.map((v) => <tr><td>{v.page_code}</td><td>{v.code}</td><td>{v.title}</td><td>{v.review_status}</td><td>{v.sessions}</td><td>{v.outbound}</td><td class="max-w-72 break-all text-xs"><code>{urlFor(v)}</code></td>
+      <td><form method="post" class="flex gap-1"><input type="hidden" name="action" value="review" /><input type="hidden" name="id" value={v.id} /><select name="review_status" class="rounded border border-line bg-surface-2 px-1" aria-label="Review"><option>approved</option><option>rejected</option><option>pending</option></select><button class="underline">Set</button></form></td></tr>) : <tr><td colspan="8" class="text-muted">No videos mapped yet.</td></tr>}</tbody></table></div>
+  <form method="post" class="card mt-3 grid gap-2 p-4 md:grid-cols-4">
+    <input type="hidden" name="action" value="add_video" />
+    <select name="facebook_page_id" required class="field" aria-label="Page"><option value="">Page…</option>{pages.map((p) => <option value={p.id}>{p.code} — {p.name}</option>)}</select>
+    <input name="code" required placeholder="video001" class="field" />
+    <select name="movie_id" required class="field" aria-label="Movie"><option value="">Movie…</option>{movies.map((m) => <option value={m.id}>{m.title} ({m.year})</option>)}</select>
+    <select name="scene_id" class="field" aria-label="Scene"><option value="">Scene (optional)</option>{scenes.map((x) => <option value={x.id}>{x.movie}: {x.title}</option>)}</select>
+    <input name="fb_video_id" placeholder="Meta video ID (optional)" class="field" /><input name="content_category" placeholder="Category, e.g. comedy-scene" class="field" />
+    <input name="target_country" maxlength="2" placeholder="US" class="field" /><input name="publish_date" type="date" class="field" aria-label="Publish date" />
+    <input name="campaign_id" placeholder="Campaign ID (optional)" class="field md:col-span-2" />
+    <button class="btn-primary md:col-span-2">Map video</button>
+  </form>
+</Admin>

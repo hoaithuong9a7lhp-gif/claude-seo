@@ -1,0 +1,84 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run, audit } from '../../lib/db';
+import { ADMIN, s, n, oneOf, back, isDate, usd } from '../../lib/admin';
+const SOURCES = ['facebook', 'amazon', 'display_ads', 'other_affiliate', 'sponsorship'] as const;
+const STAGES = ['estimated', 'confirmed', 'paid'] as const;
+const TAX_RESERVE = 0.3;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = s(f, 'action');
+  const a = s(f, 'period_start', 10), b = s(f, 'period_end', 10), amount = n(f, 'amount_usd');
+  if (!isDate(a) || !isDate(b) || b! < a!) return back(Astro.url, 'Period start and end must be valid dates (end on or after start).', false);
+  if (amount == null) return back(Astro.url, 'Amount is required.', false);
+  if (action === 'add_revenue') {
+    const source = oneOf(s(f, 'source'), SOURCES), stage = oneOf(s(f, 'stage'), STAGES), ds = s(f, 'data_source', 120);
+    if (!source || !stage || !ds) return back(Astro.url, 'Source, stage and "where this number came from" are required.', false);
+    await run(`INSERT INTO revenue_reports (period_start, period_end, source, stage, amount_usd, facebook_page_id, tracking_id, facebook_views, qualified_views, outbound_clicks, data_source, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      a, b, source, stage, amount, n(f, 'facebook_page_id'), s(f, 'tracking_id', 64), n(f, 'facebook_views'), n(f, 'qualified_views'), n(f, 'outbound_clicks'), ds, s(f, 'notes'));
+    await audit(ADMIN, 'add_revenue', 'revenue_reports', null, { a, b, source, stage, amount });
+    return back(Astro.url, 'Revenue row recorded.');
+  }
+  if (action === 'add_cost') {
+    const cat = s(f, 'category', 60);
+    if (!cat || amount < 0) return back(Astro.url, 'Category and a non-negative amount are required.', false);
+    await run('INSERT INTO operating_costs (period_start, period_end, category, description, amount_usd) VALUES (?,?,?,?,?)', a, b, cat, s(f, 'description'), amount);
+    await audit(ADMIN, 'add_cost', 'operating_costs', null, { a, b, cat, amount });
+    return back(Astro.url, 'Cost recorded.');
+  }
+  return back(Astro.url, 'Unknown action.', false);
+}
+const [byMonth, costs, rows, pages] = await Promise.all([
+  all<any>(`SELECT substr(period_start,1,7) month, source, stage, SUM(amount_usd) amount, SUM(facebook_views) views FROM revenue_reports GROUP BY 1,2,3`),
+  all<any>(`SELECT substr(period_start,1,7) month, SUM(amount_usd) amount FROM operating_costs GROUP BY 1`),
+  all<any>(`SELECT r.*, p.code FROM revenue_reports r LEFT JOIN facebook_pages p ON p.id = r.facebook_page_id ORDER BY r.period_start DESC, r.id DESC LIMIT 100`),
+  all<any>('SELECT id, code, name FROM facebook_pages ORDER BY code'),
+]);
+const months = [...new Set([...byMonth.map((r) => r.month), ...costs.map((c) => c.month)])].sort().reverse();
+const sum = (month: string, stage: string, source?: string) => byMonth.filter((r) => r.month === month && r.stage === stage && (!source || r.source === source)).reduce((t, r) => t + r.amount, 0);
+const pnl = months.map((month) => {
+  const confirmed = sum(month, 'confirmed'), cost = costs.find((c) => c.month === month)?.amount ?? 0, net = confirmed - cost;
+  const views = byMonth.filter((r) => r.month === month && r.stage === 'confirmed' && r.source === 'facebook').reduce((t, r) => t + (r.views ?? 0), 0);
+  return { month, estimated: sum(month, 'estimated'), confirmed, paid: sum(month, 'paid'), fb: sum(month, 'confirmed', 'facebook'), amz: sum(month, 'confirmed', 'amazon'), ads: sum(month, 'confirmed', 'display_ads'),
+    cost, net, reserve: Math.max(0, net) * TAX_RESERVE, after: net - Math.max(0, net) * TAX_RESERVE, views, star: views > 0 ? (net / views) * 1000 : null };
+});
+---
+<Admin title="Revenue intelligence">
+  <p class="mt-2 max-w-3xl text-sm text-muted">Three stages are kept apart and never added together: <strong>estimated</strong> (dashboards, unsettled), <strong>confirmed</strong> (finalised by the network) and <strong>paid</strong> (money that reached the bank). Profit, the {TAX_RESERVE * 100}% tax reserve and the North Star use <em>confirmed</em> only. Nothing on this page is a forecast.</p>
+
+  <h2 class="h2 mt-6">Monthly P&amp;L</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Month</th><th>Estimated</th><th>Confirmed</th><th>↳ Facebook</th><th>↳ Amazon</th><th>↳ Ads</th><th>Costs</th><th>Net (confirmed)</th><th>Tax reserve 30%</th><th>Net after reserve</th><th>Actual payout</th><th>FB views</th><th>Net / 1k FB views</th></tr></thead>
+    <tbody>{pnl.length ? pnl.map((r) => <tr><td>{r.month}</td><td class="text-muted">{usd(r.estimated)}</td><td class="font-semibold">{usd(r.confirmed)}</td><td>{usd(r.fb)}</td><td>{usd(r.amz)}</td><td>{usd(r.ads)}</td><td>{usd(r.cost)}</td><td class="font-semibold">{usd(r.net)}</td><td>{usd(r.reserve)}</td><td>{usd(r.after)}</td><td>{usd(r.paid)}</td><td>{r.views ? r.views.toLocaleString('en-US') : '—'}</td><td class="font-semibold text-accent">{usd(r.star)}</td></tr>) : <tr><td colspan="13" class="text-muted">No revenue or cost rows yet. Enter figures from Meta, Amazon Associates reports and your bank statements below.</td></tr>}</tbody></table></div>
+
+  <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <form method="post" class="card grid gap-2 p-4 sm:grid-cols-2">
+      <h2 class="font-bold sm:col-span-2">Add revenue row</h2><input type="hidden" name="action" value="add_revenue" />
+      <label class="text-xs text-muted">Period start<input name="period_start" type="date" required class="field" /></label>
+      <label class="text-xs text-muted">Period end<input name="period_end" type="date" required class="field" /></label>
+      <select name="source" class="field" aria-label="Source">{SOURCES.map((x) => <option>{x}</option>)}</select>
+      <select name="stage" class="field" aria-label="Stage">{STAGES.map((x) => <option>{x}</option>)}</select>
+      <input name="amount_usd" type="number" step="0.01" required placeholder="Amount USD" class="field" />
+      <input name="data_source" required placeholder="Where the number came from" class="field" />
+      <select name="facebook_page_id" class="field" aria-label="Facebook page"><option value="">All pages / n.a.</option>{pages.map((p) => <option value={p.id}>{p.code}</option>)}</select>
+      <input name="tracking_id" placeholder="Tracking ID (Amazon rows)" class="field" />
+      <input name="facebook_views" type="number" min="0" placeholder="FB views (FB rows)" class="field" />
+      <input name="qualified_views" type="number" min="0" placeholder="Qualified views" class="field" />
+      <input name="outbound_clicks" type="number" min="0" placeholder="FB outbound clicks" class="field" />
+      <input name="notes" placeholder="Notes" class="field" />
+      <button class="btn-primary sm:col-span-2">Record revenue</button>
+    </form>
+    <form method="post" class="card grid content-start gap-2 p-4 sm:grid-cols-2">
+      <h2 class="font-bold sm:col-span-2">Add operating cost</h2><input type="hidden" name="action" value="add_cost" />
+      <label class="text-xs text-muted">Period start<input name="period_start" type="date" required class="field" /></label>
+      <label class="text-xs text-muted">Period end<input name="period_end" type="date" required class="field" /></label>
+      <input name="category" required placeholder="Category, e.g. hosting, data licence" class="field" />
+      <input name="amount_usd" type="number" step="0.01" min="0" required placeholder="Amount USD" class="field" />
+      <input name="description" placeholder="Description" class="field sm:col-span-2" />
+      <button class="btn-primary sm:col-span-2">Record cost</button>
+    </form>
+  </div>
+
+  <h2 class="h2 mt-8">Ledger (latest 100)</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Period</th><th>Source</th><th>Stage</th><th>Amount</th><th>Page</th><th>Tracking ID</th><th>FB views</th><th>Qualified</th><th>Effective RPM</th><th>Data source</th></tr></thead>
+    <tbody>{rows.length ? rows.map((r) => <tr><td>{r.period_start} → {r.period_end}</td><td>{r.source}</td><td>{r.stage}</td><td>{usd(r.amount_usd)}</td><td>{r.code}</td><td>{r.tracking_id}</td><td>{r.facebook_views?.toLocaleString('en-US')}</td><td>{r.qualified_views?.toLocaleString('en-US')}</td><td>{r.source === 'facebook' && r.facebook_views ? usd((r.amount_usd / r.facebook_views) * 1000) : ''}</td><td>{r.data_source}</td></tr>) : <tr><td colspan="10" class="text-muted">Empty.</td></tr>}</tbody></table></div>
+</Admin>

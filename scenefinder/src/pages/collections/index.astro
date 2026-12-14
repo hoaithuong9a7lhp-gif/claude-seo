@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listCollections } from '../../lib/db';
+const collections = await listCollections();
+---
+<Base title="Movie Collections" description="Hand-picked comedy lists with a reason for every film on them.">
+  <div class="wrap pt-6">
+    <h1 class="text-3xl font-extrabold">Collections</h1>
+    <p class="mt-2 text-muted">Hand-picked lists. Every film comes with the reason it is there.</p>
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+      {collections.map((c: any) => (
+        <li><a href={`/collections/${c.slug}`} class="card block p-5 no-underline hover:border-muted">
+          <span class="block text-lg font-bold text-ink">{c.title}</span>
+          <span class="mt-1 line-clamp-2 block text-sm text-muted">{c.intro}</span>
+          <span class="mt-2 block text-xs text-muted">{c.n} movies</span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

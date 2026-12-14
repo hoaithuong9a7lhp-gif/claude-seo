@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+
+/* Design tokens. Dark is the default; light follows the OS unless the user picks one. */
+:root {
+  color-scheme: dark;
+  --bg: #101114; --surface: #191b20; --surface-2: #23262d; --text: #f8fafc; --muted: #a1a1aa;
+  --accent: #e7c66b; --accent-ink: #1a1606; --border: #2c3038; --ok: #7dd3a0; --warn: #f0b45a;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #faf9f6; --surface: #ffffff; --surface-2: #f0eee9; --text: #14151a; --muted: #55585f;
+  --accent: #765807; --accent-ink: #ffffff; --border: #dcd8cf; --ok: #1f7a4a; --warn: #9a5b00;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --bg: #faf9f6; --surface: #ffffff; --surface-2: #f0eee9; --text: #14151a; --muted: #55585f;
+    --accent: #765807; --accent-ink: #ffffff; --border: #dcd8cf; --ok: #1f7a4a; --warn: #9a5b00;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2);
+  --color-ink: var(--text); --color-muted: var(--muted); --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink); --color-line: var(--border); --color-ok: var(--ok); --color-warn: var(--warn);
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+  body { font-family: var(--font-sans); line-height: 1.55; min-height: 100dvh; }
+  h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+  a { text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-5xl px-4 sm:px-6; }
+  .card { @apply rounded-2xl border border-line bg-surface; }
+  .btn-primary { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold no-underline transition-colors bg-accent text-accent-ink hover:opacity-90; }
+  .btn-ghost { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold no-underline transition-colors border border-line bg-surface-2 text-ink hover:border-muted; }
+  .chip { @apply inline-flex min-h-9 items-center rounded-full border border-line bg-surface-2 px-3 text-sm text-ink no-underline hover:border-muted; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-accent; }
+  .h2 { @apply text-xl font-bold sm:text-2xl; }
+  .prose-sf p { @apply mt-3 text-[1.02rem] text-ink/90; }
+  .prose-sf h2 { @apply mt-8 text-xl font-bold; }
+  .prose-sf ul { @apply mt-3 list-disc space-y-1 pl-5; }
+  .prose-sf a { @apply text-accent underline; }
+  .field { @apply min-h-11 w-full rounded-lg border border-line bg-surface-2 px-3 text-ink; }
+  .tbl { @apply w-full text-left text-sm; }
+  .tbl th { @apply border-b border-line px-2 py-2 font-semibold text-muted; }
+  .tbl td { @apply border-b border-line/60 px-2 py-2 align-top; }
+}

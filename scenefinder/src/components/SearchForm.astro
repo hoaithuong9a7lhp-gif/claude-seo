@@ -1,0 +1,10 @@
+---
+interface Props { q?: string; autofocus?: boolean }
+const { q = '', autofocus = false } = Astro.props;
+---
+<form action="/search" method="get" role="search" class="flex gap-2">
+  <label class="sr-only" for="q">Describe the scene or type a movie title</label>
+  <input id="q" name="q" type="search" value={q} required minlength="2" maxlength="160" autofocus={autofocus} enterkeyhint="search"
+    placeholder="Describe the scene, or type a title or actor" class="field min-h-12 flex-1 rounded-xl text-base" />
+  <button class="btn-primary shrink-0">Find it</button>
+</form>

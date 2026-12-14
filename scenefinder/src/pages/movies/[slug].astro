@@ -1,0 +1,133 @@
+---
+import Base from '../../layouts/Base.astro';
+import Poster from '../../components/Poster.astro';
+import MovieCard from '../../components/MovieCard.astro';
+import SaveButton from '../../components/SaveButton.astro';
+import WhereToWatch from '../../components/WhereToWatch.astro';
+import { getMovie, getMovieTags, getCast, getScenes, getCollectionsForMovie, loadCatalogue } from '../../lib/db';
+import { resolveTrackingId } from '../../lib/affiliate';
+import { similarTo } from '../../lib/similar';
+import { movieLd, breadcrumbLd } from '../../lib/seo';
+
+const movie = await getMovie(Astro.params.slug!);
+if (!movie) return new Response(null, { status: 404, statusText: 'Not found' });
+
+const utmCampaign = Astro.url.searchParams.get('utm_campaign');
+const fromSocial = !!Astro.url.searchParams.get('utm_source');
+const [tags, cast, scenes, collections, catalogue, tag] = await Promise.all([
+  getMovieTags(movie.id), getCast(movie.id), getScenes(movie.id), getCollectionsForMovie(movie.id), loadCatalogue(), resolveTrackingId(utmCampaign),
+]);
+const genres = tags.filter((t) => t.kind === 'genre');
+const moods = tags.filter((t) => t.kind === 'mood');
+const self = catalogue.find((m) => m.id === movie.id);
+const similar = self ? similarTo(self, catalogue, 6) : [];
+const country = Astro.locals.country;
+const site = Astro.site!.toString();
+const stickyOn = (Astro.locals.variants?.sticky_cta ?? 'on') === 'on';
+const title = `${movie.title} (${movie.year}): Where to Watch, Cast & Scenes Explained`;
+const fullDesc = `Where to watch ${movie.title} (${movie.year}), who is in it${scenes.length ? ', the scene everyone shares explained' : ''} and similar movies. ${movie.synopsis}`;
+const description = fullDesc.length <= 158 ? fullDesc : fullDesc.slice(0, 158).replace(/\s+\S*$/, '') + '…';
+const hasQuery = [...Astro.url.searchParams.keys()].length > 0;
+---
+<Base title={title} description={description} canonicalPath={`/movies/${movie.slug}`} noindex={hasQuery && Astro.url.searchParams.has('country')}
+  movieId={movie.id} trackingTag={tag} ogType="video.movie"
+  ld={[movieLd(site, movie, cast, genres.map((g) => g.name)), breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Movies', path: '/movies' }, { name: movie.title, path: `/movies/${movie.slug}` }])]}>
+  <article class="wrap pt-4">
+    <nav aria-label="Breadcrumb" class="text-xs text-muted"><a href="/">Home</a> › <a href="/movies">Movies</a> › <span aria-current="page">{movie.title}</span></nav>
+
+    <header class="mt-3 flex gap-4">
+      <div class="w-24 shrink-0 sm:w-40"><Poster title={movie.title} year={movie.year} slug={movie.slug} url={movie.poster_url} eager /></div>
+      <div class="min-w-0">
+        {fromSocial && <p class="eyebrow">Found the movie you were looking for</p>}
+        <h1 class="mt-1 text-2xl font-extrabold sm:text-4xl">{movie.title} <span class="font-semibold text-muted">({movie.year})</span></h1>
+        <p class="mt-1 text-sm text-muted">
+          {[movie.runtime_min ? `${Math.floor(movie.runtime_min / 60)}h ${movie.runtime_min % 60}m` : null, movie.mpa_rating, genres.slice(0, 3).map((g) => g.name).join(', ')].filter(Boolean).join(' · ')}
+        </p>
+        <p class="mt-1 line-clamp-2 text-sm text-muted">With {cast.slice(0, 3).map((c) => c.name).join(', ')}</p>
+        <div class="mt-3 hidden gap-2 sm:flex">
+          <a href="#watch" class="btn-primary" data-ev="internal_cta" data-label="hero-watch">Where to watch</a>
+          <SaveButton slug={movie.slug} title={movie.title} year={movie.year} />
+        </div>
+      </div>
+    </header>
+
+    <div class="mt-4"><WhereToWatch movie={movie} country={country} tag={tag} /></div>
+
+    {scenes.length > 0 && (
+      <section class="mt-8" aria-labelledby="scenes-h">
+        <h2 id="scenes-h" class="h2">{scenes.length > 1 ? 'The scenes people share' : 'About this scene'}</h2>
+        <div class="mt-3 space-y-4">
+          {scenes.map((s: any) => (
+            <div class="card p-4 sm:p-6" id={s.slug}>
+              <h3 class="text-lg font-bold">{s.title}</h3>
+              {s.characters && <p class="mt-1 text-sm text-muted">In the scene: {s.characters}</p>}
+              {s.has_spoilers ? (
+                <details class="mt-3">
+                  <summary class="chip cursor-pointer border-warn text-warn">Spoiler warning — tap to read</summary>
+                  <div class="prose-sf"><p><strong>The set-up.</strong> {s.context}</p><p><strong>What happens.</strong> {s.what_happens}</p><p><strong>Why it works.</strong> {s.why_it_works}</p></div>
+                </details>
+              ) : (
+                <div class="prose-sf"><p><strong>The set-up.</strong> {s.context}</p><p><strong>What happens.</strong> {s.what_happens}</p><p><strong>Why it works.</strong> {s.why_it_works}</p></div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="mt-8" aria-labelledby="about-h">
+      <h2 id="about-h" class="h2">What it's about</h2>
+      <p class="mt-3 text-[1.02rem] text-ink/90">{movie.synopsis}</p>
+    </section>
+
+    <section class="mt-8" aria-labelledby="worth-h">
+      <h2 id="worth-h" class="h2">Is it worth watching?</h2>
+      <dl class="mt-3 grid gap-3 sm:grid-cols-3">
+        <div class="card p-4"><dt class="eyebrow">Comedy style</dt><dd class="mt-2 text-sm">{movie.comedy_style}</dd></div>
+        <div class="card p-4"><dt class="eyebrow">Good for</dt><dd class="mt-2 text-sm">{movie.good_for}</dd></div>
+        <div class="card p-4"><dt class="eyebrow">Heads-up</dt><dd class="mt-2 text-sm">{movie.mpa_rating ? `Rated ${movie.mpa_rating}. ` : ''}{movie.heads_up}</dd></div>
+      </dl>
+      <p class="mt-2 text-xs text-muted">This is an editorial description, not a score. SceneFinder does not publish ratings.</p>
+      {moods.length > 0 && <ul class="mt-3 flex flex-wrap gap-2">{moods.map((m) => <li><a class="chip" href={`/comedy/${m.slug}`}>{m.name}</a></li>)}</ul>}
+    </section>
+
+    <section class="mt-8" aria-labelledby="cast-h">
+      <h2 id="cast-h" class="h2">Cast</h2>
+      <ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+        {cast.map((c) => (
+          <li class="text-sm">
+            {c.movie_count > 1 ? <a class="font-semibold underline" href={`/actors/${c.slug}`}>{c.name}</a> : <span class="font-semibold">{c.name}</span>}
+            {c.character_name && <span class="block text-muted">{c.character_name}</span>}
+          </li>
+        ))}
+      </ul>
+      {movie.director && <p class="mt-3 text-sm text-muted">Directed by {movie.director}</p>}
+    </section>
+
+    {similar.length > 0 && (
+      <section class="mt-10" aria-labelledby="similar-h">
+        <h2 id="similar-h" class="h2">More movies like {movie.title}</h2>
+        <ul class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {similar.map((r) => <li><MovieCard movie={r.movie} note={r.reasons[0]} cta="similar" /></li>)}
+        </ul>
+        {collections.length > 0 && (
+          <p class="mt-4 text-sm">Featured in: {collections.map((c, i) => <>{i > 0 && ', '}<a class="text-accent underline" href={`/collections/${c.slug}`}>{c.title}</a></>)}</p>
+        )}
+      </section>
+    )}
+
+    <section class="card mt-10 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div><h2 class="text-lg font-bold">Not watching tonight?</h2><p class="text-sm text-muted">Save it to your watchlist. No account needed — it stays on this device.</p></div>
+      <SaveButton slug={movie.slug} title={movie.title} year={movie.year} class="btn-primary" />
+    </section>
+  </article>
+
+  {stickyOn && (
+    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 px-4 pt-2 backdrop-blur sm:hidden" style="padding-bottom:max(0.5rem,env(safe-area-inset-bottom))">
+      <div class="flex gap-2">
+        <a href="#watch" class="btn-primary flex-1" data-ev="internal_cta" data-label="sticky-watch">Where to watch</a>
+        <SaveButton slug={movie.slug} title={movie.title} year={movie.year} compact />
+      </div>
+    </div>
+  )}
+</Base>

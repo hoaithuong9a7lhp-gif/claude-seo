@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import SearchForm from '../components/SearchForm.astro';
+Astro.response.status = 404;
+---
+<Base title="Page not found" noindex>
+  <div class="wrap max-w-xl pt-12">
+    <h1 class="text-3xl font-extrabold">We couldn't find that page</h1>
+    <p class="mt-2 text-muted">The link may be old, or the movie isn't in our guide yet. Try searching for it:</p>
+    <div class="mt-5"><SearchForm /></div>
+    <p class="mt-4"><a class="underline" href="/movies">Browse all movies</a></p>
+  </div>
+</Base>

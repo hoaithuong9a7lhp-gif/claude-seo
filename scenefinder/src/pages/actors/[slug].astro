@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import Grid from '../../components/Grid.astro';
+import { first, all } from '../../lib/db';
+import { breadcrumbLd } from '../../lib/seo';
+const actor = await first<any>('SELECT * FROM actors WHERE slug = ?', Astro.params.slug);
+if (!actor) return new Response(null, { status: 404 });
+const movies = await all<any>(
+  `SELECT m.id, m.slug, m.title, m.year, m.poster_url, mc.character_name AS note FROM movie_cast mc
+   JOIN movies m ON m.id = mc.movie_id AND m.status='published' WHERE mc.actor_id = ? ORDER BY m.year DESC`, actor.id);
+if (!movies.length) return new Response(null, { status: 404 });
+const site = Astro.site!.toString();
+---
+<Base title={`${actor.name} Comedy Movies`} description={`Comedies featuring ${actor.name} in the SceneFinder guide, with where to watch each one.`} noindex={movies.length < 3}
+  ld={[breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: actor.name, path: `/actors/${actor.slug}` }]), { '@context': 'https://schema.org', '@type': 'Person', name: actor.name, url: `${site}actors/${actor.slug}` }]}>
+  <div class="wrap pt-6">
+    <h1 class="text-3xl font-extrabold">{actor.name}</h1>
+    <p class="mt-2 text-muted">{movies.length} {movies.length === 1 ? 'movie' : 'movies'} in our guide. This is not a complete filmography.</p>
+    <div class="mt-6"><Grid movies={movies} cta="actor" /></div>
+  </div>
+</Base>

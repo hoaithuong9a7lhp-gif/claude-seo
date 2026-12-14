@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import Grid from '../../components/Grid.astro';
+import { first, listByTag } from '../../lib/db';
+import { breadcrumbLd, itemListLd } from '../../lib/seo';
+const mood = await first<any>("SELECT * FROM genres WHERE slug = ? AND kind = 'mood'", Astro.params.mood);
+if (!mood) return new Response(null, { status: 404 });
+const movies = await listByTag(mood.slug);
+const site = Astro.site!.toString();
+---
+<Base title={`${mood.name} Comedy Movies`} description={mood.description} noindex={movies.length < 4}
+  ld={[breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Moods', path: '/comedy' }, { name: mood.name, path: `/comedy/${mood.slug}` }]), itemListLd(site, `${mood.name} comedies`, movies)]}>
+  <div class="wrap pt-6">
+    <nav aria-label="Breadcrumb" class="text-xs text-muted"><a href="/">Home</a> › <a href="/comedy">Moods</a> › <span aria-current="page">{mood.name}</span></nav>
+    <h1 class="mt-2 text-3xl font-extrabold">{mood.name} comedies</h1>
+    <p class="mt-2 max-w-2xl text-muted">{mood.description}</p>
+    <div class="mt-6"><Grid movies={movies} cta="mood" /></div>
+    <p class="mt-8"><a class="btn-ghost" href={`/roulette?mood=${mood.slug}`}>Pick one for me</a></p>
+  </div>
+</Base>

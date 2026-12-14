@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import Grid from '../../components/Grid.astro';
+import { listMovies, countMovies } from '../../lib/db';
+import { breadcrumbLd } from '../../lib/seo';
+const PER = 24;
+const total = await countMovies();
+const pages = Math.max(1, Math.ceil(total / PER));
+const raw = Number(Astro.url.searchParams.get('page') ?? '1');
+if (!Number.isInteger(raw) || raw < 1 || raw > pages) return new Response(null, { status: 404 });
+const movies = await listMovies(PER, (raw - 1) * PER);
+const canonical = raw === 1 ? '/movies' : `/movies?page=${raw}`;
+---
+<Base title={`Comedy Movies A–Z${raw > 1 ? ` — Page ${raw}` : ''}`} description="Browse every movie in the SceneFinder guide: scenes explained, cast and where to watch." canonicalPath={canonical}
+  ld={[breadcrumbLd(Astro.site!.toString(), [{ name: 'Home', path: '/' }, { name: 'Movies', path: '/movies' }])]}>
+  <div class="wrap pt-6">
+    <h1 class="text-3xl font-extrabold">Movies A–Z</h1>
+    <p class="mt-1 text-muted">{total} movies in the guide.</p>
+    <div class="mt-6"><Grid movies={movies} cta="index" /></div>
+    {pages > 1 && (
+      <nav aria-label="Pagination" class="mt-8 flex items-center justify-between">
+        {raw > 1 ? <a class="btn-ghost" rel="prev" href={raw === 2 ? '/movies' : `/movies?page=${raw - 1}`}>← Previous</a> : <span />}
+        <span class="text-sm text-muted">Page {raw} of {pages}</span>
+        {raw < pages ? <a class="btn-ghost" rel="next" href={`/movies?page=${raw + 1}`}>Next →</a> : <span />}
+      </nav>
+    )}
+  </div>
+</Base>

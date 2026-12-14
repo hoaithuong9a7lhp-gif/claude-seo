@@ -1,0 +1,52 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run, audit } from '../../lib/db';
+import { ADMIN, s, n, oneOf, back, pct } from '../../lib/admin';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const id = n(f, 'id'), status = oneOf(s(f, 'status'), ['draft', 'running', 'paused', 'completed'] as const);
+  if (!id || !status) return back(Astro.url, 'Invalid request.', false);
+  await run(`UPDATE experiments SET status = ?1, started_at = CASE WHEN ?1 = 'running' AND started_at IS NULL THEN datetime('now') ELSE started_at END,
+             ended_at = CASE WHEN ?1 = 'completed' THEN datetime('now') ELSE ended_at END, updated_at = datetime('now') WHERE id = ?2`, status, id);
+  await audit(ADMIN, 'experiment_status', 'experiments', id, { status });
+  return back(Astro.url, 'Experiment updated.');
+}
+const experiments = await all<any>('SELECT * FROM experiments ORDER BY id');
+const results: Record<string, any[]> = {};
+for (const e of experiments) {
+  // Unit of analysis = session that saw a movie page while assigned to the variant.
+  results[e.key] = await all<any>(
+    `SELECT json_extract(variants, '$.' || ?1) variant,
+        COUNT(DISTINCT CASE WHEN event='pageview' AND movie_id IS NOT NULL THEN session_id END) sessions,
+        COUNT(DISTINCT CASE WHEN event='engaged' THEN session_id END) engaged,
+        COUNT(DISTINCT CASE WHEN event IN ('provider_click','affiliate_click') THEN session_id END) clickers,
+        SUM(event='affiliate_click') aff
+     FROM traffic_events WHERE json_extract(variants, '$.' || ?1) IS NOT NULL AND ts >= COALESCE(?2, '0') GROUP BY 1 ORDER BY 1`, e.key, e.started_at);
+}
+// Two-proportion z-test; reported as a guide, not an automatic decision.
+const z = (a: any, b: any) => {
+  if (!a || !b || a.sessions < 100 || b.sessions < 100) return null;
+  const p1 = a.clickers / a.sessions, p2 = b.clickers / b.sessions, p = (a.clickers + b.clickers) / (a.sessions + b.sessions);
+  const se = Math.sqrt(p * (1 - p) * (1 / a.sessions + 1 / b.sessions));
+  return se ? (p2 - p1) / se : null;
+};
+---
+<Admin title="A/B experiments">
+  <p class="mt-2 max-w-3xl text-sm text-muted">Visitors are split by a hash of their daily anonymous code, so no cookie is involved. Click-through is a leading indicator only: declare a winner on confirmed earnings per visitor and net profit once Amazon reports are in. Variants must never mislead (no availability claims we have not verified).</p>
+  {experiments.map((e) => {
+    const r = results[e.key]; const zz = r.length === 2 ? z(r[0], r[1]) : null;
+    return (
+      <section class="card mt-4 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold">{e.name} <code class="text-sm text-muted">{e.key}</code></h2>
+          <form method="post" class="flex items-center gap-2 text-sm"><input type="hidden" name="id" value={e.id} />
+            <select name="status" class="rounded border border-line bg-surface-2 px-2 py-1" aria-label="Status">{['draft', 'running', 'paused', 'completed'].map((x) => <option selected={x === e.status}>{x}</option>)}</select><button class="underline">Set</button></form>
+        </div>
+        <p class="mt-1 text-sm text-muted">{e.hypothesis} · Variants: {JSON.parse(e.variants).join(' vs ')} (first is control) · Started: {e.started_at ?? 'not started'}</p>
+        <table class="tbl mt-3"><thead><tr><th>Variant</th><th>Movie-page sessions</th><th>Engaged</th><th>Sessions with outbound click</th><th>Outbound CTR</th><th>Affiliate clicks</th></tr></thead>
+          <tbody>{r.length ? r.map((x) => <tr><td>{x.variant}</td><td>{x.sessions}</td><td>{pct(x.engaged, x.sessions)}</td><td>{x.clickers}</td><td>{pct(x.clickers, x.sessions)}</td><td>{x.aff ?? 0}</td></tr>) : <tr><td colspan="6" class="text-muted">No data yet.</td></tr>}</tbody></table>
+        <p class="mt-2 text-xs text-muted">{zz == null ? 'Significance: not enough data (needs at least 100 sessions per variant).' : `z = ${zz.toFixed(2)} — ${Math.abs(zz) >= 1.96 ? 'difference is statistically significant at 95%' : 'not significant at 95%; keep running'}.`}</p>
+      </section>
+    );
+  })}
+</Admin>

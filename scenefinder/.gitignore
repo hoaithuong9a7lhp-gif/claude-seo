@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.cloudflare/
+.dev.vars
+db/seed.sql
+*.log
+.env.production

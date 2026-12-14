@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listMoods } from '../../lib/db';
+const moods = (await listMoods()).filter((m: any) => m.n > 0);
+---
+<Base title="Find a Comedy by Mood" description="Pick a mood — laugh-out-loud, feel-good, dark humor, family night — and find a comedy to match.">
+  <div class="wrap pt-6">
+    <h1 class="text-3xl font-extrabold">Find a comedy by mood</h1>
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+      {moods.map((m: any) => (
+        <li><a href={`/comedy/${m.slug}`} class="card block p-4 no-underline hover:border-muted">
+          <span class="block text-lg font-bold text-ink">{m.name}</span>
+          <span class="text-sm text-muted">{m.description} · {m.n} movies</span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

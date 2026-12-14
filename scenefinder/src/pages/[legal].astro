@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { env } from 'cloudflare:workers';
+import { legalPages } from '../data/legal';
+const page = legalPages(env.CONTACT_EMAIL || '')[Astro.params.legal!];
+if (!page) return Astro.rewrite('/404');
+---
+<Base title={page.title} description={page.description}>
+  <article class="wrap prose-sf max-w-2xl pt-6">
+    <h1 class="text-3xl font-extrabold">{page.title}</h1>
+    <Fragment set:html={page.html} />
+  </article>
+</Base>

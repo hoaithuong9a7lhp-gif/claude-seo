@@ -1,0 +1,10 @@
+---
+import Poster from './Poster.astro';
+interface Props { movie: { slug: string; title: string; year: number; poster_url?: string | null }; note?: string | null; cta?: string }
+const { movie, note, cta } = Astro.props;
+---
+<a href={`/movies/${movie.slug}`} class="group block no-underline" data-ev="internal_cta" data-label={cta ?? 'card'}>
+  <Poster title={movie.title} year={movie.year} slug={movie.slug} url={movie.poster_url} />
+  <span class="mt-2 block text-sm font-semibold text-ink group-hover:text-accent">{movie.title}</span>
+  <span class="block text-xs text-muted">{movie.year}{note ? ` · ${note}` : ''}</span>
+</a>

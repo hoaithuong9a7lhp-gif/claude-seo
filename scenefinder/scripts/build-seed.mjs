@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+/**
+ * Build db/seed.sql from scripts/seed-data.mjs.
+ *
+ * Usage: node scripts/build-seed.mjs
+ * Output: db/seed.sql (idempotent: INSERT OR IGNORE, safe to re-run).
+ * Validates the dataset first (duplicates, unknown tags, broken collection references)
+ * and exits non-zero on any problem.
+ */
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { DATA_SOURCE, genres, movies, collections, providers, experiments } from './seed-data.mjs';
+
+export const slugify = (str) =>
+  str
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/['’.:,!?]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const q = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+
+export function validate() {
+  const errors = [];
+  const tagSlugs = new Set(genres.map((g) => g[1]));
+  const seen = new Set();
+  for (const mv of movies) {
+    const slug = `${slugify(mv.title)}-${mv.year}`;
+    if (seen.has(slug)) errors.push(`duplicate movie ${slug}`);
+    seen.add(slug);
+    for (const t of mv.tags) if (!tagSlugs.has(t)) errors.push(`${slug}: unknown tag ${t}`);
+    if (!mv.synopsis || !mv.style) errors.push(`${slug}: missing editorial text`);
+    if (!mv.tags.some((t) => genres.find((g) => g[1] === t && g[0] === 'mood'))) errors.push(`${slug}: no mood tag`);
+  }
+  const titles = new Set(movies.map((mv) => mv.title));
+  for (const c of collections) {
+    if (c.intro.length < 200) errors.push(`collection ${c.slug}: intro too thin`);
+    for (const [title, note] of c.items) {
+      if (!titles.has(title)) errors.push(`collection ${c.slug}: unknown movie "${title}"`);
+      if (!note) errors.push(`collection ${c.slug}: "${title}" has no editorial note`);
+    }
+  }
+  return errors;
+}
+
+export function buildSql() {
+  const out = ['PRAGMA foreign_keys = ON;'];
+  genres.forEach(([kind, slug, name, desc], i) => {
+    out.push(`INSERT OR IGNORE INTO genres (slug,name,kind,description,sort_order) VALUES (${q(slug)},${q(name)},${q(kind)},${q(desc)},${i});`);
+  });
+  providers.forEach(([slug, name, home, tpl, amazon], i) => {
+    out.push(`INSERT OR IGNORE INTO streaming_providers (slug,name,homepage_url,search_url_template,is_amazon,sort_order) VALUES (${q(slug)},${q(name)},${q(home)},${q(tpl)},${amazon},${i});`);
+  });
+  const movieRef = (title) => `(SELECT id FROM movies WHERE title=${q(title)})`;
+  for (const mv of movies) {
+    const slug = `${slugify(mv.title)}-${mv.year}`;
+    const featured = mv.scenes.length ? 1 : 0;
+    out.push(
+      `INSERT OR IGNORE INTO movies (slug,title,year,runtime_min,mpa_rating,director,synopsis,comedy_style,good_for,heads_up,status,is_featured,data_source,is_demo) VALUES (${[
+        slug, mv.title, mv.year, mv.runtime, mv.rating, mv.director, mv.synopsis, mv.style, mv.goodFor, mv.headsUp, 'published', featured, DATA_SOURCE, 1,
+      ].map(q).join(',')});`,
+    );
+    const mid = `(SELECT id FROM movies WHERE slug=${q(slug)})`;
+    for (const t of mv.tags) {
+      out.push(`INSERT OR IGNORE INTO movie_genres (movie_id,genre_id) VALUES (${mid},(SELECT id FROM genres WHERE slug=${q(t)}));`);
+    }
+    mv.cast.forEach(([name, character], i) => {
+      out.push(`INSERT OR IGNORE INTO actors (slug,name,data_source) VALUES (${q(slugify(name))},${q(name)},${q(DATA_SOURCE)});`);
+      out.push(`INSERT OR IGNORE INTO movie_cast (movie_id,actor_id,character_name,billing_order) VALUES (${mid},(SELECT id FROM actors WHERE slug=${q(slugify(name))}),${q(character)},${i});`);
+    });
+    for (const sc of mv.scenes) {
+      out.push(
+        `INSERT OR IGNORE INTO scenes (slug,movie_id,title,context,what_happens,why_it_works,characters,keywords,has_spoilers,status,data_source) VALUES (${[
+          slugify(sc.title),
+        ].map(q)},${mid},${[sc.title, sc.context, sc.what, sc.why, sc.characters, sc.keywords, sc.spoilers, 'published', 'editorial'].map(q).join(',')});`,
+      );
+    }
+  }
+  for (const c of collections) {
+    out.push(`INSERT OR IGNORE INTO movie_collections (slug,title,intro,status) VALUES (${q(c.slug)},${q(c.title)},${q(c.intro)},'published');`);
+    c.items.forEach(([title, note], i) => {
+      out.push(`INSERT OR IGNORE INTO collection_items (collection_id,movie_id,position,note) VALUES ((SELECT id FROM movie_collections WHERE slug=${q(c.slug)}),${movieRef(title)},${i + 1},${q(note)});`);
+    });
+  }
+  for (const e of experiments) {
+    out.push(`INSERT OR IGNORE INTO experiments (key,name,hypothesis,variants,primary_metric,status,started_at) VALUES (${q(e.key)},${q(e.name)},${q(e.hypothesis)},${q(JSON.stringify(e.variants))},${q(e.metric)},${q(e.status)},${e.status === 'running' ? "datetime('now')" : 'NULL'});`);
+  }
+  return out.join('\n') + '\n';
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const errors = validate();
+  if (errors.length) {
+    console.error(JSON.stringify({ ok: false, errors }, null, 2));
+    process.exit(1);
+  }
+  const target = join(dirname(fileURLToPath(import.meta.url)), '..', 'db', 'seed.sql');
+  writeFileSync(target, buildSql());
+  console.log(JSON.stringify({ ok: true, movies: movies.length, collections: collections.length, file: 'db/seed.sql' }));
+}

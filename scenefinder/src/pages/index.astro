@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import Grid from '../components/Grid.astro';
+import SearchForm from '../components/SearchForm.astro';
+import { listFeatured, listMoods, listCollections } from '../lib/db';
+const [featured, moods, collections] = await Promise.all([listFeatured(12), listMoods(), listCollections()]);
+const site = Astro.site!.toString();
+const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'SceneFinder', url: site,
+  potentialAction: { '@type': 'SearchAction', target: `${site}search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }];
+---
+<Base title="SceneFinder — Saw a scene? Find the movie." description="Saw a funny movie scene online? SceneFinder tells you which movie it is, what the scene is about, where to watch it legally and what to watch next." ld={ld}>
+  <section class="wrap pt-10 sm:pt-16">
+    <p class="eyebrow">Movie discovery &amp; streaming guide</p>
+    <h1 class="mt-2 max-w-2xl text-4xl font-extrabold sm:text-6xl">Saw a scene? Find the movie.</h1>
+    <p class="mt-4 max-w-xl text-lg text-muted">Tell us what happened in the clip. We'll help you name the film, explain the scene and point you to where you can watch it legally.</p>
+    <div class="mt-6 max-w-xl"><SearchForm /></div>
+    <p class="mt-2 text-sm text-muted">Try: <a class="underline" href="/search?q=two+FBI+agents+dress+up+as+women">two FBI agents dress up as women</a></p>
+  </section>
+
+  <section class="wrap mt-12" aria-labelledby="scenes-h">
+    <h2 id="scenes-h" class="h2">Scenes people keep asking about</h2>
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {featured.slice(0, 6).map((m) => (
+        <li><a href={`/movies/${m.slug}`} class="card block p-4 no-underline hover:border-muted" data-ev="internal_cta" data-label="home-scene">
+          <span class="block font-semibold text-ink">{m.scene_title}</span>
+          <span class="mt-1 block text-sm text-muted">{m.title} ({m.year})</span>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap mt-12" aria-labelledby="mood-h">
+    <h2 id="mood-h" class="h2">What are you in the mood for?</h2>
+    <ul class="mt-4 flex flex-wrap gap-2">{moods.filter((m: any) => m.n > 0).map((m: any) => <li><a class="chip" href={`/comedy/${m.slug}`}>{m.name}</a></li>)}
+      <li><a class="chip border-accent text-accent" href="/roulette">Surprise me</a></li></ul>
+  </section>
+
+  <section class="wrap mt-12" aria-labelledby="featured-h">
+    <div class="flex items-end justify-between"><h2 id="featured-h" class="h2">Featured comedies</h2><a class="text-sm text-accent underline" href="/movies">All movies</a></div>
+    <p class="mt-1 text-sm text-muted">Editor's selection — not a popularity ranking.</p>
+    <div class="mt-4"><Grid movies={featured} cta="home-featured" /></div>
+  </section>
+
+  <section class="wrap mt-12" aria-labelledby="col-h">
+    <h2 id="col-h" class="h2">Collections</h2>
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+      {collections.map((c: any) => (
+        <li><a href={`/collections/${c.slug}`} class="card block p-4 no-underline hover:border-muted">
+          <span class="block text-lg font-bold text-ink">{c.title}</span><span class="text-sm text-muted">{c.n} movies</span>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+</Base>

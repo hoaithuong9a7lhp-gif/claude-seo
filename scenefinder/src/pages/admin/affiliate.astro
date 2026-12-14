@@ -1,0 +1,86 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run, audit } from '../../lib/db';
+import { ADMIN, s, n, oneOf, back } from '../../lib/admin';
+import { isValidTag, withTag } from '../../lib/affiliate';
+const TYPES = ['prime_video', 'prime_membership', 'digital_purchase', 'digital_rental', 'dvd', 'bluray', 'merchandise', 'related_product', 'search'] as const;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = s(f, 'action');
+  try {
+    if (action === 'add_tag') {
+      const tag = s(f, 'tracking_id', 64), pageId = n(f, 'facebook_page_id'), isDefault = f.get('is_default') === 'on' ? 1 : 0;
+      if (!isValidTag(tag)) return back(Astro.url, 'Tracking ID must look like yourname-20 (letters, digits, hyphens, ending in -20).', false);
+      if (isDefault) await run("UPDATE affiliate_tracking_ids SET is_default = 0 WHERE network='amazon' AND marketplace='US'");
+      await run('INSERT INTO affiliate_tracking_ids (tracking_id, facebook_page_id, is_default, notes) VALUES (?,?,?,?)', tag, pageId, isDefault, s(f, 'notes'));
+      await audit(ADMIN, 'add_tracking_id', 'affiliate_tracking_ids', tag, { pageId, isDefault });
+      return back(Astro.url, 'Tracking ID added. Make sure it also exists in Associates Central.');
+    }
+    if (action === 'toggle_tag') {
+      const id = n(f, 'id');
+      await run("UPDATE affiliate_tracking_ids SET is_active = 1 - is_active, updated_at = datetime('now') WHERE id = ?", id);
+      await audit(ADMIN, 'toggle_tracking_id', 'affiliate_tracking_ids', id);
+      return back(Astro.url, 'Tracking ID updated.');
+    }
+    if (action === 'add_link') {
+      const movieId = n(f, 'movie_id'), type = oneOf(s(f, 'product_type'), TYPES), label = s(f, 'label', 80), url = s(f, 'destination_url', 500);
+      if (!type || !label || !url) return back(Astro.url, 'Product type, label and URL are required.', false);
+      let host = ''; try { const u = new URL(url); host = u.hostname; if (u.searchParams.has('tag')) return back(Astro.url, 'Paste the URL without a tag= parameter; the tag is added automatically per page.', false); } catch { /* handled below */ }
+      if (host !== 'www.amazon.com') return back(Astro.url, 'Destination must be a direct https://www.amazon.com/ URL (no shorteners or redirects).', false);
+      await run(`INSERT INTO affiliate_links (movie_id, asin, product_type, label, destination_url, commission_category, bounty_type) VALUES (?,?,?,?,?,?,?)`,
+        movieId, s(f, 'asin', 12), type, label, url, s(f, 'commission_category', 80), s(f, 'bounty_type', 80));
+      await audit(ADMIN, 'add_affiliate_link', 'affiliate_links', null, { movieId, type, url });
+      return back(Astro.url, 'Link saved as draft. Verify it, then activate.');
+    }
+    if (action === 'link_status') {
+      const id = n(f, 'id'), status = oneOf(s(f, 'status'), ['active', 'paused', 'broken', 'draft'] as const);
+      if (!id || !status) return back(Astro.url, 'Invalid request.', false);
+      if (status === 'active') await run("UPDATE affiliate_links SET link_status='active', availability_status='available', last_verified=datetime('now'), updated_at=datetime('now') WHERE id = ?", id);
+      else await run("UPDATE affiliate_links SET link_status = ?, updated_at=datetime('now') WHERE id = ?", status, id);
+      await audit(ADMIN, 'affiliate_link_status', 'affiliate_links', id, { status });
+      return back(Astro.url, status === 'active' ? 'Link activated and stamped as verified now.' : 'Link updated.');
+    }
+  } catch (e: any) { return back(Astro.url, /UNIQUE/.test(String(e)) ? 'That already exists (or that Facebook page already has a tracking ID).' : `Could not save: ${String(e.message ?? e).slice(0, 160)}`, false); }
+  return back(Astro.url, 'Unknown action.', false);
+}
+const [tags, links, pages, movies] = await Promise.all([
+  all<any>(`SELECT t.*, p.code page_code, p.name page_name,
+      (SELECT COUNT(*) FROM traffic_events e WHERE e.event='affiliate_click' AND e.tracking_id = t.tracking_id AND e.day >= date('now','-28 days')) clicks28
+    FROM affiliate_tracking_ids t LEFT JOIN facebook_pages p ON p.id = t.facebook_page_id ORDER BY t.is_default DESC, t.tracking_id`),
+  all<any>(`SELECT l.*, m.title FROM affiliate_links l LEFT JOIN movies m ON m.id = l.movie_id ORDER BY l.id DESC`),
+  all<any>('SELECT id, code, name FROM facebook_pages WHERE id NOT IN (SELECT facebook_page_id FROM affiliate_tracking_ids WHERE facebook_page_id IS NOT NULL) ORDER BY code'),
+  all<any>('SELECT id, title, year FROM movies ORDER BY title'),
+]);
+---
+<Admin title="Affiliate engine">
+  <p class="mt-2 max-w-3xl text-sm text-muted">Rules enforced here: links are direct amazon.com URLs; the tracking ID is appended in the visible URL at render time; no redirects; no prices; a link cannot be active without a verification timestamp. Clicks shown below are clicks only — orders and bounties come from Amazon's reports (Revenue page).</p>
+
+  <h2 class="h2 mt-6">Tracking IDs</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Tracking ID</th><th>Facebook page</th><th>Default</th><th>Active</th><th>Affiliate clicks (28d)</th><th>Notes</th><th></th></tr></thead>
+    <tbody>{tags.length ? tags.map((t) => <tr><td><code>{t.tracking_id}</code></td><td>{t.page_code ? `${t.page_code} — ${t.page_name}` : '—'}</td><td>{t.is_default ? 'yes' : ''}</td><td>{t.is_active ? 'yes' : 'no'}</td><td>{t.clicks28}</td><td>{t.notes}</td>
+      <td><form method="post"><input type="hidden" name="action" value="toggle_tag" /><input type="hidden" name="id" value={t.id} /><button class="underline">{t.is_active ? 'Deactivate' : 'Activate'}</button></form></td></tr>) : <tr><td colspan="7" class="text-muted">No tracking IDs. All Amazon links currently render as plain, non-affiliate links.</td></tr>}</tbody></table></div>
+  <form method="post" class="card mt-3 grid gap-2 p-4 md:grid-cols-5">
+    <input type="hidden" name="action" value="add_tag" />
+    <input name="tracking_id" required placeholder="e.g. scenefinder-p001-20" class="field" />
+    <select name="facebook_page_id" class="field" aria-label="Facebook page"><option value="">Not tied to a page</option>{pages.map((p) => <option value={p.id}>{p.code} — {p.name}</option>)}</select>
+    <input name="notes" placeholder="Notes" class="field" />
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_default" /> Site default</label>
+    <button class="btn-primary">Add tracking ID</button>
+  </form>
+
+  <h2 class="h2 mt-8">Curated product links</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Movie</th><th>Type</th><th>Label</th><th>Destination</th><th>Commission cat.</th><th>Bounty</th><th>Status</th><th>Last verified</th><th></th></tr></thead>
+    <tbody>{links.length ? links.map((l) => <tr><td>{l.title ?? 'Site-wide'}</td><td>{l.product_type}</td><td>{l.label}</td><td class="max-w-56 truncate"><a class="underline" href={withTag(l.destination_url, null)} target="_blank" rel="noopener">{l.destination_url}</a></td><td>{l.commission_category}</td><td>{l.bounty_type}</td><td>{l.link_status}</td><td>{l.last_verified ?? '—'}</td>
+      <td><form method="post" class="flex gap-1"><input type="hidden" name="action" value="link_status" /><input type="hidden" name="id" value={l.id} /><select name="status" class="rounded border border-line bg-surface-2 px-1" aria-label="Status"><option value="active">active (I verified it)</option><option>paused</option><option>broken</option><option>draft</option></select><button class="underline">Set</button></form></td></tr>) : <tr><td colspan="9" class="text-muted">No curated links yet. Movie pages still show the Prime Video search link.</td></tr>}</tbody></table></div>
+  <form method="post" class="card mt-3 grid gap-2 p-4 md:grid-cols-4">
+    <input type="hidden" name="action" value="add_link" />
+    <select name="movie_id" class="field" aria-label="Movie"><option value="">Site-wide (no movie)</option>{movies.map((m) => <option value={m.id}>{m.title} ({m.year})</option>)}</select>
+    <select name="product_type" class="field" aria-label="Product type">{TYPES.map((t) => <option>{t}</option>)}</select>
+    <input name="label" required placeholder="CTA label, e.g. Blu-ray on Amazon" class="field" />
+    <input name="asin" placeholder="ASIN (optional)" class="field" />
+    <input name="destination_url" required type="url" placeholder="https://www.amazon.com/dp/… (no tag)" class="field md:col-span-2" />
+    <input name="commission_category" placeholder="Fee category, e.g. Digital Videos" class="field" />
+    <input name="bounty_type" placeholder="Bounty type (if any)" class="field" />
+    <button class="btn-primary md:col-span-4">Save draft link</button>
+  </form>
+</Admin>

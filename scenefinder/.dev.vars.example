@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+ADMIN_USER=admin
+ADMIN_PASSWORD=change-me-locally
+ANALYTICS_SALT=any-long-random-string

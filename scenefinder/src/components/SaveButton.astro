@@ -1,0 +1,8 @@
+---
+interface Props { slug: string; title: string; year: number; class?: string; compact?: boolean }
+const { slug, title, year, class: cls = 'btn-ghost', compact = false } = Astro.props;
+---
+<button type="button" class={cls} data-save data-slug={slug} data-title={title} data-year={year} aria-pressed="false">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+  <span data-save-label>{compact ? 'Save' : 'Save to watchlist'}</span>
+</button>

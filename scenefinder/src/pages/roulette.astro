@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import Poster from '../components/Poster.astro';
+import { all, first, listMoods } from '../lib/db';
+const moods = (await listMoods()).filter((m: any) => m.n > 0);
+const mood = Astro.url.searchParams.get('mood') ?? '';
+const rating = Astro.url.searchParams.get('family') === '1';
+const spun = Astro.url.searchParams.has('mood');
+let pick: any = null;
+if (spun) {
+  const validMood = moods.some((m: any) => m.slug === mood) ? mood : null;
+  const rows = await all<any>(
+    `SELECT m.id, m.slug, m.title, m.year, m.synopsis, m.poster_url, m.mpa_rating FROM movies m
+     WHERE m.status='published'
+       AND (?1 IS NULL OR EXISTS (SELECT 1 FROM movie_genres mg JOIN genres g ON g.id = mg.genre_id WHERE mg.movie_id = m.id AND g.slug = ?1))
+       AND (?2 = 0 OR m.mpa_rating IN ('G','PG','PG-13'))
+     ORDER BY RANDOM() LIMIT 1`, validMood, rating ? 1 : 0);
+  pick = rows[0] ?? null;
+}
+---
+<Base title="Movie Roulette" description="Can't decide? Pick a mood and let SceneFinder choose a comedy for you." noindex={spun} canonicalPath="/roulette">
+  <div class="wrap max-w-xl pt-6">
+    <h1 class="text-3xl font-extrabold">Movie roulette</h1>
+    <p class="mt-1 text-muted">Pick a mood. We'll pick the movie.</p>
+    <form method="get" class="card mt-5 space-y-3 p-4">
+      <label class="block text-sm font-semibold" for="mood">Mood</label>
+      <select id="mood" name="mood" class="field"><option value="">Any comedy</option>{moods.map((m: any) => <option value={m.slug} selected={m.slug === mood}>{m.name}</option>)}</select>
+      <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="family" value="1" checked={rating} class="size-5" /> Skip R-rated movies</label>
+      <button class="btn-primary w-full">{spun ? 'Spin again' : 'Spin'}</button>
+    </form>
+    {spun && (pick ? (
+      <div class="card mt-5 flex gap-4 p-4">
+        <div class="w-28 shrink-0"><Poster title={pick.title} year={pick.year} slug={pick.slug} url={pick.poster_url} eager /></div>
+        <div><p class="eyebrow">Tonight's pick</p><h2 class="mt-1 text-xl font-bold">{pick.title} <span class="font-normal text-muted">({pick.year})</span></h2>
+          <p class="mt-1 text-sm text-ink/90">{pick.synopsis}</p>
+          <a class="btn-primary mt-3" href={`/movies/${pick.slug}#watch`} data-ev="internal_cta" data-label="roulette">Where to watch</a></div>
+      </div>
+    ) : <p class="card mt-5 p-4">No movie matches those filters yet.</p>)}
+  </div>
+</Base>

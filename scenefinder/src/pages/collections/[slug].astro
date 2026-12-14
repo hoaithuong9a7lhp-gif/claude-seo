@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import Poster from '../../components/Poster.astro';
+import SaveButton from '../../components/SaveButton.astro';
+import { getCollection, getCollectionItems } from '../../lib/db';
+import { breadcrumbLd, itemListLd } from '../../lib/seo';
+const c = await getCollection(Astro.params.slug!);
+if (!c) return new Response(null, { status: 404 });
+const items = await getCollectionItems(c.id);
+const site = Astro.site!.toString();
+---
+<Base title={c.title} description={c.intro.slice(0, 155)} ogType="article"
+  ld={[breadcrumbLd(site, [{ name: 'Home', path: '/' }, { name: 'Collections', path: '/collections' }, { name: c.title, path: `/collections/${c.slug}` }]), itemListLd(site, c.title, items)]}>
+  <article class="wrap max-w-3xl pt-6">
+    <nav aria-label="Breadcrumb" class="text-xs text-muted"><a href="/">Home</a> › <a href="/collections">Collections</a> › <span aria-current="page">{c.title}</span></nav>
+    <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">{c.title}</h1>
+    <p class="mt-4 text-lg text-ink/90">{c.intro}</p>
+    <ol class="mt-8 space-y-4">
+      {items.map((m) => (
+        <li class="card flex gap-4 p-4">
+          <a href={`/movies/${m.slug}`} class="w-20 shrink-0 sm:w-24" tabindex="-1" aria-hidden="true"><Poster title={m.title} year={m.year} slug={m.slug} url={m.poster_url} /></a>
+          <div class="min-w-0">
+            <h2 class="text-lg font-bold"><span class="text-muted">{m.position}.</span> <a class="no-underline hover:text-accent" href={`/movies/${m.slug}`} data-ev="internal_cta" data-label="collection">{m.title}</a> <span class="font-normal text-muted">({m.year})</span></h2>
+            <p class="mt-1 text-sm text-ink/90">{m.note}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <a class="chip" href={`/movies/${m.slug}#watch`} data-ev="internal_cta" data-label="collection-watch">Where to watch</a>
+              <SaveButton slug={m.slug} title={m.title} year={m.year} class="chip" compact />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </article>
+</Base>

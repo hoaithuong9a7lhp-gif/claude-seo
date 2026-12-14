@@ -1,0 +1,86 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, first } from '../../lib/db';
+import { pct, usd } from '../../lib/admin';
+const days = [7, 28, 90].includes(Number(Astro.url.searchParams.get('days'))) ? Number(Astro.url.searchParams.get('days')) : 28;
+const since = `-${days} days`;
+const W = "day >= date('now', ?)";
+const [t, campaigns, movies, countries, catalogue, money] = await Promise.all([
+  first<any>(`SELECT
+      COUNT(DISTINCT CASE WHEN event='pageview' THEN visitor_hash || day END) visitors,
+      COUNT(DISTINCT CASE WHEN event='pageview' THEN session_id END) sessions,
+      SUM(event='pageview') pageviews,
+      SUM(event='pageview' AND movie_id IS NOT NULL) movie_views,
+      COUNT(DISTINCT CASE WHEN event='engaged' THEN session_id END) engaged,
+      COUNT(DISTINCT CASE WHEN event IN ('provider_click','affiliate_click') THEN session_id END) click_sessions,
+      SUM(event='provider_click') provider_clicks, SUM(event='affiliate_click') affiliate_clicks,
+      SUM(event='scroll' AND value=50) scroll50, SUM(event='scroll' AND value=90) scroll90,
+      SUM(event='watchlist_add') saves,
+      COUNT(DISTINCT CASE WHEN event='pageview' AND in_app_browser='facebook' THEN session_id END) fb_iab,
+      COUNT(DISTINCT CASE WHEN event='pageview' AND device='mobile' THEN session_id END) mobile
+    FROM traffic_events WHERE ${W}`, since),
+  all<any>(`SELECT COALESCE(utm_campaign,'(none)') campaign, COALESCE(utm_source,'(direct/organic)') source,
+      COUNT(DISTINCT CASE WHEN event='pageview' THEN session_id END) sessions,
+      COUNT(DISTINCT CASE WHEN event='engaged' THEN session_id END) engaged,
+      SUM(event IN ('provider_click','affiliate_click')) outbound, SUM(event='affiliate_click') aff
+    FROM traffic_events WHERE ${W} GROUP BY 1,2 ORDER BY sessions DESC LIMIT 40`, since),
+  all<any>(`SELECT m.title, m.slug, SUM(e.event='pageview') views, COUNT(DISTINCT CASE WHEN e.event='pageview' THEN e.session_id END) sessions,
+      SUM(e.event IN ('provider_click','affiliate_click')) outbound, SUM(e.event='affiliate_click') aff
+    FROM traffic_events e JOIN movies m ON m.id = e.movie_id WHERE e.${W} GROUP BY m.id ORDER BY views DESC LIMIT 15`, since),
+  all<any>(`SELECT COALESCE(country,'??') country, COUNT(DISTINCT session_id) sessions FROM traffic_events WHERE event='pageview' AND ${W} GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, since),
+  first<any>(`SELECT (SELECT COUNT(*) FROM movies WHERE status='published') movies, (SELECT COUNT(*) FROM movies WHERE is_demo=1) demo,
+      (SELECT COUNT(DISTINCT movie_id) FROM streaming_availability WHERE status='verified' AND last_verified >= datetime('now','-30 days')) verified,
+      (SELECT COUNT(*) FROM affiliate_links WHERE link_status='active') links, (SELECT COUNT(*) FROM affiliate_tracking_ids WHERE is_active=1) tags`),
+  first<any>(`SELECT
+      (SELECT COALESCE(SUM(amount_usd),0) FROM revenue_reports WHERE stage='confirmed' AND period_end >= date('now', ?1)) confirmed,
+      (SELECT COALESCE(SUM(amount_usd),0) FROM operating_costs WHERE period_end >= date('now', ?1)) costs,
+      (SELECT COALESCE(SUM(facebook_views),0) FROM revenue_reports WHERE source='facebook' AND stage='confirmed' AND period_end >= date('now', ?1)) views`, since),
+]);
+const z = (v: any) => v ?? 0;
+const net = money.confirmed - money.costs;
+const northStar = money.views > 0 ? (net / money.views) * 1000 : null;
+const tiles: [string, string, string?][] = [
+  ['Visitors', String(z(t.visitors)), 'daily-unique, cookieless'],
+  ['Sessions', String(z(t.sessions))],
+  ['Engaged sessions', `${z(t.engaged)} (${pct(z(t.engaged), z(t.sessions))})`, '≥10s on page'],
+  ['Outbound CTR', pct(z(t.click_sessions), z(t.sessions)), 'sessions with a provider/affiliate click'],
+  ['Provider clicks', String(z(t.provider_clicks)), 'non-affiliate'],
+  ['Affiliate clicks', String(z(t.affiliate_clicks)), 'clicks are not sales'],
+  ['Scroll 50% / 90%', `${z(t.scroll50)} / ${z(t.scroll90)}`],
+  ['Watchlist saves', String(z(t.saves))],
+  ['Facebook in-app share', pct(z(t.fb_iab), z(t.sessions))],
+  ['Mobile share', pct(z(t.mobile), z(t.sessions))],
+];
+---
+<Admin title="Overview">
+  <form class="mt-3 flex gap-2 text-sm">{[7, 28, 90].map((d) => <a class={`chip ${d === days ? 'border-accent text-accent' : ''}`} href={`?days=${d}`}>Last {d} days</a>)}</form>
+
+  <section class="card mt-4 p-4">
+    <p class="eyebrow">North Star · net revenue per 1,000 Facebook views (confirmed basis, last {days} days)</p>
+    <p class="mt-1 text-3xl font-extrabold">{northStar == null ? 'No data yet' : usd(northStar)}</p>
+    <p class="mt-1 text-sm text-muted">= (confirmed revenue {usd(money.confirmed)} − operating costs {usd(money.costs)}) ÷ {money.views.toLocaleString('en-US')} Facebook views × 1,000.
+      {northStar == null && ' Enter confirmed Facebook revenue rows with view counts under Revenue to activate this metric.'} Estimated revenue is never included.</p>
+  </section>
+
+  <section class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+    {tiles.map(([label, value, hint]) => <div class="card p-3"><p class="text-xs text-muted">{label}</p><p class="mt-1 text-xl font-bold">{value}</p>{hint && <p class="text-xs text-muted">{hint}</p>}</div>)}
+  </section>
+
+  <section class="card mt-4 p-4 text-sm">
+    <h2 class="font-bold">Catalogue health</h2>
+    <p class="mt-1 text-muted">{catalogue.movies} published movies · <span class={catalogue.demo ? 'text-warn' : ''}>{catalogue.demo} still on unverified seed metadata</span> · {catalogue.verified} with fresh verified availability · {catalogue.links} active affiliate links · {catalogue.tags} active tracking IDs</p>
+  </section>
+
+  <section class="mt-6"><h2 class="h2">By campaign (Facebook page = utm_campaign)</h2>
+    <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Campaign</th><th>Source</th><th>Sessions</th><th>Engaged</th><th>Outbound clicks</th><th>Affiliate clicks</th><th>Clicks / session</th></tr></thead>
+      <tbody>{campaigns.length ? campaigns.map((c) => <tr><td>{c.campaign}</td><td>{c.source}</td><td>{c.sessions}</td><td>{pct(c.engaged, c.sessions)}</td><td>{z(c.outbound)}</td><td>{z(c.aff)}</td><td>{pct(z(c.outbound), c.sessions)}</td></tr>) : <tr><td colspan="7" class="text-muted">No traffic recorded in this period.</td></tr>}</tbody></table></div>
+  </section>
+
+  <section class="mt-6 grid gap-6 md:grid-cols-3">
+    <div class="md:col-span-2"><h2 class="h2">Top landing movies</h2>
+      <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Movie</th><th>Views</th><th>Sessions</th><th>Outbound</th><th>Affiliate</th><th>CTR</th></tr></thead>
+        <tbody>{movies.length ? movies.map((m) => <tr><td><a class="underline" href={`/movies/${m.slug}`}>{m.title}</a></td><td>{m.views}</td><td>{m.sessions}</td><td>{z(m.outbound)}</td><td>{z(m.aff)}</td><td>{pct(z(m.outbound), m.sessions)}</td></tr>) : <tr><td colspan="6" class="text-muted">No data.</td></tr>}</tbody></table></div></div>
+    <div><h2 class="h2">Countries</h2>
+      <table class="tbl mt-2"><thead><tr><th>Country</th><th>Sessions</th></tr></thead><tbody>{countries.length ? countries.map((c) => <tr><td>{c.country}</td><td>{c.sessions}</td></tr>) : <tr><td colspan="2" class="text-muted">No data.</td></tr>}</tbody></table></div>
+  </section>
+</Admin>

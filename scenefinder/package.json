@@ -1,0 +1,35 @@
+{
+  "name": "scenefinder",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "db:migrate:local": "node scripts/db.mjs migrate",
+    "db:seed:local": "node scripts/db.mjs seed",
+    "db:migrate:remote": "node scripts/db.mjs migrate --remote",
+    "db:seed:remote": "node scripts/db.mjs seed --remote",
+    "setup": "node scripts/db.mjs migrate && node scripts/db.mjs seed",
+    "test": "node --test tests/*.test.mjs",
+    "deploy": "cf deploy",
+    "generate-types": "cf workers types"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "axe-core": "^4.14.1",
+    "cf": "^1.1.0",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.173.1"
+  }
+}

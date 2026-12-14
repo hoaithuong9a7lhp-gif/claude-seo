@@ -1,0 +1,8 @@
+---
+import MovieCard from './MovieCard.astro';
+interface Props { movies: any[]; cta?: string }
+const { movies, cta } = Astro.props;
+---
+<ul class="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+  {movies.map((m) => <li><MovieCard movie={m} note={m.note ?? null} cta={cta} /></li>)}
+</ul>

@@ -1,0 +1,20 @@
+---
+/**
+ * Poster. When no licensed poster_url exists we render a typographic placeholder
+ * (pure CSS, zero network requests) instead of using unlicensed artwork.
+ */
+interface Props { title: string; year: number; slug: string; url?: string | null; eager?: boolean; class?: string }
+const { title, year, slug, url, eager = false, class: cls = '' } = Astro.props;
+let h = 0;
+for (const c of slug) h = (h * 31 + c.charCodeAt(0)) % 360;
+---
+{url ? (
+  <img src={url} alt={`${title} (${year}) poster`} width="300" height="450" loading={eager ? 'eager' : 'lazy'} decoding="async"
+    fetchpriority={eager ? 'high' : 'auto'} class={`aspect-[2/3] w-full rounded-xl object-cover ${cls}`} />
+) : (
+  <div role="img" aria-label={`${title} (${year})`} class={`relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 p-[9%] text-white ${cls}`}
+    style={`background:linear-gradient(155deg,hsl(${h} 42% 26%),hsl(${(h + 40) % 360} 46% 11%));container-type:inline-size`}>
+    <span class="font-semibold uppercase tracking-[0.18em] opacity-70" style="font-size:7cqw">{year}</span>
+    <span class="font-extrabold leading-[1.05]" style="font-size:13cqw;text-wrap:balance">{title}</span>
+  </div>
+)}

@@ -1,0 +1,77 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run, first, audit, SUPPORTED_COUNTRIES } from '../../lib/db';
+import { ADMIN, s, n, oneOf, back } from '../../lib/admin';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = s(f, 'action');
+  if (action === 'verify') {
+    const movieId = n(f, 'movie_id'), providerId = n(f, 'provider_id');
+    const country = oneOf(s(f, 'country'), SUPPORTED_COUNTRIES.map((c) => c.code));
+    const offer = oneOf(s(f, 'offer_type'), ['stream', 'free', 'rent', 'buy'] as const);
+    const checker = s(f, 'checker', 60), link = s(f, 'deep_link', 500);
+    if (!movieId || !providerId || !country || !offer || !checker) return back(Astro.url, 'Movie, provider, country, offer type and checker name are required.', false);
+    if (link && !/^https:\/\//.test(link)) return back(Astro.url, 'Deep link must start with https://', false);
+    if (f.get('confirm') !== 'on') return back(Astro.url, 'Tick the confirmation box: you must have checked the provider yourself.', false);
+    await run(`INSERT INTO streaming_availability (movie_id, provider_id, country, offer_type, deep_link, status, data_source, last_verified)
+               VALUES (?,?,?,?,?, 'verified', ?, datetime('now'))
+               ON CONFLICT (movie_id, provider_id, country, offer_type) WHERE movie_id IS NOT NULL
+               DO UPDATE SET deep_link = excluded.deep_link, status='verified', data_source = excluded.data_source, last_verified = datetime('now'), updated_at = datetime('now')`,
+      movieId, providerId, country, offer, link, `manual:${checker}`);
+    await audit(ADMIN, 'verify_availability', 'movie', movieId, { providerId, country, offer, checker });
+    return back(Astro.url, 'Availability recorded as verified.');
+  }
+  if (action === 'expire') {
+    const id = n(f, 'id');
+    await run("UPDATE streaming_availability SET status='expired', updated_at=datetime('now') WHERE id = ?", id);
+    await audit(ADMIN, 'expire_availability', 'streaming_availability', id);
+    return back(Astro.url, 'Row expired; it is no longer shown publicly.');
+  }
+  if (action === 'status') {
+    const id = n(f, 'id'), status = oneOf(s(f, 'status'), ['draft', 'review', 'published', 'archived'] as const);
+    if (!id || !status) return back(Astro.url, 'Invalid status change.', false);
+    await run("UPDATE movies SET status = ?, updated_at = datetime('now') WHERE id = ?", status, id);
+    await audit(ADMIN, 'set_status', 'movie', id, { status });
+    return back(Astro.url, 'Status updated.');
+  }
+  return back(Astro.url, 'Unknown action.', false);
+}
+const [movies, providers, rows] = await Promise.all([
+  all<any>(`SELECT m.id, m.slug, m.title, m.year, m.status, m.is_demo, m.data_source,
+      (SELECT COUNT(*) FROM scenes s WHERE s.movie_id = m.id) scenes,
+      (SELECT COUNT(*) FROM streaming_availability a WHERE a.movie_id = m.id AND a.status='verified' AND a.last_verified >= datetime('now','-30 days')) fresh,
+      (SELECT COUNT(*) FROM streaming_availability a WHERE a.movie_id = m.id AND a.status='verified' AND a.last_verified < datetime('now','-30 days')) stale
+    FROM movies m ORDER BY m.title`),
+  all<any>('SELECT id, name FROM streaming_providers WHERE is_active = 1 ORDER BY sort_order'),
+  all<any>(`SELECT a.id, m.title, p.name provider, a.country, a.offer_type, a.status, a.data_source, a.last_verified,
+      (a.last_verified < datetime('now','-30 days')) stale FROM streaming_availability a JOIN movies m ON m.id = a.movie_id JOIN streaming_providers p ON p.id = a.provider_id
+    ORDER BY a.last_verified DESC LIMIT 200`),
+]);
+---
+<Admin title="Movies & availability">
+  <section class="card mt-4 p-4">
+    <h2 class="font-bold">Record verified availability</h2>
+    <p class="text-sm text-muted">Only record what you have personally confirmed on the provider's own site for that country. Rows older than 30 days stop showing publicly until re-verified.</p>
+    <form method="post" class="mt-3 grid gap-2 md:grid-cols-6">
+      <input type="hidden" name="action" value="verify" />
+      <select name="movie_id" required class="field md:col-span-2" aria-label="Movie"><option value="">Movie…</option>{movies.map((m) => <option value={m.id}>{m.title} ({m.year})</option>)}</select>
+      <select name="provider_id" required class="field" aria-label="Provider"><option value="">Provider…</option>{providers.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+      <select name="country" class="field" aria-label="Country">{SUPPORTED_COUNTRIES.map((c) => <option>{c.code}</option>)}</select>
+      <select name="offer_type" class="field" aria-label="Offer type"><option>stream</option><option>free</option><option>rent</option><option>buy</option></select>
+      <input name="checker" required placeholder="Checked by" class="field" />
+      <input name="deep_link" type="url" placeholder="https:// title page on the provider (optional)" class="field md:col-span-4" />
+      <label class="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" name="confirm" required /> I checked this on the provider today</label>
+      <button class="btn-primary md:col-span-6">Save as verified</button>
+    </form>
+  </section>
+
+  <h2 class="h2 mt-6">Availability records</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Movie</th><th>Provider</th><th>Country</th><th>Offer</th><th>Status</th><th>Source</th><th>Last verified</th><th></th></tr></thead>
+    <tbody>{rows.length ? rows.map((r) => <tr><td>{r.title}</td><td>{r.provider}</td><td>{r.country}</td><td>{r.offer_type}</td><td class={r.stale && r.status === 'verified' ? 'text-warn' : ''}>{r.status}{r.stale && r.status === 'verified' ? ' (stale — hidden)' : ''}</td><td>{r.data_source}</td><td>{r.last_verified}</td>
+      <td>{r.status === 'verified' && <form method="post"><input type="hidden" name="action" value="expire" /><input type="hidden" name="id" value={r.id} /><button class="underline">Expire</button></form>}</td></tr>) : <tr><td colspan="8" class="text-muted">No availability has been verified yet. Movie pages show search links only.</td></tr>}</tbody></table></div>
+
+  <h2 class="h2 mt-6">Catalogue</h2>
+  <div class="mt-2 overflow-x-auto"><table class="tbl"><thead><tr><th>Movie</th><th>Status</th><th>Metadata</th><th>Scenes</th><th>Availability</th><th>Change status</th></tr></thead>
+    <tbody>{movies.map((m) => <tr><td><a class="underline" href={`/movies/${m.slug}`}>{m.title}</a> ({m.year})</td><td>{m.status}</td><td class={m.is_demo ? 'text-warn' : ''}>{m.is_demo ? 'unverified seed' : m.data_source}</td><td>{m.scenes}</td><td>{m.fresh} fresh{m.stale ? `, ${m.stale} stale` : ''}</td>
+      <td><form method="post" class="flex gap-1"><input type="hidden" name="action" value="status" /><input type="hidden" name="id" value={m.id} /><select name="status" class="rounded border border-line bg-surface-2 px-1" aria-label="Status">{['draft', 'review', 'published', 'archived'].map((x) => <option selected={x === m.status}>{x}</option>)}</select><button class="underline">Set</button></form></td></tr>)}</tbody></table></div>
+</Admin>

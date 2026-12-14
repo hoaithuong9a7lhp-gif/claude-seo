@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import { jsonLd } from '../lib/seo';
+import { DISCLOSURE } from '../lib/affiliate';
+interface Props {
+  title: string; description?: string; canonicalPath?: string; noindex?: boolean; ld?: unknown[];
+  movieId?: number | null; trackingTag?: string | null; ogType?: string;
+}
+const { title, description, canonicalPath, noindex = false, ld = [], movieId = null, trackingTag = null, ogType = 'website' } = Astro.props;
+const site = Astro.site!.toString();
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, site).toString();
+const fullTitle = title.includes('SceneFinder') ? title : `${title} | SceneFinder`;
+const variants = Astro.locals.variants ?? {};
+---
+<!doctype html>
+<html lang="en" data-movie={movieId ?? ''} data-tag={trackingTag ?? ''} data-variants={JSON.stringify(variants)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>try{var t=localStorage.getItem('sf_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:site_name" content="SceneFinder" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og-default.png', site).toString()} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#101114" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {ld.map((d) => <script type="application/ld+json" set:html={jsonLd(d)} />)}
+  </head>
+  <body class="flex flex-col">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink">Skip to content</a>
+    <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <div class="wrap flex h-14 items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink no-underline" aria-label="SceneFinder home">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="var(--accent)" /><path d="M10 9.2v5.6l5-2.8z" fill="var(--accent-ink)" /></svg>
+          SceneFinder
+        </a>
+        <nav aria-label="Primary" class="flex items-center gap-1 text-sm">
+          <a class="hidden rounded-lg px-3 py-2 text-muted no-underline hover:text-ink sm:block" href="/movies">Movies</a>
+          <a class="hidden rounded-lg px-3 py-2 text-muted no-underline hover:text-ink sm:block" href="/comedy">Moods</a>
+          <a class="hidden rounded-lg px-3 py-2 text-muted no-underline hover:text-ink sm:block" href="/collections">Collections</a>
+          <a class="flex min-h-11 items-center rounded-lg px-3 text-muted no-underline hover:text-ink" href="/watchlist">Watchlist<span data-watch-count class="ml-1 hidden rounded-full bg-accent px-1.5 text-xs font-bold text-accent-ink"></span></a>
+          <a class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-ink" href="/search" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="flex-1"><slot /></main>
+    <footer class="mt-16 border-t border-line pb-28 pt-8 text-sm text-muted sm:pb-10">
+      <div class="wrap space-y-4">
+        <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/movies">All movies</a><a href="/comedy">Moods</a><a href="/collections">Collections</a><a href="/roulette">Movie roulette</a>
+          <a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+          <a href="/affiliate-disclosure">Affiliate disclosure</a><a href="/copyright">Copyright</a>
+        </nav>
+        <p>SceneFinder is a movie guide. We do not host or stream films. {DISCLOSURE}</p>
+        <div class="flex items-center justify-between">
+          <p>© {new Date().getFullYear()} SceneFinder</p>
+          <button type="button" data-theme-toggle class="min-h-11 rounded-lg border border-line px-3 text-ink">Switch theme</button>
+        </div>
+      </div>
+    </footer>
+    <script is:inline src="/sf.js" defer></script>
+  </body>
+</html>

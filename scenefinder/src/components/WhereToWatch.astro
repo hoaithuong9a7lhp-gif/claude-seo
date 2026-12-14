@@ -1,0 +1,102 @@
+---
+/**
+ * Where-to-watch block: the primary conversion area.
+ * - Verified, fresh availability rows are shown as facts, grouped Stream / Free / Rent / Buy.
+ * - With no verified data we say so and offer clearly-labelled SEARCH links (not availability claims).
+ * - Amazon links are direct, tagged, rel=sponsored and labelled "(paid link)". No prices are shown.
+ */
+import { SUPPORTED_COUNTRIES, getVerifiedAvailability, getSearchProviders, getActiveAffiliateLinks } from '../lib/db';
+import { withTag, searchUrl, DISCLOSURE } from '../lib/affiliate';
+import { CTA_TEXT } from '../lib/experiments';
+interface Props { movie: any; country: string; tag: string | null }
+const { movie, country, tag } = Astro.props;
+const [verified, searchProviders, links] = await Promise.all([
+  getVerifiedAvailability(movie.id, country), getSearchProviders(), getActiveAffiliateLinks(movie.id),
+]);
+const countryName = SUPPORTED_COUNTRIES.find((c) => c.code === country)?.name ?? country;
+const groups = [
+  { key: 'stream', label: 'Stream with a subscription' }, { key: 'free', label: 'Watch free with ads' },
+  { key: 'rent', label: 'Rent' }, { key: 'buy', label: 'Buy' },
+].map((g) => ({ ...g, rows: verified.filter((r: any) => r.offer_type === g.key) })).filter((g) => g.rows.length);
+const lastChecked = verified.map((r: any) => r.last_verified).sort().pop();
+const sources = [...new Set(verified.map((r: any) => r.data_source.split(':')[0]))];
+const prime = searchProviders.find((p: any) => p.is_amazon);
+const others = searchProviders.filter((p: any) => !p.is_amazon);
+const ctaVariant = Astro.locals.variants?.cta_text ?? 'check';
+const primeHref = prime ? withTag(searchUrl(prime.search_url_template, movie.title, movie.year), tag) : null;
+const offerHref = (r: any) => withTag(r.deep_link || (r.search_url_template ? searchUrl(r.search_url_template, movie.title, movie.year) : r.homepage_url), r.is_amazon ? tag : null);
+const paid = (isAmazon: any) => !!(isAmazon && tag);
+// Rendered whenever an Amazon link is on the page; hidden until a tracking ID applies (server-side or carried over by sf.js).
+const hasAmazon = (groups.length === 0 && !!prime) || links.length > 0 || verified.some((r: any) => r.is_amazon);
+const fmt = (d: string) => new Date(d.replace(' ', 'T') + 'Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+---
+<section id="watch" aria-labelledby="watch-h" class="card p-4 sm:p-6">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="watch-h" class="h2">Where to watch {movie.title}</h2>
+    <form method="get" class="flex items-center gap-2 text-sm">
+      <label for="country" class="text-muted">Country</label>
+      <select id="country" name="country" class="min-h-9 rounded-lg border border-line bg-surface-2 px-2 text-ink" onchange="this.form.submit()">
+        {SUPPORTED_COUNTRIES.map((c) => <option value={c.code} selected={c.code === country}>{c.name}</option>)}
+      </select>
+      <noscript><button class="chip">Go</button></noscript>
+    </form>
+  </div>
+
+  {groups.length > 0 ? (
+    <div class="mt-4 space-y-4">
+      {groups.map((g) => (
+        <div>
+          <h3 class="text-sm font-semibold text-muted">{g.label}</h3>
+          <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+            {g.rows.map((r: any) => (
+              <li>
+                <a href={offerHref(r)} target="_blank" rel={paid(r.is_amazon) ? 'sponsored nofollow noopener' : 'nofollow noopener'}
+                  class="btn-ghost w-full justify-between" data-ev={paid(r.is_amazon) ? 'affiliate_click' : 'provider_click'}
+                  data-label={`${r.provider_slug}:${r.offer_type}`} data-amz={r.is_amazon ? '' : undefined} data-tag={paid(r.is_amazon) ? tag : undefined}>
+                  <span>{r.provider_name}</span>
+                  <span class="text-sm font-normal text-muted">{r.is_amazon ? <span data-paid-note hidden={!tag}>(paid link) </span> : null}↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p class="text-xs text-muted">
+        Availability in {countryName} last checked {fmt(lastChecked)}{sources.includes('tmdb-justwatch') ? ' · Streaming data by JustWatch' : ''}.
+        Catalogues change often — confirm on the service before you subscribe or pay.
+        <a class="underline" href={`/contact?about=${movie.slug}`}>Something wrong?</a>
+      </p>
+    </div>
+  ) : (
+    <div class="mt-3">
+      <p class="text-ink/90">We haven't verified where <strong>{movie.title}</strong> is streaming in {countryName} yet, so we won't guess. You can check directly:</p>
+      {primeHref && (
+        <a href={primeHref} target="_blank" rel={tag ? 'sponsored nofollow noopener' : 'nofollow noopener'} class="btn-primary mt-4 w-full sm:w-auto"
+          data-ev={tag ? 'affiliate_click' : 'provider_click'} data-label="prime-video:search" data-amz data-tag={tag ?? undefined}>
+          {CTA_TEXT[ctaVariant] ?? CTA_TEXT.check} <span aria-hidden="true">↗</span>
+        </a>
+      )}
+      {primeHref && <p class="mt-1 text-xs text-muted"><span data-paid-note hidden={!tag}>(paid link) </span>Opens a Prime Video search on Amazon.com.</p>}
+      <p class="mt-4 text-sm font-semibold text-muted">Search other services</p>
+      <ul class="mt-2 flex flex-wrap gap-2">
+        {others.map((p: any) => (
+          <li><a class="chip" href={searchUrl(p.search_url_template, movie.title)} target="_blank" rel="nofollow noopener" data-ev="provider_click" data-label={`${p.slug}:search`}>{p.name} ↗</a></li>
+        ))}
+      </ul>
+      <p class="mt-3 text-xs text-muted">These are search links, not confirmation that the film is available on a service.</p>
+    </div>
+  )}
+
+  {links.length > 0 && (
+    <div class="mt-5 border-t border-line pt-4">
+      <h3 class="text-sm font-semibold text-muted">Own it</h3>
+      <ul class="mt-2 flex flex-wrap gap-2">
+        {links.map((l: any) => (
+          <li><a class="chip" href={withTag(l.destination_url, tag)} target="_blank" rel={tag ? 'sponsored nofollow noopener' : 'nofollow noopener'}
+            data-ev={tag ? 'affiliate_click' : 'provider_click'} data-label={l.product_type} data-link={l.id} data-amz data-tag={tag ?? undefined}>{l.label} <span data-paid-note hidden={!tag}>(paid link)</span> ↗</a></li>
+        ))}
+      </ul>
+    </div>
+  )}
+  {hasAmazon && <p data-paid-note hidden={!tag} class="mt-4 text-xs text-muted">{DISCLOSURE} <a class="underline" href="/affiliate-disclosure">How we make money</a></p>}
+</section>
