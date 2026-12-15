@@ -1,5 +1,7 @@
 /**
  * fetch-wikidata.mjs: builds the bulk movie catalogue from Wikidata (CC0 licence, commercial use allowed).
+ * Titles and names use the English label, or Wikidata's language-neutral "mul" label when there is no English one
+ * (many well-known films only have the latter). Animated features are included.
  * Takes US feature films that have an IMDb ID and an English Wikipedia article, ranks them by number of
  * Wikipedia language editions (a rough notability signal, NOT a quality rating) and keeps the top N.
  * Facts only: title, year, runtime, US rating, directors, cast (best-known names first), genres, IDs. No plots, posters or scores.
@@ -30,11 +32,12 @@ const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({
 const years = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
 await pool(years, 4, async y => {
   const rows = await sparql(`SELECT ?f ?l ?imdb ?links (MIN(?d) AS ?date) (SAMPLE(?rt) AS ?runtime) (SAMPLE(?mpL) AS ?mpaa) WHERE {
-    ?f wdt:P31 wd:Q11424; wdt:P495 wd:Q30; wdt:P345 ?imdb; wdt:P577 ?d; wikibase:sitelinks ?links; rdfs:label ?l. FILTER(LANG(?l)="en")
+    VALUES ?type { wd:Q11424 wd:Q202866 wd:Q29168811 } ?f wdt:P31 ?type; wdt:P495 wd:Q30; wdt:P345 ?imdb; wdt:P577 ?d; wikibase:sitelinks ?links.
+    OPTIONAL { ?f rdfs:label ?le. FILTER(LANG(?le)="en") } OPTIONAL { ?f rdfs:label ?lm. FILTER(LANG(?lm)="mul") } BIND(COALESCE(?le, ?lm) AS ?l) FILTER(BOUND(?l))
     FILTER(?d >= "${y}-01-01T00:00:00Z"^^xsd:dateTime && ?d < "${y + 1}-01-01T00:00:00Z"^^xsd:dateTime)
     ?a schema:about ?f; schema:isPartOf <https://en.wikipedia.org/>.
     OPTIONAL { ?f wdt:P2047 ?rt } OPTIONAL { ?f wdt:P1657 ?mp. ?mp rdfs:label ?mpL. FILTER(LANG(?mpL)="en") }
-  } GROUP BY ?f ?l ?imdb ?links`, 'y' + y);
+  } GROUP BY ?f ?l ?imdb ?links`, 'z' + y);
   for (const r of rows) {
     const q = id(r.f.value); const prev = films.get(q);
     if (prev && prev.year <= y) continue;
@@ -42,12 +45,12 @@ await pool(years, 4, async y => {
   }
   await sleep(300);
 });
-let top = [...films.values()].filter(f => /^tt\d+$/.test(f.imdb) && !/^Q\d+$/.test(f.title)).sort((a, b) => b.links - a.links || a.q.localeCompare(b.q)).slice(0, Math.round(LIMIT * 1.03));
+let top = [...films.values()].filter(f => /^tt\d+$/.test(f.imdb) && !/^Q\d+$/.test(f.title) && !(f.runtime > 0 && f.runtime < 40)).sort((a, b) => b.links - a.links || a.q.localeCompare(b.q)).slice(0, Math.round(LIMIT * 1.03));
 // byFame: order values by how many Wikipedia editions the person has (Wikidata rarely stores billing order).
 const multi = async (prop, name, key, byFame = false) => {
   await pool(Array.from({ length: Math.ceil(top.length / 250) }, (_, k) => k * 250), 4, async i => {
     const part = top.slice(i, i + 250);
-    const rows = await sparql(`SELECT ?f ?vL ?n ?sl WHERE { VALUES ?f { ${part.map(f => 'wd:' + f.q).join(' ')} } ?f p:${prop} ?s. ?s ps:${prop} ?v. ?v rdfs:label ?vL. FILTER(LANG(?vL)="en") OPTIONAL { ?s pq:P1545 ?n } ${byFame ? '?v wikibase:sitelinks ?sl.' : ''} }`, `${key}${top.length}-${i}`);
+    const rows = await sparql(`SELECT ?f ?vL ?n ?sl WHERE { VALUES ?f { ${part.map(f => 'wd:' + f.q).join(' ')} } ?f p:${prop} ?s. ?s ps:${prop} ?v. OPTIONAL { ?v rdfs:label ?ve. FILTER(LANG(?ve)="en") } OPTIONAL { ?v rdfs:label ?vm. FILTER(LANG(?vm)="mul") } BIND(COALESCE(?ve, ?vm) AS ?vL) FILTER(BOUND(?vL)) OPTIONAL { ?s pq:P1545 ?n } ${byFame ? '?v wikibase:sitelinks ?sl.' : ''} }`, `m${key}${top.length}-${i}`);
     const by = {}; for (const r of rows) (by[id(r.f.value)] ||= []).push([r.vL.value, r.n ? parseInt(r.n.value, 10) || 999 : 999, r.sl ? +r.sl.value : 0]);
     for (const f of part) f[name] = [...new Map((by[f.q] || []).sort((a, b) => a[1] - b[1] || b[2] - a[2]).map(v => [v[0], 1])).keys()];
     await sleep(250);
