@@ -1,0 +1,111 @@
+<?php
+/**
+ * SEO output: titles, descriptions, robots rules and JSON-LD.
+ * Only properties we can stand behind are emitted (no ratings, no offers, no FAQPage).
+ * Titles/descriptions step aside when a dedicated SEO plugin is active; the noindex rules and JSON-LD always apply.
+ */
+if (!defined('ABSPATH')) exit;
+
+function sf_has_seo_plugin() { return defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('SEOPRESS_VERSION') || defined('AIOSEO_VERSION'); }
+
+function sf_seo_title() {
+    if (sf_query() !== '') return 'Scene matches for “' . sf_query() . '”';
+    if (is_singular('sf_movie')) { $m = sf_movie(get_queried_object_id()); return "{$m['title']} ({$m['year']}): Where to Watch, Cast & Scenes Explained"; }
+    if (is_singular('sf_collection') && strpos(get_queried_object()->post_name, 'movies-like-') === 0) {
+        $n = count((array) get_post_meta(get_queried_object_id(), '_sf_items', true));
+        return get_the_title(get_queried_object_id()) . ": $n Comedies to Watch Next";
+    }
+    return '';
+}
+
+function sf_seo_description() {
+    if (is_singular('sf_movie')) {
+        $m = sf_movie(get_queried_object_id());
+        $d = "Where to watch {$m['title']} ({$m['year']}), who is in it" . ($m['scenes'] ? ', the scene everyone shares explained' : '') . " and similar movies. {$m['synopsis']}";
+        return mb_strlen($d) <= 158 ? $d : preg_replace('/\s+\S*$/u', '', mb_substr($d, 0, 158)) . '…';
+    }
+    if (is_singular()) {
+        $id = get_queried_object_id();
+        $d = get_post_meta($id, '_sf_description', true) ?: get_post_field('post_excerpt', $id);
+        if (!$d && get_post_type($id) === 'sf_collection') $d = wp_strip_all_tags(get_post_field('post_content', $id));
+        return $d ? (mb_strlen($d) <= 160 ? $d : preg_replace('/\s+\S*$/u', '', mb_substr($d, 0, 158)) . '…') : '';
+    }
+    if (is_tax('sf_mood')) return (string) get_queried_object()->description;
+    return '';
+}
+
+add_filter('document_title_parts', function ($parts) {
+    if (sf_has_seo_plugin()) return $parts;
+    $t = sf_seo_title();
+    if ($t) $parts['title'] = $t;
+    return $parts;
+});
+
+// Search-result and country-filter views are never indexed: one canonical URL per page.
+add_filter('wp_robots', function ($robots) {
+    if (sf_query() !== '' || isset($_GET['country'])) { unset($robots['index'], $robots['max-image-preview']); $robots['noindex'] = true; $robots['follow'] = true; }
+    return $robots;
+});
+
+function sf_ld_breadcrumb($items) {
+    $list = [];
+    foreach (array_values($items) as $i => $it) $list[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $it[0], 'item' => $it[1]];
+    return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $list];
+}
+function sf_ld_itemlist($name, $slugs) {
+    $list = []; $i = 0;
+    foreach ($slugs as $s) if ($m = sf_movie_by_slug($s)) $list[] = ['@type' => 'ListItem', 'position' => ++$i, 'name' => $m['title'], 'url' => $m['url']];
+    return ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $name, 'itemListElement' => $list];
+}
+
+add_action('wp_head', function () {
+    $ld = [];
+    $home = home_url('/'); $name = get_bloginfo('name');
+    if (!sf_has_seo_plugin()) {
+        $desc = sf_seo_description();
+        if ($desc) echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
+        $title = sf_seo_title() ?: wp_get_document_title();
+        echo '<meta property="og:site_name" content="' . esc_attr($name) . '">' . "\n" . '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";
+        if ($desc) echo '<meta property="og:description" content="' . esc_attr($desc) . '">' . "\n";
+        echo '<meta property="og:type" content="' . (is_singular('sf_movie') ? 'video.movie' : (is_singular('sf_guide') ? 'article' : 'website')) . '">' . "\n";
+        if (is_post_type_archive()) echo '<link rel="canonical" href="' . esc_url(get_post_type_archive_link(get_queried_object()->name)) . '">' . "\n";
+        if (is_tax('sf_mood')) echo '<link rel="canonical" href="' . esc_url(get_term_link(get_queried_object())) . '">' . "\n";
+    }
+    if (sf_query() !== '') return;
+    if (is_front_page()) {
+        $ld[] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $name, 'url' => $home,
+            'potentialAction' => ['@type' => 'SearchAction', 'target' => add_query_arg('q', '{search_term_string}', sf_page_url('find')), 'query-input' => 'required name=search_term_string']];
+    } elseif (is_singular('sf_movie')) {
+        $m = sf_movie(get_queried_object_id());
+        $movie = ['@context' => 'https://schema.org', '@type' => 'Movie', 'name' => $m['title'], 'url' => $m['url'], 'datePublished' => (string) $m['year']];
+        if ($m['synopsis']) $movie['description'] = $m['synopsis'];
+        if ($m['runtime']) $movie['duration'] = "PT{$m['runtime']}M";
+        if ($m['rating']) $movie['contentRating'] = $m['rating'];
+        if ($m['director']) $movie['director'] = array_map(function ($n) { return ['@type' => 'Person', 'name' => $n]; }, explode(', ', $m['director']));
+        if ($m['cast']) $movie['actor'] = array_map(function ($c) { return ['@type' => 'Person', 'name' => $c['name']]; }, $m['cast']);
+        if ($m['genre_names']) $movie['genre'] = array_values($m['genre_names']);
+        if ($m['poster']) $movie['image'] = $m['poster'];
+        $ld[] = $movie;
+        $ld[] = sf_ld_breadcrumb([['Home', $home], ['Movies', get_post_type_archive_link('sf_movie')], [$m['title'], $m['url']]]);
+    } elseif (is_singular('sf_guide')) {
+        $p = get_queried_object(); $url = get_permalink($p);
+        $org = ['@type' => 'Organization', 'name' => $name, 'url' => $home];
+        $ld[] = ['@context' => 'https://schema.org', '@type' => 'Article', 'headline' => mb_substr($p->post_title, 0, 110), 'description' => $p->post_excerpt, 'url' => $url, 'mainEntityOfPage' => $url,
+            'datePublished' => get_post_time('c', true, $p), 'dateModified' => get_post_modified_time('c', true, $p), 'inLanguage' => 'en-US', 'author' => $org, 'publisher' => $org];
+        $ld[] = sf_ld_breadcrumb([['Home', $home], ['Guides', get_post_type_archive_link('sf_guide')], [$p->post_title, $url]]);
+        $ld[] = sf_ld_itemlist($p->post_title, (array) get_post_meta($p->ID, '_sf_guide_movies', true));
+    } elseif (is_singular('sf_collection')) {
+        $p = get_queried_object();
+        $ld[] = sf_ld_breadcrumb([['Home', $home], ['Collections', get_post_type_archive_link('sf_collection')], [$p->post_title, get_permalink($p)]]);
+        $ld[] = sf_ld_itemlist($p->post_title, wp_list_pluck((array) get_post_meta($p->ID, '_sf_items', true), 'movie'));
+    } elseif (is_page() && get_queried_object_id() === (int) get_option('sf_page_find')) {
+        $url = get_permalink(get_queried_object_id());
+        $ld[] = ['@context' => 'https://schema.org', '@type' => 'WebApplication', 'name' => "$name scene finder", 'url' => $url, 'applicationCategory' => 'EntertainmentApplication', 'operatingSystem' => 'Any', 'isAccessibleForFree' => true,
+            'description' => 'Find a comedy movie by describing a scene you remember.'];
+        $ld[] = sf_ld_breadcrumb([['Home', $home], ['Find a movie by scene', $url]]);
+    }
+    foreach ($ld as $d) echo '<script type="application/ld+json">' . wp_json_encode($d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . "</script>\n";
+}, 5);
+
+// Author archives are thin pages on a guide site: keep them out of the XML sitemap.
+add_filter('wp_sitemaps_add_provider', function ($provider, $name) { return $name === 'users' ? false : $provider; }, 10, 2);

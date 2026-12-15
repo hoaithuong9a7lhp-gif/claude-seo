@@ -1,0 +1,86 @@
+# SceneFinder cho WordPress + Elementor
+
+Bản WordPress của SceneFinder, chỉnh sửa bằng kéo thả với Elementor (bản miễn phí là đủ).
+Gồm 2 gói cài đặt trong `dist/`:
+
+| File | Là gì |
+|---|---|
+| `dist/scenefinder-theme.zip` | Theme: header, footer, giao diện sáng/tối, trang phim / collection / guide |
+| `dist/scenefinder-core.zip` | Plugin: dữ liệu phim, scene finder, khối "Where to watch", link Amazon, 15 widget Elementor |
+
+Bản Astro + Cloudflare trong `../scenefinder/` vẫn giữ nguyên; đây là một bản song song, dùng chung dữ liệu.
+
+## Cài đặt (khoảng 10 phút)
+
+Cần hosting WordPress (PHP 7.4+, MySQL/MariaDB), WordPress 6.4 trở lên.
+
+1. **Plugins → Add New → Upload**: cài và kích hoạt **Elementor** (miễn phí, từ wordpress.org).
+2. **Plugins → Add New → Upload Plugin**: tải lên `scenefinder-core.zip`, kích hoạt.
+3. **Appearance → Themes → Add New → Upload Theme**: tải lên `scenefinder-theme.zip`, kích hoạt.
+4. Vào menu **SceneFinder** → bấm **Import starter content**. Lệnh này tạo 40 phim, 310 cảnh, 43 collection, 9 guide, trang Home / Find / Watchlist / trang pháp lý và 2 menu. Chạy lại không tạo trùng.
+5. Xoá bài "Hello world!" và trang "Sample Page" mặc định của WordPress.
+6. Khi tài khoản Amazon Associates được duyệt: điền **Default tracking ID** trong menu SceneFinder.
+
+Nếu dùng WP-CLI: `wp scenefinder import` (thêm `--update` để ghi đè nội dung đã có).
+
+## Chỉnh sửa bằng kéo thả
+
+| Muốn sửa | Làm ở đâu |
+|---|---|
+| Trang chủ, trang Find | Pages → mở trang → **Edit with Elementor**. Kéo, thả, đổi thứ tự, sửa chữ, xoá khối. |
+| Thêm khối SceneFinder | Trong Elementor, tìm nhóm **SceneFinder** ở bảng widget (15 widget). |
+| Màu, bo góc của từng khối | Chọn widget → tab **Style**. |
+| Màu chủ đạo, chế độ sáng/tối, logo, ghi chú footer | Appearance → Customize → **SceneFinder look** và **Site Identity**. |
+| Menu header / footer | Appearance → Menus. |
+| Bố cục của **tất cả** trang phim | Templates → mở "SceneFinder – Movie page" bằng Elementor, sắp xếp lại; rồi vào SceneFinder → **Movie page layout** chọn template đó. |
+| Bố cục riêng một phim | Movies → mở phim → Edit with Elementor. |
+| Nội dung phim, cảnh, diễn viên | Movies → mở phim: form "Movie facts", "Scenes" (nút Add scene), "Verified availability". |
+| Collection | Collections → mỗi dòng `slug-phim | lý do`. |
+| Guide | Guides → là bài viết thường, sửa bằng trình soạn thảo của WordPress hoặc Elementor. |
+
+Không dùng Elementor vẫn chạy: mọi widget đều có shortcode tương ứng (`[sf_finder]`, `[sf_movie_grid]`, `[sf_where_to_watch]`…).
+
+### 15 widget
+
+Scene finder · Movie grid · Featured scenes · Scene link list · Mood list · Collection cards · Guide cards · Watchlist · Affiliate disclosure · Movie: title & poster · Movie: where to watch · Movie: scenes explained · Movie: about, worth watching, cast · Movie: similar movies · Movie: save to watchlist.
+
+## Các nguyên tắc đã được giữ nguyên trong code
+
+- **Không khẳng định phim đang chiếu ở đâu khi chưa kiểm tra.** Mặc định chỉ có link *tìm kiếm*, ghi rõ không phải xác nhận. Chỉ hiện "Stream / Rent / Buy" khi bạn tự nhập dòng "Verified availability" có ngày kiểm tra; quá 30 ngày thì tự ẩn.
+- **Amazon:** link đi thẳng tới amazon.com, tag hiện rõ trong URL, `rel="sponsored nofollow"`, có nhãn "(paid link)" và câu disclosure. Không tự chuyển hướng, không hiện giá. Chưa nhập tracking ID thì là link thường, không gắn nhãn.
+- **Mỗi page Facebook một tracking ID (tuỳ chọn):** nhập `utm_campaign=tracking-id` trong menu SceneFinder.
+- **SEO:** trang kết quả tìm (`?q=`) và bộ lọc quốc gia (`?country=`) là `noindex`; JSON-LD Movie / Article / ItemList / BreadcrumbList; không có rating, không có FAQPage. Sitemap là `/wp-sitemap.xml` của WordPress.
+- **Trang phim không tải file Elementor** khi dùng bố cục có sẵn (4 file CSS/JS), nên nhanh trên điện thoại. Chọn template Elementor cho trang phim thì đổi lại là trang nặng hơn.
+- **Click report** (menu SceneFinder → Click report) chỉ đếm click, không phải doanh thu. Doanh thu đọc trong báo cáo Amazon Associates.
+
+## Chưa có trong bản WordPress (so với bản Astro)
+
+- Dashboard doanh thu (Estimated / Confirmed / Paid), quản lý 35 page Facebook và A/B test.
+- Trang diễn viên và "Movie roulette".
+- Click report ở đây là bộ đếm theo ngày, không có visitor hash, scroll depth hay thời gian đọc.
+
+## Lưu ý quan trọng
+
+- **Dữ liệu khởi tạo là demo.** Toàn bộ phim, cảnh, collection, guide do AI soạn từ trí nhớ, chưa đối chiếu nguồn có bản quyền. Cần người rà trước khi chạy traffic thật.
+- **Poster:** chưa có ảnh được cấp phép nên hiện ô chữ thay thế. Chỉ đặt Featured image khi bạn có quyền dùng ảnh.
+- **Trang pháp lý** là mẫu, cần điền tên pháp nhân, email liên hệ và nhờ người có chuyên môn xem lại.
+- Elementor bản miễn phí không có Theme Builder; theme đã khai báo sẵn vị trí header/footer nếu sau này bạn mua Elementor Pro.
+
+## Đã kiểm tra thế nào
+
+Chạy trên WordPress 7.2 + Elementor 4.4.3 + PHP 8.3 (cơ sở dữ liệu SQLite, máy local):
+
+- Cài sạch từ 2 file zip, import: 113 trang (40 phim, 43 collection, 9 guide, 8 mood, trang tĩnh) đều 200, mỗi trang 1 thẻ H1, không lỗi PHP.
+- Mở trang chủ trong Elementor: 15 widget có trong bảng, kéo một widget vào canvas thành công, không lỗi JavaScript.
+- Sửa phim trong admin, thêm cảnh, lưu: dữ liệu giữ nguyên và hiện ngoài trang.
+- Trên trình duyệt mobile: tag theo `utm_campaign`, watchlist, link thẳng tới cảnh, tìm kiếm từ trang chủ.
+- Tắt Elementor: các trang vẫn hiển thị bằng shortcode.
+
+**Chưa kiểm tra:** MySQL/MariaDB thật, hosting thật, plugin cache, plugin SEO (Yoast, Rank Math), Elementor Pro, thiết bị thật.
+
+## Cập nhật dữ liệu từ bản Astro
+
+```bash
+cd ../scenefinder && node scripts/export-wp.mjs   # xuất lại catalogue.json
+cd ../scenefinder-wp && ./build.sh                # đóng gói lại 2 file zip
+```
