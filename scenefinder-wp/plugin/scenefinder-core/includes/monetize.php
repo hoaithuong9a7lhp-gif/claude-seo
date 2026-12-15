@@ -18,7 +18,7 @@ function sf_ab_tests() { return array_filter((array) get_option('sf_ab', []), fu
 // While a test runs, the server prints its variant A.
 add_filter('option_sf_mon', function ($o) {
     $o = (array) $o;
-    foreach (sf_ab_tests() as $slot => $t) $o[['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc'][$slot] ?? '_'] = $t['v'][0]['t'];
+    foreach (sf_ab_tests() as $slot => $t) $o[['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc', 'prime' => 'cta_prime_search'][$slot] ?? '_'] = $t['v'][0]['t'];
     return $o;
 });
 add_filter('default_option_sf_mon', function ($o) { return apply_filters('option_sf_mon', is_array($o) ? $o : []); });
@@ -128,7 +128,7 @@ add_action('admin_post_sf_money', function () {
         $cur['night_on'] = in_array($in['night_on'] ?? '', ['all', 'scenes', 'off'], true) ? $in['night_on'] : 'scenes';
         $cur['sticky_primary'] = ($in['sticky_primary'] ?? '') === 'watch' ? 'watch' : 'prime';
         $presets = sf_cta_presets();
-        foreach (['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc'] as $slot => $k) if (in_array($in[$k] ?? '', $presets[$slot], true)) $cur[$k] = $in[$k];
+        foreach (['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc', 'prime' => 'cta_prime_search'] as $slot => $k) if (in_array($in[$k] ?? '', $presets[$slot], true)) $cur[$k] = $in[$k];
         foreach (['cta_more' => ['More Like This', 'More Movies Like This'], 'cta_shop' => ['Shop on Amazon', 'Explore the Collection'], 'cta_prime' => ['Explore Amazon Prime']] as $k => $allowed) if (in_array($in[$k] ?? '', $allowed, true)) $cur[$k] = $in[$k];
         $u = esc_url_raw((string) ($in['prime_url'] ?? ''), ['https']);
         if ($u && sf_is_amazon_url($u)) $cur['prime_url'] = remove_query_arg('tag', $u);
@@ -188,6 +188,8 @@ add_action('admin_post_sf_money', function () {
                 }
             }
         }
+    } elseif ($tab === 'growth') {
+        $msg = array_merge($msg, sf_growth_save((array) $post('g')));
     } elseif ($tab === 'links') {
         set_transient('sf_link_check', sf_check_links(), HOUR_IN_SECONDS);
         $msg[] = 'Link check finished.';
@@ -235,7 +237,7 @@ function sf_money_table($head, $rows) {
 function sf_money_page() {
     global $wpdb;
     $tab = sanitize_key($_GET['tab'] ?? 'modules'); // phpcs:ignore
-    $tabs = ['modules' => 'Modules & buttons', 'products' => 'Amazon products', 'tests' => 'Wording tests', 'earnings' => 'Amazon reports', 'performance' => 'Performance', 'links' => 'Link check'];
+    $tabs = ['modules' => 'Modules & buttons', 'products' => 'Amazon products', 'tests' => 'Wording tests', 'growth' => 'Ads & email', 'earnings' => 'Amazon reports', 'performance' => 'Performance', 'links' => 'Link check'];
     if (!isset($tabs[$tab])) $tab = 'modules';
     echo '<div class="wrap"><h1>Monetization</h1><h2 class="nav-tab-wrapper">';
     foreach ($tabs as $k => $label) echo '<a class="nav-tab' . ($k === $tab ? ' nav-tab-active' : '') . '" href="' . esc_url(admin_url('admin.php?page=scenefinder-money&tab=' . $k)) . '">' . esc_html($label) . '</a>';
@@ -267,7 +269,7 @@ function sf_money_page() {
         echo '</td></tr><tr><th>Phone bar: main button when nothing is verified</th><td>'; $sel('sticky_primary', ['prime' => '“Check Prime Video” — opens the Prime Video search (paid link)', 'watch' => 'Scroll to the where-to-watch block']);
         echo '<p class="description">When you have verified an Amazon listing for a movie, the bar shows &ldquo;View on Prime Video&rdquo; with that link instead.</p></td></tr></table>';
         echo '<h2>Button wording</h2><p class="description">Only wordings that describe the destination truthfully are offered. To compare two of them, use the Wording tests tab.</p><table class="form-table" role="presentation">';
-        echo '<tr><th>Main movie button</th><td>'; $sel('cta_watch', $presets['watch']); echo '</td></tr><tr><th>Second card button</th><td>'; $sel('cta_more', ['More Like This', 'More Movies Like This']);
+        echo '<tr><th>Main movie button</th><td>'; $sel('cta_watch', $presets['watch']); echo '</td></tr><tr><th>Prime Video button (nothing verified)</th><td>'; $sel('cta_prime_search', $presets['prime']); echo '</td></tr><tr><th>Second card button</th><td>'; $sel('cta_more', ['More Like This', 'More Movies Like This']);
         echo '</td></tr><tr><th>Product button</th><td>'; $sel('cta_product', $presets['product']); echo '<p class="description">No price is shown on the site, so &ldquo;Check Price on Amazon&rdquo; is the default.</p></td></tr><tr><th>Disc link on movie pages</th><td>'; $sel('cta_disc', $presets['disc']);
         echo '</td></tr><tr><th>Shop shortcut</th><td>'; $sel('cta_shop', ['Shop on Amazon', 'Explore the Collection']); echo '</td></tr></table>';
         echo '<h2>Amazon Prime</h2><table class="form-table" role="presentation"><tr><th><label for="sf_prime_url">Prime link</label></th><td><input id="sf_prime_url" class="regular-text code" name="m[prime_url]" value="' . esc_attr($o['prime_url']) . '"><p class="description">Use the link Associates Central gives you for the membership programme you are enrolled in. A bounty is only paid for programmes and sign-ups Amazon counts as eligible; a visit or a click is not a commission.</p></td></tr><tr><th>Free trial wording</th><td>';
@@ -276,6 +278,8 @@ function sf_money_page() {
         echo '<h2>Other Amazon stores</h2><p class="description">One per line, e.g. <code>GB = yourstore-21</code> (GB, CA, AU). When a visitor picks that country on a movie page, the Amazon search goes to that store with that ID. Each store is a separate Associates programme.</p><textarea class="code" rows="3" cols="40" name="country_tags">' . esc_textarea(get_option('sf_country_tags', '')) . '</textarea>';
         submit_button(); echo '</form>';
     }
+
+    if ($tab === 'growth') { $open(); sf_growth_tab(); submit_button(); echo '</form>'; }
 
     if ($tab === 'products') {
         $cats = sf_shop_cats();
@@ -296,7 +300,7 @@ function sf_money_page() {
     }
 
     if ($tab === 'tests') {
-        $ab = (array) get_option('sf_ab', []); $names = ['watch' => 'Main movie button (cards, movie header, phone bar)', 'product' => 'Product button', 'disc' => 'Disc link on movie pages'];
+        $ab = (array) get_option('sf_ab', []); $names = ['watch' => 'Main movie button (cards, movie header, phone bar)', 'product' => 'Product button', 'disc' => 'Disc link on movie pages', 'prime' => 'Big Prime Video button when nothing is verified ({title} = the movie name)'];
         $open();
         echo '<p>Each visitor is given one wording at random and keeps it on that device. Pages are served the same to everyone (cache-safe); the text is swapped in the browser.</p>';
         foreach (sf_cta_presets() as $slot => $texts) {

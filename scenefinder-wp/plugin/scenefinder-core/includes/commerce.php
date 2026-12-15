@@ -17,7 +17,7 @@ function sf_mon($key = null) {
     if ($o === null) $o = wp_parse_args((array) get_option('sf_mon', []), [
         'cards' => 1, 'sticky' => 1, 'sticky_primary' => 'prime', 'products' => 1, 'night' => 1, 'night_on' => 'scenes', 'prime' => 1, 'prime_verified' => 0,
         'prime_url' => 'https://www.amazon.com/amazonprime', 'fb' => 1, 'explore' => 1, 'paid_only' => 1,
-        'cta_watch' => 'Where to Watch', 'cta_more' => 'More Like This', 'cta_shop' => 'Shop on Amazon', 'cta_product' => 'Check Price on Amazon', 'cta_prime' => 'Explore Amazon Prime', 'cta_disc' => 'Blu-ray & DVD',
+        'cta_watch' => 'Where to Watch', 'cta_more' => 'More Like This', 'cta_shop' => 'Shop on Amazon', 'cta_product' => 'Check Price on Amazon', 'cta_prime' => 'Explore Amazon Prime', 'cta_disc' => 'Blu-ray & DVD', 'cta_prime_search' => 'Check {title} on Prime Video',
     ]);
     return $key === null ? $o : ($o[$key] ?? null);
 }
@@ -28,10 +28,12 @@ function sf_cta_presets() {
         'watch' => ['Where to Watch', 'Find Streaming Options', 'Check Prime Video', 'See Where to Watch'],
         'product' => ['Check Price on Amazon', 'View on Amazon', 'Shop on Amazon'],
         'disc' => ['Blu-ray & DVD', 'Own This Movie', 'Browse Blu-ray Editions'],
+        // The big button when nothing is verified. It opens a Prime Video search, so every option says "check" or "options", never "watch".
+        'prime' => ['Check {title} on Prime Video', 'Check availability on Prime Video', 'See today\'s options on Prime Video'],
     ];
 }
 function sf_cta_text($slot) {
-    $map = ['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc'];
+    $map = ['watch' => 'cta_watch', 'product' => 'cta_product', 'disc' => 'cta_disc', 'prime' => 'cta_prime_search'];
     return (string) sf_mon($map[$slot]);
 }
 /** Text node that the A/B script may swap. Server output is always variant A, so cached pages stay valid. */

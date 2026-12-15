@@ -149,7 +149,10 @@ function sf_finder($a = []) {
  */
 function sf_where_to_watch($m, $a = []) {
     if (!$m) return '';
-    $a += ['cta' => 'Check availability on Prime Video'];
+    $a += ['cta' => ''];
+    // Wording comes from Monetization (and its A/B test); an Elementor widget may still override it with its own text.
+    $custom = $a['cta'] !== '' && $a['cta'] !== 'Check availability on Prime Video';
+    $cta_html = $custom ? esc_html($a['cta']) : '<span data-ab="prime" data-title="' . esc_attr($m['title']) . '">' . esc_html(str_replace('{title}', $m['title'], sf_cta_text('prime'))) . '</span>';
     $countries = sf_countries();
     $country = isset($_GET['country']) ? strtoupper(sanitize_text_field(wp_unslash($_GET['country']))) : 'US';
     if (!isset($countries[$country])) $country = 'US';
@@ -211,15 +214,15 @@ function sf_where_to_watch($m, $a = []) {
         }
         $out .= '<p class="sf-note">Availability in ' . esc_html($countries[$country]) . ' last checked ' . esc_html(date_i18n('M j, Y', strtotime($last))) . '. Catalogues change often — confirm on the service before you subscribe or pay. <a href="' . esc_url(add_query_arg('about', $m['slug'], home_url('/contact/'))) . '">Something wrong?</a></p>';
     } else {
-        $out .= '<p>We haven\'t verified where <strong>' . esc_html($m['title']) . '</strong> is streaming in ' . esc_html($countries[$country]) . ' yet, so we won\'t guess. You can check directly:</p>';
+        $out .= '<p>See today\'s options for <strong>' . esc_html($m['title']) . '</strong>: the Prime Video results show whether it is included with Prime, or what it costs to rent or buy right now.</p>';
         $others = '';
         foreach ($providers as $p) {
             if (empty($p['search'])) continue;
             if (!empty($p['amazon'])) {
                 $has_amazon = true;
                 $own = $country === 'US' ? (sf_movie_links($m['id'])['amazon'] ?? '') : '';
-                $out .= '<p>' . $link($own ?: sf_search_url($p['search'], $m['title'], $m['year']), true, $own ? 'amazon:direct' : 'prime-video:search', 'sf-btn sf-watch__cta', esc_html($own ? 'Open ' . $m['title'] . ' on Amazon' : $a['cta']) . ' <span aria-hidden="true">↗</span>') . '</p>';
-                $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on ' . ($local ? str_replace('www.a', 'A', $local['host']) : 'Amazon.com') . '.') . '</p>';
+                $out .= '<p>' . $link($own ?: sf_search_url($p['search'], $m['title'], $m['year']), true, $own ? 'amazon:direct' : 'prime-video:search', 'sf-btn sf-watch__cta', ($own ? esc_html('Open ' . $m['title'] . ' on Amazon') : $cta_html) . ' <span aria-hidden="true">↗</span>') . '</p>';
+                $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on ' . ($local ? str_replace('www.a', 'A', $local['host']) : 'Amazon.com') . '. We have not checked this title in ' . esc_html($countries[$country]) . ' ourselves, so we will not guess.') . '</p>';
             } elseif (!$paid_only) {
                 $others .= '<li>' . $link(sf_search_url($p['search'], $m['title']), false, "{$p['slug']}:search", 'sf-chip', esc_html($p['name']) . ' ↗') . '</li>';
             }
@@ -248,7 +251,9 @@ function sf_movie_header($m) {
     if ($m['cast']) $out .= '<p class="sf-muted sf-small sf-clamp">With ' . esc_html(implode(', ', array_slice(wp_list_pluck($m['cast'], 'name'), 0, 3))) . '</p>';
     $out .= '<div class="sf-mhead__a"><a href="#watch" class="sf-btn" data-ev="where_to_watch_click" data-label="hero" data-pos="hero">' . sf_ab_span('watch') . '</a>'
         . '<a href="#similar" class="sf-btn sf-btn--ghost" data-ev="related_movie_click" data-label="hero-more" data-pos="hero">' . esc_html(sf_mon('cta_more')) . '</a>'
-        . sf_save_button($m) . sf_share_button($m) . '</div></div></header></div>';
+        . sf_save_button($m, 'sf-btn sf-btn--ghost sf-btn--icon') . str_replace('class="sf-btn sf-btn--ghost sf-share"', 'class="sf-btn sf-btn--ghost sf-btn--icon sf-share"', sf_share_button($m)) . '</div>'
+        . (count((array) $m['scenes']) > 1 ? '<p class="sf-mhead__s"><a href="#scenes-h" data-ev="internal_cta" data-label="hero-scenes" data-pos="hero">' . count($m['scenes']) . ' scenes from this movie people keep sharing ↓</a></p>' : '')
+        . '</div></header></div>';
     return $out;
 }
 
@@ -340,8 +345,8 @@ function sf_night_for($m) {
  * Order follows the visit: name the film, where to watch, the scene, what to watch next, then optional shopping.
  */
 function sf_movie_page($m) {
-    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_movie_similar($m) . sf_movie_about($m)
-        . sf_movie_products($m) . (sf_night_for($m) ? sf_movie_night() : '') . sf_prime_module() . sf_explore($m) . sf_save_cta($m);
+    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_ad_slot(1) . sf_movie_similar($m) . sf_newsletter() . sf_movie_about($m)
+        . sf_movie_products($m) . (sf_night_for($m) ? sf_movie_night() : '') . sf_prime_module() . sf_ad_slot(2) . sf_explore($m) . sf_save_cta($m);
 }
 
 /**

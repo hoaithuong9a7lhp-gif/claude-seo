@@ -21,7 +21,7 @@
     var k = 'sf_ab_' + t.id, i = parseInt(safe(function () { return ls.getItem(k); }), 10);
     if (!(i >= 0 && i < t.v.length)) { i = Math.floor(Math.random() * t.v.length); safe(function () { ls.setItem(k, String(i)); }); }
     variants.push(t.id + ':' + 'ABCD'.charAt(i));
-    if (i > 0) d.querySelectorAll('[data-ab="' + slot + '"]').forEach(function (n) { n.textContent = t.v[i].t; });
+    if (i > 0) d.querySelectorAll('[data-ab="' + slot + '"]').forEach(function (n) { n.textContent = t.v[i].t.replace('{title}', n.dataset.title || 'this movie'); });
     if (t.v[i].tag && TAG.test(t.v[i].tag)) abTag = t.v[i].tag;
   });
 
