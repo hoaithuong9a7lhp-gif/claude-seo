@@ -1,0 +1,56 @@
+rank,title,year,avg_monthly_enwiki_views,has_scene_page,genres,imdb
+1,Avengers: Endgame,2019,538768,no,action|adventure|superhero,tt4154796
+2,Interstellar,2014,242239,no,drama|adventure|science fiction,tt0816692
+3,Blade Runner,1982,178343,no,drama|cyberpunk|film noir,tt0083658
+4,The Silence of the Lambs,1991,165745,no,drama|horror|crime,tt0102926
+5,The Social Network,2010,141469,no,drama|biographical|trial,tt1285016
+6,2001: A Space Odyssey,1968,127193,no,epic|mystery|space adventure,tt0062622
+7,Inception,2010,117213,no,drama|action|adventure,tt1375666
+8,Psycho,1960,96930,no,drama|film noir|horror,tt0054215
+9,V for Vendetta,2005,96571,no,thriller|post-apocalyptic|action thriller,tt0434409
+10,Lawrence of Arabia,1962,95488,no,drama|adventure|war,tt0056172
+11,Schindler's List,1993,89906,no,drama|war|epic,tt0108052
+12,Saving Private Ryan,1998,87400,no,drama|action|war,tt0120815
+13,Mean Girls,2004,82818,yes,comedy|teen|LGBTQ-related,tt0377092
+14,Brokeback Mountain,2005,82713,no,drama|romance|LGBTQ-related,tt0388795
+15,Django Unchained,2012,82699,no,drama|Western|action,tt1853728
+16,Casablanca,1942,81528,no,drama|film noir|war,tt0034583
+17,Léon: The Professional,1994,79813,no,drama|action|buddy,tt0110413
+18,Spider-Man,2002,78907,no,drama|action|science fiction,tt0145487
+19,Joker,2019,77077,no,drama|crime|thriller,tt7286456
+20,Raiders of the Lost Ark,1981,73230,no,action|treasure hunt,tt0082971
+21,Twilight,2008,72838,no,drama|fantasy|action,tt1099212
+22,Tropic Thunder,2008,72467,yes,comedy|action|parody,tt0942385
+23,Black Swan,2010,67108,no,drama|horror|psychological horror fiction,tt0947798
+24,Napoleon Dynamite,2004,64219,yes,comedy|teen|coming-of-age,tt0374900
+25,300,2007,63535,no,drama|action|war,tt0416449
+26,Elf,2003,59258,yes,fantasy|Christmas|comedy,tt0319343
+27,2012,2009,59158,no,science fiction|disaster,tt1190080
+28,White Chicks,2004,58645,yes,comedy|buddy|buddy cop,tt0381707
+29,Legally Blonde,2001,56454,yes,comedy,tt0250494
+30,Star Wars: Episode I – The Phantom Menace,1999,56111,no,fantasy|action|adventure,tt0120915
+31,Iron Man 2,2010,55558,no,action|adventure|superhero,tt1228705
+32,The Hangover,2009,54607,yes,comedy,tt1119646
+33,Superbad,2007,51577,yes,comedy|teen|sex comedy,tt0829482
+34,The Pianist,2002,51281,no,drama|war|musical,tt0253474
+35,Dumb and Dumber,1994,46157,yes,comedy|road movie|buddy,tt0109686
+36,21 Jump Street,2012,45663,yes,comedy|action|buddy,tt1232829
+37,We're the Millers,2013,43249,yes,comedy|road movie|crime,tt1723121
+38,Bridesmaids,2011,39367,yes,female buddy|romantic comedy,tt1478338
+39,Friday,1995,38344,yes,drama|comedy|comedy drama,tt0113118
+40,The 40-Year-Old Virgin,2005,38334,yes,buddy|romantic comedy|sex comedy,tt0405422
+41,Star Wars: Episode III – Revenge of the Sith,2005,37304,no,fantasy|action|adventure,tt0121766
+42,Zoolander,2001,36891,yes,comedy,tt0196229
+43,School of Rock,2003,36363,yes,comedy|musical,tt0332379
+44,Grown Ups,2010,33471,yes,comedy|buddy,tt1375670
+45,The Other Guys,2010,32271,yes,comedy|action|buddy cop,tt1386588
+46,Game Night,2018,31748,yes,action|mystery|comedy thriller,tt2704998
+47,Star Wars: Episode II – Attack of the Clones,2002,30185,no,fantasy|action|adventure,tt0121765
+48,Big Daddy,1999,29042,yes,comedy,tt0142342
+49,Coming to America,1988,28875,yes,romantic comedy,tt0094898
+50,Step Brothers,2008,27304,yes,comedy|buddy,tt0838283
+51,Bad Boys,1995,24561,yes,comedy|action|heist,tt0112442
+52,The Great Dictator,1940,24415,no,drama|comedy|war,tt0032553
+53,Anchorman: The Legend of Ron Burgundy,2004,22123,yes,comedy,tt0357413
+54,Central Intelligence,2016,16885,yes,comedy|action|buddy,tt1489889
+55,Saludos Amigos,1942,8800,no,musical|live-action/animated|documentary,tt0036326
