@@ -133,3 +133,11 @@ Vào **SceneFinder → Affiliate links**. Một màn hình, ba bước:
 Quy tắc giữ nguyên: link đi thẳng (không redirect, không che link), không tự mở, không hiện giá, mọi link có hoa hồng đều `rel="sponsored"` và ghi "(paid link)". Link rút gọn `amzn.to` bị từ chối vì không đổi được tracking ID theo từng page Facebook. Số click xem ở **Click report** (cột "Paid-link clicks"); đó là click, không phải doanh thu.
 
 Chưa kiểm chứng: link `tryprimefree` có đúng là link bounty hiện hành không; link tìm kiếm của từng mạng affiliate có được tính hoa hồng không (tuỳ điều khoản từng chương trình).
+
+## Bìa phim điện ảnh (AI) – đã thay toàn bộ 40 bìa
+
+40 bìa trong `assets/posters/` và 41 ảnh chia sẻ trong `assets/og/` giờ là ảnh key art do AI tạo (Higgsfield), ghép tên phim bằng `tools/make-ai-covers.mjs`. Nguyên tắc: nhân vật hư cấu, không lấy mặt diễn viên, không sao chép poster gốc, không có chữ hay logo trong ảnh; tên phim và năm do code chèn nên luôn đúng chính tả. Ba ảnh đã phải tạo lại vì lẫn thiết kế có bản quyền (mặt nạ, đồ chơi siêu anh hùng) hoặc trang phục không phù hợp — khi thêm phim mới hãy soát kiểu lỗi này.
+
+Thêm bìa cho phim mới: tạo ảnh dọc 2:3 không chữ, lưu thành `<slug>.png` trong một thư mục, chạy `node tools/make-ai-covers.mjs --raw <thư mục> --only <slug>`. Xem toàn bộ ở `screenshots/09-covers-sheet.jpg`.
+
+Lưu ý: ảnh AI không được bảo hộ bản quyền theo cách ảnh tự chụp/vẽ được bảo hộ ở Mỹ, và việc "gợi lại" một bộ phim vẫn có rủi ro pháp lý nhỏ; đây không phải tư vấn pháp lý.
