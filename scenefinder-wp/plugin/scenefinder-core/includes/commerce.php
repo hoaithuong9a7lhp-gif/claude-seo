@@ -16,7 +16,7 @@ function sf_mon($key = null) {
     static $o = null;
     if ($o === null) $o = wp_parse_args((array) get_option('sf_mon', []), [
         'cards' => 1, 'sticky' => 1, 'sticky_primary' => 'prime', 'products' => 1, 'night' => 1, 'night_on' => 'scenes', 'prime' => 1, 'prime_verified' => 0,
-        'prime_url' => 'https://www.amazon.com/amazonprime', 'fb' => 1, 'explore' => 1,
+        'prime_url' => 'https://www.amazon.com/amazonprime', 'fb' => 1, 'explore' => 1, 'paid_only' => 1,
         'cta_watch' => 'Where to Watch', 'cta_more' => 'More Like This', 'cta_shop' => 'Shop on Amazon', 'cta_product' => 'Check Price on Amazon', 'cta_prime' => 'Explore Amazon Prime', 'cta_disc' => 'Blu-ray & DVD',
     ]);
     return $key === null ? $o : ($o[$key] ?? null);

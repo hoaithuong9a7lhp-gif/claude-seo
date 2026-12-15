@@ -124,7 +124,7 @@ add_action('admin_post_sf_money', function () {
 
     if ($tab === 'modules') {
         $in = (array) $post('m'); $cur = (array) get_option('sf_mon', []);
-        foreach (['cards', 'sticky', 'products', 'night', 'prime', 'prime_verified', 'fb', 'explore'] as $k) $cur[$k] = empty($in[$k]) ? 0 : 1;
+        foreach (['cards', 'sticky', 'products', 'night', 'prime', 'prime_verified', 'fb', 'explore', 'paid_only'] as $k) $cur[$k] = empty($in[$k]) ? 0 : 1;
         $cur['night_on'] = in_array($in['night_on'] ?? '', ['all', 'scenes', 'off'], true) ? $in['night_on'] : 'scenes';
         $cur['sticky_primary'] = ($in['sticky_primary'] ?? '') === 'watch' ? 'watch' : 'prime';
         $presets = sf_cta_presets();
@@ -259,6 +259,7 @@ function sf_money_page() {
         $cb('sticky', 'Action bar at the bottom of movie pages on phones');
         $cb('fb', 'Banner for visitors arriving from a Facebook link (<em>utm_source=facebook</em>)');
         $cb('explore', '&ldquo;Find your next movie&rdquo; links on movie pages');
+        $cb('paid_only', 'Only link out where it can earn: hide search links to services you have no affiliate programme with, and show verified services you are not partnered with as plain text (no link)');
         $cb('products', 'Products you assigned to a movie (hidden on movies with none)');
         $cb('night', '&ldquo;Make It a Movie Night&rdquo; shopping section');
         $cb('prime', 'Amazon Prime membership module (needs a tracking ID)');

@@ -177,6 +177,16 @@ function sf_where_to_watch($m, $a = []) {
     $out .= '</select><noscript><button class="sf-chip">Go</button></noscript></form></div>';
 
     $has_amazon = false;
+    $paid_only = (bool) sf_mon('paid_only');
+    $own_links = sf_movie_links($m['id']);
+    $partner_link = function ($slug) use ($own_links, $m) {
+        foreach (sf_partners() as $pp) {
+            if (empty($pp['on']) || $pp['slug'] !== $slug) continue;
+            if (!empty($own_links[$slug])) return $own_links[$slug];
+            if (!empty($pp['url'])) return sf_fill_template($pp['url'], $m);
+        }
+        return '';
+    };
     if ($rows) {
         $groups = ['stream' => 'Stream with a subscription', 'free' => 'Watch free with ads', 'rent' => 'Rent', 'buy' => 'Buy'];
         $last = max(wp_list_pluck($rows, 'date'));
@@ -188,6 +198,13 @@ function sf_where_to_watch($m, $a = []) {
                 $p = $providers[$r['provider']];
                 $href = $r['url'] ?: (!empty($p['search']) ? sf_search_url($p['search'], $m['title'], $m['year']) : $p['home']);
                 if (!empty($p['amazon'])) $has_amazon = true;
+                // Verified fact stays visible; the outbound link is kept only where it can earn (Amazon, or a partner programme for this service).
+                if ($paid_only && empty($p['amazon'])) {
+                    $pl = $partner_link($p['slug']);
+                    $out .= '<li>' . ($pl ? sprintf('<a href="%s" target="_blank" rel="sponsored nofollow noopener" class="sf-btn sf-btn--ghost sf-btn--wide" data-ev="streaming_provider_click" data-label="%s"><span>%s</span><span class="sf-small sf-muted">(paid link) ↗</span></a>', esc_url($pl), esc_attr("partner:{$p['slug']}:$type"), esc_html($p['name']))
+                        : '<span class="sf-btn sf-btn--ghost sf-btn--wide sf-offer--text"><span>' . esc_html($p['name']) . '</span></span>') . '</li>';
+                    continue;
+                }
                 $out .= '<li>' . $link($href, !empty($p['amazon']), "{$p['slug']}:$type", 'sf-btn sf-btn--ghost sf-btn--wide', '<span>' . esc_html($p['name']) . '</span><span class="sf-small sf-muted">' . (!empty($p['amazon']) ? $paid_note : '') . '↗</span>') . '</li>';
             }
             $out .= '</ul>';
@@ -203,12 +220,12 @@ function sf_where_to_watch($m, $a = []) {
                 $own = $country === 'US' ? (sf_movie_links($m['id'])['amazon'] ?? '') : '';
                 $out .= '<p>' . $link($own ?: sf_search_url($p['search'], $m['title'], $m['year']), true, $own ? 'amazon:direct' : 'prime-video:search', 'sf-btn sf-watch__cta', esc_html($own ? 'Open ' . $m['title'] . ' on Amazon' : $a['cta']) . ' <span aria-hidden="true">↗</span>') . '</p>';
                 $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on ' . ($local ? str_replace('www.a', 'A', $local['host']) : 'Amazon.com') . '.') . '</p>';
-            } else {
+            } elseif (!$paid_only) {
                 $others .= '<li>' . $link(sf_search_url($p['search'], $m['title']), false, "{$p['slug']}:search", 'sf-chip', esc_html($p['name']) . ' ↗') . '</li>';
             }
         }
         if ($others) $out .= '<p class="sf-watch__g">Search other services</p><ul class="sf-chips">' . $others . '</ul>';
-        $out .= '<p class="sf-note">These are search links, not confirmation that the film is available on a service.</p>';
+        $out .= '<p class="sf-note">' . ($others ? 'These are search links' : 'This is a search link') . ', not confirmation that the film is available on a service.</p>';
     }
     $out .= sf_more_ways($m, $country, !$rows && empty(sf_movie_links($m['id'])['amazon']));
     if ($has_amazon || $country === 'US') $out .= '<p class="sf-note" data-paid-note' . ($tag ? '' : ' hidden') . '>' . esc_html(SF_DISCLOSURE) . ' <a href="' . esc_url(home_url('/affiliate-disclosure/')) . '">How we make money</a></p>';

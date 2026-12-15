@@ -243,3 +243,5 @@ details.sf-card > summary h3 { display: inline; }
 .sf-quiz__o button[data-right] { border-color: var(--ok, #3fb950); }
 .sf-quiz__o button[data-wrong] { border-color: var(--warn); opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .sf-mcard__p, .sf-mcard__a, .sf-mcard__save, .sf-poster { transition: none !important; } .sf-mcard:hover .sf-mcard__p { transform: none; } }
+
+.sf-offer--text{cursor:default;pointer-events:none;opacity:.85}

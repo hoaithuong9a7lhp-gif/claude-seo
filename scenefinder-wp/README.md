@@ -144,6 +144,8 @@ Lưu ý: ảnh AI không được bảo hộ bản quyền theo cách ảnh tự
 
 ## Lớp chuyển đổi doanh thu (bản 1.4.0)
 
+> **1.4.1 – chỉ giữ link ra ngoài có thể sinh tiền** (Monetization › Modules › "Only link out where it can earn", mặc định bật): ẩn các link tìm kiếm tới dịch vụ chưa có chương trình affiliate (Apple TV, YouTube, Netflix, Tubi…); dịch vụ đã xác minh nhưng chưa có affiliate hiện tên dạng chữ, không link. Khi thêm chương trình cùng slug trong Affiliate links, nút tự trở lại kèm "(paid link)". Link Amazon giữ nguyên.
+
 Nâng cấp theo brief "Revenue Conversion & CTA Optimization". Giữ nguyên toàn bộ URL, giao diện tối, bìa phim và các khối cũ.
 
 **Cập nhật từ bản cũ:** cài đè plugin + theme, rồi vào *SceneFinder › Import starter content*. Chạy bình thường sẽ tạo thêm 9 bài hướng dẫn mua sắm và trang quiz. Tick "overwrite" nếu muốn template Elementor "SceneFinder – Movie page" và trang Privacy nhận nội dung mới (sẽ ghi đè chỉnh sửa của bạn trên các mục có sẵn).
