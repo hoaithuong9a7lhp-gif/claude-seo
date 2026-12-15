@@ -98,7 +98,7 @@ cd ../scenefinder-wp && ./build.sh                # đóng gói lại 2 file zip
 
 ## Ảnh bìa (thumbnail) và ảnh chia sẻ Facebook
 
-- `plugin/scenefinder-core/assets/posters/<slug>.webp` (600×900): ảnh bìa minh hoạ cho 40 phim, tự vẽ bằng icon + màu + tên phim. Không phải poster chính thức, không dùng ảnh phim hay hình diễn viên.
+- `plugin/scenefinder-core/assets/posters/<slug>.webp` (600×900): ảnh bìa minh hoạ cho 40 phim, nhân vật chibi tự vẽ gợi theo vai diễn (tóc, trang phục, đạo cụ) + màu + tên phim. Không phải poster chính thức, không dùng ảnh phim và cố ý không vẽ chân dung diễn viên thật.
 - `plugin/scenefinder-core/assets/og/<slug>.jpg` (1200×630): ảnh hiện khi dán link phim lên Facebook; `og/default.jpg` dùng cho các trang còn lại.
 - Thứ tự ưu tiên: **Featured image** của bài (nếu bạn tự đặt) → ảnh bìa có sẵn → ô màu CSS.
 - Thêm phim mới: thêm một dòng vào bảng `A` trong `tools/make-covers.mjs`, rồi `cd tools && npm install && node make-covers.mjs`.
