@@ -172,8 +172,9 @@ function sf_where_to_watch($m, $a = []) {
             if (empty($p['search'])) continue;
             if (!empty($p['amazon'])) {
                 $has_amazon = true;
-                $out .= '<p>' . $link(sf_search_url($p['search'], $m['title'], $m['year']), true, 'prime-video:search', 'sf-btn sf-watch__cta', esc_html($a['cta']) . ' <span aria-hidden="true">↗</span>') . '</p>';
-                $out .= '<p class="sf-note">' . $paid_note . 'Opens a Prime Video search on Amazon.com.</p>';
+                $own = $country === 'US' ? (sf_movie_links($m['id'])['amazon'] ?? '') : '';
+                $out .= '<p>' . $link($own ?: sf_search_url($p['search'], $m['title'], $m['year']), true, $own ? 'amazon:direct' : 'prime-video:search', 'sf-btn sf-watch__cta', esc_html($own ? 'Open ' . $m['title'] . ' on Amazon' : $a['cta']) . ' <span aria-hidden="true">↗</span>') . '</p>';
+                $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on Amazon.com.') . '</p>';
             } else {
                 $others .= '<li>' . $link(sf_search_url($p['search'], $m['title']), false, "{$p['slug']}:search", 'sf-chip', esc_html($p['name']) . ' ↗') . '</li>';
             }
@@ -181,7 +182,8 @@ function sf_where_to_watch($m, $a = []) {
         if ($others) $out .= '<p class="sf-watch__g">Search other services</p><ul class="sf-chips">' . $others . '</ul>';
         $out .= '<p class="sf-note">These are search links, not confirmation that the film is available on a service.</p>';
     }
-    if ($has_amazon) $out .= '<p class="sf-note" data-paid-note' . ($tag ? '' : ' hidden') . '>' . esc_html(SF_DISCLOSURE) . ' <a href="' . esc_url(home_url('/affiliate-disclosure/')) . '">How we make money</a></p>';
+    $out .= sf_more_ways($m, $country, !$rows && empty(sf_movie_links($m['id'])['amazon']));
+    if ($has_amazon || $country === 'US') $out .= '<p class="sf-note" data-paid-note' . ($tag ? '' : ' hidden') . '>' . esc_html(SF_DISCLOSURE) . ' <a href="' . esc_url(home_url('/affiliate-disclosure/')) . '">How we make money</a></p>';
     return $out . '</section>';
 }
 

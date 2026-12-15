@@ -121,3 +121,15 @@ Sau khi đổi ảnh, dán link vào Sharing Debugger của Meta và bấm "Scra
 ## Bìa điện ảnh tạo bằng AI
 
 Đặt ảnh làm **Featured image** của phim (ưu tiên cao nhất), hoặc ghi đè file `assets/posters/<slug>.webp`. Ảnh mẫu: `screenshots/10-cinematic-cover-sample.jpg`.
+
+## Công cụ link affiliate (bản 1.3.0)
+
+Vào **SceneFinder → Affiliate links**. Một màn hình, ba bước:
+
+1. **Nút Amazon trên mọi trang phim** – bật/tắt "Rent or buy on Amazon", "Blu-ray & DVD", "See the Prime free trial". Tracking ID tự gắn; chỉ hiện với khách US. Nút Prime trial chỉ hiện khi đã có tracking ID. Link Prime trial mặc định là `amazon.com/tryprimefree` — đối chiếu với link bounty trong Associates Central rồi dán link đó vào nếu khác.
+2. **Chương trình khác (Paramount+, Hulu, Apple TV…)** – mỗi chương trình một dòng: tên, chữ trên nút, link mạng affiliate cấp, đặt `{title}` vào chỗ tên phim (`{title2}` nếu tên phim nằm trong đích đã mã hoá `?u=https%3A…`). Nút hiện trên toàn bộ trang phim, ghi rõ là link tìm kiếm và "(paid link)".
+3. **Dán link cho từng phim** – mỗi dòng `phim | chương trình | link`, dán thẳng từ Google Sheets được. Phim nhận URL trang, slug hoặc `Tên (Năm)`. Link amazon.com không cần ghi chương trình. Link dán riêng thay link tìm kiếm của phim đó và hiện chữ "Open on …", nên chỉ dán link đã tự mở kiểm tra.
+
+Quy tắc giữ nguyên: link đi thẳng (không redirect, không che link), không tự mở, không hiện giá, mọi link có hoa hồng đều `rel="sponsored"` và ghi "(paid link)". Link rút gọn `amzn.to` bị từ chối vì không đổi được tracking ID theo từng page Facebook. Số click xem ở **Click report** (cột "Paid-link clicks"); đó là click, không phải doanh thu.
+
+Chưa kiểm chứng: link `tryprimefree` có đúng là link bounty hiện hành không; link tìm kiếm của từng mạng affiliate có được tính hoa hồng không (tuỳ điều khoản từng chương trình).

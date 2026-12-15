@@ -90,7 +90,7 @@ function sf_report_page() {
     };
     echo '<div class="wrap"><h1>Click report — last 30 days</h1><p>These are clicks counted on this site. They are <strong>not</strong> sales or earnings: read those in your Amazon Associates reports, by tracking ID.</p>';
     echo '<h2>Totals</h2>'; $table(['Event', 'Count'], $r['totals']);
-    echo '<h2>By Facebook page (utm_campaign)</h2>'; $table(['Campaign', 'Page views', 'Provider clicks', 'Amazon tagged clicks'], $r['campaigns']);
-    echo '<h2>Top pages by outbound clicks</h2>'; $table(['Page', 'Page views', 'Provider clicks', 'Amazon tagged clicks'], $r['pages']);
+    echo '<h2>By Facebook page (utm_campaign)</h2>'; $table(['Campaign', 'Page views', 'Provider clicks', 'Paid-link clicks'], $r['campaigns']);
+    echo '<h2>Top pages by outbound clicks</h2>'; $table(['Page', 'Page views', 'Provider clicks', 'Paid-link clicks'], $r['pages']);
     echo '</div>';
 }

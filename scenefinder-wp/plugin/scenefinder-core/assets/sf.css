@@ -181,3 +181,7 @@ details.sf-card > summary h3 { display: inline; }
 .sf-badge { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 .45rem; border: 1px solid var(--muted); border-radius: 4px; font-size: .75rem; font-weight: 700; letter-spacing: .03em; color: var(--text); }
 .sf-facts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .875rem; color: var(--muted); }
 @media (min-width: 640px) { .sf-mhero { padding-top: 2.5rem; padding-bottom: 2.5rem; } .sf-mhero .sf-mhead__p { width: 12.5rem; } .sf-mhero .sf-h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); } }
+
+.sf-prime { font-size: .9375rem; }
+.sf-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.sf-chip .sf-small { margin: 0 .3em; }
