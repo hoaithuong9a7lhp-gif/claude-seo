@@ -197,8 +197,50 @@ class SF_W_Save_Cta extends SF_Widget {
     protected function output($s) { return sf_save_cta(sf_context_movie($s['movie'])); }
 }
 
+class SF_W_Movie_Products extends SF_Widget {
+    public function get_name() { return 'sf-movie-products'; }
+    public function get_title() { return 'Movie: products for fans'; }
+    public function get_icon() { return 'eicon-products'; }
+    protected function content_controls() { $this->movie_control(); }
+    protected function output($s) { return sf_movie_products(sf_context_movie($s['movie'])); }
+}
+
+class SF_W_Movie_Night extends SF_Widget {
+    public function get_name() { return 'sf-movie-night'; }
+    public function get_title() { return 'Make It a Movie Night'; }
+    public function get_icon() { return 'eicon-cart-medium'; }
+    protected function content_controls() {
+        $this->add_control('title', ['label' => 'Heading', 'type' => Controls_Manager::TEXT, 'default' => 'Make It a Movie Night']);
+        $this->add_control('subtitle', ['label' => 'Subtitle', 'type' => Controls_Manager::TEXT, 'default' => 'Everything you need for the perfect night in.']);
+        $this->add_control('cats', ['label' => 'Categories', 'type' => Controls_Manager::TEXT, 'placeholder' => 'popcorn,snacks,soundbars', 'description' => 'Leave empty for all nine. Keys: ' . implode(', ', sf_night_cats())]);
+    }
+    protected function output($s) { return sf_movie_night(['title' => $s['title'], 'subtitle' => $s['subtitle'], 'cats' => $s['cats']]); }
+}
+
+class SF_W_Prime extends SF_Widget {
+    public function get_name() { return 'sf-prime'; }
+    public function get_title() { return 'Amazon Prime module'; }
+    public function get_icon() { return 'eicon-call-to-action'; }
+    protected function output($s) { return sf_prime_module(); }
+}
+
+class SF_W_Explore extends SF_Widget {
+    public function get_name() { return 'sf-explore'; }
+    public function get_title() { return 'Find your next movie (links)'; }
+    public function get_icon() { return 'eicon-navigation-horizontal'; }
+    protected function output($s) { return sf_explore(sf_context_movie()); }
+}
+
+class SF_W_Quiz extends SF_Widget {
+    public function get_name() { return 'sf-quiz'; }
+    public function get_title() { return 'Guess the movie quiz'; }
+    public function get_icon() { return 'eicon-help-o'; }
+    protected function content_controls() { $this->add_control('count', ['label' => 'Rounds', 'type' => Controls_Manager::NUMBER, 'default' => 8, 'min' => 3, 'max' => 15]); }
+    protected function output($s) { return sf_quiz(['count' => $s['count']]); }
+}
+
 function sf_register_elementor_widgets($manager) {
-    foreach (['Finder', 'Movie_Grid', 'Featured_Scenes', 'Scene_Links', 'Moods', 'Collections', 'Guides', 'Watchlist', 'Disclosure', 'Poster_Wall', 'Movie_Header', 'Where_To_Watch', 'Scenes', 'Movie_About', 'Similar', 'Save_Cta'] as $w) {
+    foreach (['Finder', 'Movie_Grid', 'Featured_Scenes', 'Scene_Links', 'Moods', 'Collections', 'Guides', 'Watchlist', 'Disclosure', 'Poster_Wall', 'Movie_Header', 'Where_To_Watch', 'Scenes', 'Movie_About', 'Similar', 'Save_Cta', 'Movie_Products', 'Movie_Night', 'Prime', 'Explore', 'Quiz'] as $w) {
         $class = "SF_W_$w";
         $manager->register(new $class());
     }

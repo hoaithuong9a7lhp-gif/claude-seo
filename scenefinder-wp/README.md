@@ -51,7 +51,7 @@ Nếu dùng WP-CLI: `wp scenefinder import` (thêm `--update` để ghi đè n�
 
 Không dùng Elementor vẫn chạy: mọi widget đều có shortcode tương ứng (`[sf_finder]`, `[sf_movie_grid]`, `[sf_where_to_watch]`…).
 
-### 16 widget
+### 21 widget (16 gốc + 5 của bản 1.4.0)
 
 Scene finder · Movie grid · Featured scenes · Scene link list · Mood list · Collection cards · Guide cards · Watchlist · Affiliate disclosure · Hero poster wall · Movie: title & poster · Movie: where to watch · Movie: scenes explained · Movie: about, worth watching, cast · Movie: similar movies · Movie: save to watchlist.
 
@@ -141,3 +141,88 @@ Chưa kiểm chứng: link `tryprimefree` có đúng là link bounty hiện hàn
 Thêm bìa cho phim mới: tạo ảnh dọc 2:3 không chữ, lưu thành `<slug>.png` trong một thư mục, chạy `node tools/make-ai-covers.mjs --raw <thư mục> --only <slug>`. Xem toàn bộ ở `screenshots/09-covers-sheet.jpg`.
 
 Lưu ý: ảnh AI không được bảo hộ bản quyền theo cách ảnh tự chụp/vẽ được bảo hộ ở Mỹ, và việc "gợi lại" một bộ phim vẫn có rủi ro pháp lý nhỏ; đây không phải tư vấn pháp lý.
+
+## Lớp chuyển đổi doanh thu (bản 1.4.0)
+
+Nâng cấp theo brief "Revenue Conversion & CTA Optimization". Giữ nguyên toàn bộ URL, giao diện tối, bìa phim và các khối cũ.
+
+**Cập nhật từ bản cũ:** cài đè plugin + theme, rồi vào *SceneFinder › Import starter content*. Chạy bình thường sẽ tạo thêm 9 bài hướng dẫn mua sắm và trang quiz. Tick "overwrite" nếu muốn template Elementor "SceneFinder – Movie page" và trang Privacy nhận nội dung mới (sẽ ghi đè chỉnh sửa của bạn trên các mục có sẵn).
+
+### Có gì mới
+
+| # | Hạng mục | Nằm ở đâu |
+|---|---|---|
+| 1 | Thẻ phim có nút: **Where to Watch**, **More Like This**, lưu watchlist, *Shop on Amazon* (chỉ khi phim có sản phẩm), nhãn "On {dịch vụ}" khi đã xác minh. Desktop: rê chuột mới hiện. Điện thoại: nút chính luôn hiện, vùng chạm ≥ 44px | `sf_movie_card()` |
+| 2 | Thanh dính dưới màn hình điện thoại: nút chính tự đổi (đã xác minh Amazon → "View on Prime Video"; chưa → "Check Prime Video"; bài mua sắm → "Shop on Amazon"), Shop, Save | `sf_sticky_cta()`, `sf_sticky_shop()` |
+| 3 | Sản phẩm gắn theo từng phim ("For fans of …"). Không có sản phẩm thì khối tự ẩn | `sf_movie_products()` |
+| 4 | "Make It a Movie Night": sản phẩm bạn chọn + ô danh mục mở tìm kiếm Amazon cho danh mục chưa có sản phẩm | `sf_movie_night()` |
+| 5 | Quản lý affiliate: tab *Monetization* (bật/tắt module, chữ trên nút, sản phẩm, ID theo quốc gia, kiểm tra link) | `includes/monetize.php` |
+| 6 | Đo lường: lượt hiển thị và lượt bấm theo vị trí nút, thiết bị, nguồn Facebook, chiến dịch, tracking ID, biến thể thử nghiệm | `includes/events.php`, `assets/sf.js` |
+| 7 | Trang đích Facebook: banner "Looking for the movie from that Facebook clip?" chỉ hiện khi link có `utm_source=facebook/fb/ig`. Tên phim luôn hiện ngay, không nằm sau link affiliate | `sf_movie_header()` |
+| 8 | Thử nghiệm A/B chữ trên nút + bảng kết quả | tab *Wording tests*, *Performance* |
+
+Thêm: module Amazon Prime, khối "Find your next movie" (link về /find/, /comedy/, bộ sưu tập, quiz, phim ngẫu nhiên), khối gợi ý "Loved X? You'll probably enjoy these." đặt ngay sau phần cảnh phim, quiz *Guess the Movie*, nút Share, 9 bài hướng dẫn mua sắm, 5 widget Elementor mới (tổng 21) và các shortcode `[sf_movie_night] [sf_prime] [sf_explore] [sf_quiz] [sf_products where=""] [sf_shop_tiles cats=""] [sf_disc_links slugs=""] [sf_movie_products]`.
+
+### Thêm sản phẩm Amazon (dành cho người lười)
+
+*SceneFinder › Monetization › Amazon products*, dán mỗi dòng một sản phẩm:
+
+```
+tên | link Amazon | danh mục | hiển thị ở đâu | ghi chú 1 câu | link ảnh (tuỳ chọn)
+```
+
+- "hiển thị ở đâu": `night` (khối Movie Night), tên phim `Zoolander (2001)` hoặc slug, `guide:slug-bài-viết`, có thể ghi nhiều giá trị cách nhau bằng dấu phẩy.
+- Tracking ID được tự gắn. Tag của người khác trong link bị gỡ. Link rút gọn `amzn.to` bị từ chối.
+- Plugin **không tự tạo sản phẩm hay ASIN nào**. Không hiển thị giá, sao đánh giá, giảm giá, tồn kho.
+
+### Tiền được tách 3 loại, không cộng gộp
+
+Tab *Amazon reports* nhập file CSV tải từ Associates Central:
+
+| Loại | Nguồn |
+|---|---|
+| **Estimated** | Orders report (hàng đã đặt, chưa giao; chỉ có doanh số, chưa có phí) |
+| **Confirmed** | Earnings report (ad fees) và Bounty report; vẫn có thể giảm do hoàn hàng |
+| **Paid out** | Số tiền thực nhận, bạn tự nhập |
+
+Lượt bấm trên site **không xác định được đơn hàng Amazon của ai**. EPC và "earnings per 1,000 sessions" chỉ là phép chia tổng tiền Confirmed cho tổng lượt bấm/phiên cùng kỳ, theo tracking ID.
+
+### Thử nghiệm A/B
+
+- Ba vị trí: nút chính của phim, nút sản phẩm, link đĩa Blu-ray. Chỉ chọn được các câu chữ mô tả đúng nơi nút dẫn tới.
+- Trang được phục vụ giống nhau cho mọi người (an toàn với cache); trình duyệt đổi chữ và ghi nhớ biến thể trên thiết bị.
+- Bảng kết quả gồm impressions, clicks, CTR, sessions, pages/session, tỷ lệ quay lại; muốn có earnings/EPC theo biến thể thì đặt tracking ID riêng cho từng câu chữ. Dưới 1.000 impressions bảng ghi "too few impressions to compare". Không chọn thắng thua chỉ bằng CTR.
+
+### Bài hướng dẫn mua sắm
+
+9 bài (Movie Night Essentials, Gifts for Movie Lovers, Comedy Movies to Own on Blu-ray, Box Sets, Home Theater Accessories, Gifts for Fans of Classic Comedies, Christmas Movies to Own, Movie Trivia Games, Collectibles) trong `data/shop-guides.json`. Nội dung là lời khuyên chọn mua và bảng so sánh theo *loại* sản phẩm, không nêu tên sản phẩm, giá hay đánh giá. **Mỗi bài ở trạng thái noindex, không vào sitemap và không được link từ trang khác cho tới khi bạn gắn ít nhất 1 sản phẩm thật** (`guide:slug`), để không tạo trang affiliate mỏng. Văn bản do AI soạn, cần người đọc lại trước khi bật.
+
+### Quyền riêng tư của bộ đếm
+
+Không cookie, không lưu IP, không ID người dùng, không fingerprint. Chỉ lưu tổng theo ngày. "Khách quay lại" dựa trên ngày truy cập đầu tiên lưu trong localStorage của chính trình duyệt đó. Quốc gia chỉ ghi khi CDN gửi header `CF-IPCountry`. Trang Privacy trong dữ liệu mẫu đã được viết lại cho khớp (lưu ý: chạy lại `export-wp.mjs` từ bản Astro sẽ ghi đè đoạn này).
+
+### Điểm nghẽn và phần dự phòng (cần bạn xử lý)
+
+| Thiếu | Hiện đang làm gì | Cần gì để bỏ dự phòng |
+|---|---|---|
+| Tracking ID Amazon Associates | Link Amazon là link thường, không nhãn "(paid link)", module Prime ẩn | Nhập ID ở *SceneFinder › settings* |
+| Dữ liệu sản phẩm có bản quyền (Creators/PA API) | Không giá, không ảnh sản phẩm (ô chữ cái thay ảnh), nút "Check Price on Amazon" | Tự dán link + ảnh được Amazon cho phép; chưa tích hợp API |
+| Sản phẩm thật cho Zoolander, Rush Hour, Elf… | Khối sản phẩm theo phim ẩn; Movie Night hiện ô danh mục (link tìm kiếm, có ghi rõ) | Dán sản phẩm ở tab *Amazon products* |
+| Dữ liệu streaming đã xác minh | "We haven't verified…" + link tìm kiếm; không có nhãn "On …" | Nhập availability cho từng phim (hộp có sẵn từ bản 1.0) |
+| Ưu đãi dùng thử Prime | Không nhắc "free trial" ở đâu cả | Kiểm tra trong Associates Central rồi tick ô ở tab *Modules* |
+| Tên cột file báo cáo Amazon | Dò cột theo tên (Tracking ID, Date, Ad Fees, Revenue, Items) và in lại cột đã dùng + tổng để bạn đối chiếu | Thử với file thật của bạn; mới kiểm bằng file CSV giả lập |
+| Link bounty Prime đúng chương trình | Mặc định `amazon.com/amazonprime`, chưa xác minh là link tính bounty | Lấy link trong Associates Central › Bounties |
+
+### Đã kiểm tra bản 1.4.0 thế nào
+
+WordPress 7.2 + SQLite + Elementor 4.4.3 chạy cục bộ, Playwright (Chromium), với tracking ID thử `teststore-20` và sản phẩm thử ghi rõ "not a real listing" (đã xoá sau khi thử):
+
+- Trang chủ, trang phim, bộ sưu tập, bài mua sắm, quiz trên 1280px và 390px: không tràn ngang, không lỗi JS, không cảnh báo PHP; nút trên thẻ ở điện thoại 111×44px, nút lưu 44×44px.
+- Dán 4 dòng sản phẩm: 2 dòng hợp lệ được lưu, tag lạ bị gỡ, link rút gọn và link ngoài Amazon bị từ chối kèm số dòng.
+- A/B: 6 lượt khách mới chia thành hai câu chữ, mỗi câu mang đúng tracking ID riêng, link có `rel="sponsored"`.
+- Nhập CSV giả lập: 3 dòng hợp lệ, 1 dòng tag sai bị bỏ; nhập lại cùng file bị từ chối (không đếm trùng).
+- Quiz chạy hết 8 vòng; `/?sf_random=1` trả 302 tới một trang phim.
+- Template Elementor hiển thị đủ 5 widget mới sau khi import với "overwrite".
+- Link nội bộ (crawl 400 trang): không link hỏng, không còn link ảnh rỗng anchor; `/find/` có 325 trang link tới trong thân bài (trước: 0), nhóm `/comedy/` trung bình 47, bộ sưu tập trung bình 32 (trước: 7,2).
+
+**Chưa kiểm:** tài khoản Amazon thật và file báo cáo thật, MySQL/hosting thật, plugin cache, trình duyệt trong app Facebook trên máy thật, Elementor Pro. Ảnh `18-…` và `19-…` trong `screenshots/` dùng số liệu thử giả lập, không phải doanh thu.

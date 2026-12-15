@@ -40,10 +40,10 @@ function sf_more_ways($m, $country = 'US', $main_is_search = false) {
     $own = sf_movie_links($m['id']);
     $x = sf_amz_extras();
     $paid = '<span class="sf-small sf-muted">(paid link)</span>';
-    $a = function ($href, $label, $ev_label, $is_paid, $amz = false, $class = 'sf-chip') use ($paid) {
+    $a = function ($href, $label, $ev_label, $is_paid, $amz = false, $class = 'sf-chip', $ev = 'streaming_provider_click', $ab = '') use ($paid) {
         return sprintf('<a href="%s" target="_blank" rel="%s" class="%s" data-ev="%s" data-label="%s"%s>%s ↗</a>',
-            esc_url($href), $is_paid ? 'sponsored nofollow noopener' : 'nofollow noopener', esc_attr($class), $is_paid ? 'affiliate_click' : 'provider_click', esc_attr($ev_label), $amz ? ' data-amz' : '',
-            esc_html($label) . ($amz ? ' <span class="sf-small sf-muted" data-paid-note' . ($is_paid ? '' : ' hidden') . '>(paid link)</span>' : ($is_paid ? ' ' . $paid : '')));
+            esc_url($href), $is_paid ? 'sponsored nofollow noopener' : 'nofollow noopener', esc_attr($class), $ev, esc_attr($ev_label), $amz ? ' data-amz' : '',
+            ($ab ? sf_ab_span($ab) : esc_html($label)) . ($amz ? ' <span class="sf-small sf-muted" data-paid-note' . ($is_paid ? '' : ' hidden') . '>(paid link)</span>' : ($is_paid ? ' ' . $paid : '')));
     };
     $items = []; $partner_paid = false;
     foreach (sf_partners() as $p) {
@@ -53,13 +53,16 @@ function sf_more_ways($m, $country = 'US', $main_is_search = false) {
     }
     if ($country === 'US') {
         if ($x['rent'] && !$main_is_search) $items[] = $a(sf_with_tag(sf_fill_template('https://www.amazon.com/s?k={q}&i=instant-video', $m), $tag), 'Rent or buy on Amazon', 'amazon:rent-buy', (bool) $tag, true);
-        if ($x['disc']) $items[] = $a(sf_with_tag(sf_fill_template('https://www.amazon.com/s?k={q}&i=movies-tv', $m), $tag), 'Blu-ray & DVD', 'amazon:disc', (bool) $tag, true);
+        if ($x['disc']) $items[] = $a(sf_with_tag(sf_fill_template('https://www.amazon.com/s?k={q}&i=movies-tv', $m), $tag), sf_mon('cta_disc'), 'amazon:disc', (bool) $tag, true, 'sf-chip', 'amazon_product_click', 'disc');
     }
     $out = '';
     if ($items) $out .= '<p class="sf-watch__g">More ways to watch</p><ul class="sf-chips"><li>' . implode('</li><li>', $items) . '</li></ul>';
-    // The trial button only exists to earn a bounty, so it is shown only once a tracking ID is set.
+    // The Prime link only exists to earn a referral, so it is shown only once a tracking ID is set.
+    // Free-trial wording appears only after the owner has confirmed the offer in Associates Central (Monetization > Modules).
     if ($country === 'US' && $x['prime'] && $tag && sf_is_amazon_url($x['prime_url'])) {
-        $out .= '<p class="sf-prime">Not a Prime member? ' . $a(sf_with_tag($x['prime_url'], $tag), 'See the Prime free trial', 'amazon:prime-trial', true, true, 'sf-link') . '<br><span class="sf-small sf-muted">Trial length and eligibility are set by Amazon. Prime does not include every film.</span></p>';
+        $out .= sf_mon('prime_verified')
+            ? '<p class="sf-prime">Not a Prime member? ' . $a(sf_with_tag($x['prime_url'], $tag), 'See the Prime free trial', 'amazon:prime-trial', true, true, 'sf-link', 'amazon_prime_click') . '<br><span class="sf-small sf-muted">Trial length and eligibility are set by Amazon. Prime does not include every film.</span></p>'
+            : '<p class="sf-prime">Not a Prime member? ' . $a(sf_with_tag((string) sf_mon('prime_url'), $tag), sf_mon('cta_prime'), 'amazon:prime', true, true, 'sf-link', 'amazon_prime_click') . '<br><span class="sf-small sf-muted">Prime does not include every film: check this title before you join.</span></p>';
     }
     if ($partner_paid) $out .= '<p class="sf-note">We may earn a commission from links marked (paid link), at no extra cost to you.</p>';
     return $out;

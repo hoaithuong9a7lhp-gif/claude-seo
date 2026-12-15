@@ -1,0 +1,592 @@
+{
+ "note": "Editorial buying guides. They name no products, prices or ratings. Product cards appear only after the site owner adds real Amazon links under Monetization > Amazon products.",
+ "guides": [
+  {
+   "slug": "movie-night-essentials",
+   "title": "Ultimate Movie Night Essentials: What Actually Makes a Night In Better",
+   "keyword": "movie night essentials",
+   "description": "A practical guide to movie night at home: what to sort out first, what is worth buying and what you can skip, from sound and snacks to the sofa.",
+   "intro": "A good movie night is mostly decided before anyone presses play. The film matters, but so do three boring things: whether you can hear the dialogue, whether there is food within reach, and whether everyone is comfortable enough to stay put for two hours. This guide goes through them in the order that makes the biggest difference.",
+   "sections": [
+    {
+     "id": "order",
+     "h2": "Fix these in this order",
+     "paras": [
+      "Start with sound. Thin TV speakers are the most common reason people rewind a line or turn on subtitles they did not want. Next is light: a dim lamp behind or beside the screen is easier on the eyes than a dark room. Then seating and blankets, then snacks. Picture upgrades come last, because a modern TV is usually already the best part of the set-up."
+     ],
+     "table": {
+      "head": [
+       "What to sort out",
+       "Why it matters",
+       "What to look for"
+      ],
+      "rows": [
+       [
+        "Sound",
+        "Comedy lives in the dialogue and the timing",
+        "A soundbar with a dedicated centre channel or a dialogue mode"
+       ],
+       [
+        "Light",
+        "A pitch-dark room makes a bright screen tiring",
+        "A warm lamp or bias light behind the TV, nothing reflecting on the screen"
+       ],
+       [
+        "Comfort",
+        "People leave uncomfortable sofas at the 40-minute mark",
+        "One blanket per person, somewhere to put a drink"
+       ],
+       [
+        "Snacks",
+        "Getting up breaks the film",
+        "Bowls that do not tip, napkins, food you can eat without looking"
+       ],
+       [
+        "Picture",
+        "Only worth it if the screen is small for the room",
+        "A projector for a blank wall, or simply sitting closer"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse by category",
+     "paras": [
+      "We have not tested individual products, so we do not name winners here. Each tile opens the matching Amazon search, where current prices and reviews are shown by Amazon."
+     ],
+     "table": null,
+     "sc": "[sf_products where=\"guide:movie-night-essentials\"][sf_shop_tiles cats=\"popcorn,snacks,soundbars,projectors,streaming,theater,blankets,trivia\"]"
+    },
+    {
+     "id": "skip",
+     "h2": "What you can skip",
+     "paras": [
+      "You do not need a popcorn machine the size of a suitcase, cinema-style seating or a new TV to enjoy a film at home. If the budget only covers one thing, make it the sound. If it covers nothing, turn the main light off, put a lamp on and pick a film everyone has agreed on before sitting down."
+     ],
+     "table": null,
+     "sc": null
+    },
+    {
+     "id": "pick",
+     "h2": "Now pick the film",
+     "paras": [
+      "The part people actually argue about. These are safe choices for a mixed group: broad, fast and funny in the first ten minutes."
+     ],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"the-hangover-2009,school-of-rock-2003,game-night-2018,elf-2003\"]"
+    }
+   ]
+  },
+  {
+   "slug": "best-gifts-for-movie-lovers",
+   "title": "Best Gifts for Movie Lovers: How to Choose One They Will Use",
+   "keyword": "gifts for movie lovers",
+   "description": "How to choose a gift for someone who loves films: match the gift to how they watch, with ideas for collectors, hosts, quoters and families.",
+   "intro": "The safest gift for a film fan is one that fits how they already watch, not one with a film reel printed on it. Work out which kind of fan you are buying for, then choose within that lane.",
+   "sections": [
+    {
+     "id": "types",
+     "h2": "Four kinds of movie fan",
+     "paras": [
+      "Most film lovers fall mainly into one of these groups. The table suggests a direction for each; the links further down open Amazon searches for the matching category."
+     ],
+     "table": {
+      "head": [
+       "They are the one who…",
+       "Good direction",
+       "Avoid"
+      ],
+      "rows": [
+       [
+        "Rewatches favourites every year",
+        "A physical edition of a film they love, or a box set",
+        "A film they already own; check the shelf first"
+       ],
+       [
+        "Hosts everyone at their place",
+        "Something for the room: blankets, snack bowls, a popcorn maker",
+        "Anything that needs installing"
+       ],
+       [
+        "Quotes lines at dinner",
+        "A movie trivia or quote game",
+        "Generic \"movie buff\" novelty items"
+       ],
+       [
+        "Watches with children",
+        "A family comedy to own and a big blanket",
+        "Films with an age rating above the youngest viewer"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse gift ideas",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-gifts-for-movie-lovers\"][sf_shop_tiles cats=\"gifts,collectibles,trivia,blankets,popcorn\"]"
+    },
+    {
+     "id": "films",
+     "h2": "If you would rather give a film",
+     "paras": [
+      "A comedy they can put on with anyone is a gift that gets used. Each page below explains the film and shows where to check for it."
+     ],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"elf-2003,home-alone-1990,mrs-doubtfire-1993,legally-blonde-2001\"]"
+    },
+    {
+     "id": "tips",
+     "h2": "Three quick rules",
+     "paras": [
+      "Ask someone close to them what they already own. Prefer one good thing to a themed bundle. And if you are giving a disc, make sure they still have something that plays it."
+     ],
+     "table": null,
+     "sc": null
+    }
+   ]
+  },
+  {
+   "slug": "best-comedy-movies-to-own-on-blu-ray",
+   "title": "Best Comedy Movies to Own on Blu-ray",
+   "keyword": "comedy movies on blu-ray",
+   "description": "Which comedies are worth owning on disc instead of hunting across streaming services, and what to check before buying a Blu-ray or DVD.",
+   "intro": "Streaming catalogues rotate. The comedy you want on a Friday night is often the one that left a service last month. Owning a disc solves that for the handful of films you return to every year. This list sticks to comedies people rewatch, not ones you watch once.",
+   "sections": [
+    {
+     "id": "why",
+     "h2": "Why own a comedy at all",
+     "paras": [
+      "Three reasons hold up: the film stays available whatever happens to streaming rights, discs often carry commentaries and deleted scenes that streaming versions leave out, and a shelf is easier to browse with guests than five apps. The reason not to: if you would watch it once, rent it."
+     ],
+     "table": null,
+     "sc": null
+    },
+    {
+     "id": "films",
+     "h2": "Comedies people rewatch",
+     "paras": [
+      "The links under each film open a search in Amazon's Movies & TV store. We have not confirmed which editions are currently in print, so check the format and region on the listing."
+     ],
+     "table": null,
+     "sc": "[sf_disc_links slugs=\"step-brothers-2008,anchorman-the-legend-of-ron-burgundy-2004,dumb-and-dumber-1994,superbad-2007,mean-girls-2004,bridesmaids-2011,zoolander-2001,tropic-thunder-2008\"]"
+    },
+    {
+     "id": "check",
+     "h2": "What to check on the listing",
+     "paras": [],
+     "table": {
+      "head": [
+       "Check",
+       "Why"
+      ],
+      "rows": [
+       [
+        "Format: DVD, Blu-ray or 4K UHD",
+        "A 4K disc will not play in a standard Blu-ray player"
+       ],
+       [
+        "Region code",
+        "Discs bought from another country may not play on your player"
+       ],
+       [
+        "Theatrical or unrated cut",
+        "Many 2000s comedies were released in both; the running time differs"
+       ],
+       [
+        "Digital copy included or not",
+        "Codes can expire, so do not count on an old one"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "More to browse",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-comedy-movies-to-own-on-blu-ray\"][sf_shop_tiles cats=\"discs,collectibles\"]"
+    }
+   ]
+  },
+  {
+   "slug": "best-movie-box-sets",
+   "title": "Best Movie Box Sets: What to Look For Before You Buy",
+   "keyword": "movie box sets",
+   "description": "A buyer's guide to movie box sets: when a set is better value than single films, what to check on the listing and which comedy series suit a set.",
+   "intro": "A box set makes sense when you want most of what is in it. That sounds obvious, but sets are often built around one or two strong films and padded with the rest. This guide covers how to judge one.",
+   "sections": [
+    {
+     "id": "judge",
+     "h2": "How to judge a set",
+     "paras": [],
+     "table": {
+      "head": [
+       "Question",
+       "Why it matters"
+      ],
+      "rows": [
+       [
+        "Would you watch at least two thirds of it?",
+        "Otherwise single films are the better buy"
+       ],
+       [
+        "Is it the same cut you remember?",
+        "Sets sometimes include only the theatrical or only the extended version"
+       ],
+       [
+        "One disc per film, or several films per disc?",
+        "Cramming films onto one disc usually means fewer extras"
+       ],
+       [
+        "Does the packaging hold up?",
+        "Cardboard sleeves scratch discs more easily than cases"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "comedy",
+     "h2": "Comedies that come in pairs or series",
+     "paras": [
+      "Several films in our guide have sequels, so they often turn up in sets. Read the film page first if you have only seen clips."
+     ],
+     "table": null,
+     "sc": "[sf_disc_links slugs=\"the-hangover-2009,rush-hour-1998,bad-boys-1995,home-alone-1990,ace-ventura-pet-detective-1994,21-jump-street-2012\"]"
+    },
+    {
+     "id": "shop",
+     "h2": "Browse sets",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-movie-box-sets\"][sf_shop_tiles cats=\"collectibles,discs\"]"
+    }
+   ]
+  },
+  {
+   "slug": "best-home-theater-accessories",
+   "title": "Best Home Theater Accessories: Small Upgrades That Make a Real Difference",
+   "keyword": "home theater accessories",
+   "description": "The home theater accessories that change how a film feels at home, in order of impact: sound, light, streaming device and picture.",
+   "intro": "You do not need a dedicated room. Most living rooms get most of the way there with two or three inexpensive changes. This guide ranks them by how much difference they make per dollar, without naming models we have not tested.",
+   "sections": [
+    {
+     "id": "rank",
+     "h2": "Upgrades, ranked by impact",
+     "paras": [],
+     "table": {
+      "head": [
+       "Upgrade",
+       "What it fixes",
+       "Choose it if…"
+      ],
+      "rows": [
+       [
+        "Soundbar",
+        "Muffled dialogue from thin TV speakers",
+        "You use subtitles because you cannot hear, not because you want them"
+       ],
+       [
+        "Bias lighting",
+        "Eye strain in a dark room, washed-out blacks",
+        "You watch at night with the lights off"
+       ],
+       [
+        "Streaming device",
+        "A slow or abandoned smart-TV interface",
+        "Your TV apps lag or no longer get updates"
+       ],
+       [
+        "Projector and screen",
+        "A screen too small for the room",
+        "You have a blank wall and can darken the room"
+       ],
+       [
+        "Cables and mounts",
+        "Clutter, glare, a TV at the wrong height",
+        "The TV sits too high or reflects a window"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "sound",
+     "h2": "A note on soundbars",
+     "paras": [
+      "Comedy depends on hearing the line. When comparing soundbars, a separate centre channel or a speech-enhancement mode matters more for films like these than deep bass. Room size matters too: a compact bar is enough for a bedroom, and a large room benefits from a subwoofer."
+     ],
+     "table": null,
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse by category",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-home-theater-accessories\"][sf_shop_tiles cats=\"soundbars,projectors,streaming,theater\"]"
+    },
+    {
+     "id": "watch",
+     "h2": "Something to test it with",
+     "paras": [
+      "Fast dialogue and a loud set piece make a good test."
+     ],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"the-other-guys-2010,tropic-thunder-2008,bad-boys-1995\"]"
+    }
+   ]
+  },
+  {
+   "slug": "gifts-for-fans-of-classic-comedies",
+   "title": "Gifts for Fans of Classic Comedies",
+   "keyword": "gifts for comedy fans",
+   "description": "Gift ideas for people who love the comedies of the late 1980s and 1990s, built around the films they rewatch.",
+   "intro": "Someone who grew up on late-eighties and nineties comedies usually has two or three they know line by line. The best gift starts from one of those films. Find out which one, then choose something connected to it.",
+   "sections": [
+    {
+     "id": "films",
+     "h2": "Start from the film",
+     "paras": [
+      "These are the classics in our guide. Each page explains the scenes people still share, which is a quick way to check you have the right film in mind."
+     ],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"coming-to-america-1988,home-alone-1990,mrs-doubtfire-1993,dumb-and-dumber-1994,ace-ventura-pet-detective-1994,the-mask-1994\"]"
+    },
+    {
+     "id": "ideas",
+     "h2": "Directions that work",
+     "paras": [],
+     "table": {
+      "head": [
+       "Idea",
+       "Works when"
+      ],
+      "rows": [
+       [
+        "The film itself on disc",
+        "They rewatch it yearly and rely on streaming to have it"
+       ],
+       [
+        "A collector's edition or steelbook",
+        "They display films, not just watch them"
+       ],
+       [
+        "A trivia or quote game",
+        "They are the one quoting lines at the table"
+       ],
+       [
+        "A movie night kit: blanket, popcorn, snacks",
+        "You are not sure which film is the favourite"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse ideas",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:gifts-for-fans-of-classic-comedies\"][sf_shop_tiles cats=\"discs,collectibles,trivia,gifts,blankets\"]"
+    }
+   ]
+  },
+  {
+   "slug": "best-christmas-movies-to-own",
+   "title": "Best Christmas Movies to Own",
+   "keyword": "christmas movies to own",
+   "description": "Why Christmas films are the ones worth owning, which Christmas comedies are in our guide and what to check before buying a copy.",
+   "intro": "Christmas films are the clearest case for owning a copy. You watch the same few every December, and that is exactly when everyone else is looking for them too, so they move between services or sit behind a rental fee.",
+   "sections": [
+    {
+     "id": "films",
+     "h2": "Christmas comedies in our guide",
+     "paras": [
+      "Both are family-friendly; check the rating on each page if you are watching with younger children."
+     ],
+     "table": null,
+     "sc": "[sf_disc_links slugs=\"home-alone-1990,elf-2003\"]"
+    },
+    {
+     "id": "own",
+     "h2": "Own or stream?",
+     "paras": [],
+     "table": {
+      "head": [
+       "Situation",
+       "Better choice"
+      ],
+      "rows": [
+       [
+        "You watch it every single year",
+        "Own it"
+       ],
+       [
+        "You watch it with relatives who do not share your subscriptions",
+        "Own it"
+       ],
+       [
+        "You are curious about a film you have never seen",
+        "Rent or stream first"
+       ],
+       [
+        "You only want it on while wrapping presents",
+        "Stream whatever is included this year"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-christmas-movies-to-own\"][sf_shop_tiles cats=\"discs,blankets,popcorn\"]"
+    },
+    {
+     "id": "more",
+     "h2": "More to watch in December",
+     "paras": [
+      "Not Christmas films, but easy to watch with the whole family."
+     ],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"mrs-doubtfire-1993,school-of-rock-2003,big-daddy-1999\"]"
+    }
+   ]
+  },
+  {
+   "slug": "movie-trivia-games-for-adults",
+   "title": "Movie Trivia Games for Adults: How to Pick One Your Group Will Play",
+   "keyword": "movie trivia games for adults",
+   "description": "How to choose a movie trivia game for adults: match difficulty, era and group size, plus a free guess-the-movie quiz to warm up.",
+   "intro": "A trivia game fails when half the table has not seen the films. Before choosing one, think about who is playing: their ages decide the era, and the mix of casual and serious fans decides the difficulty.",
+   "sections": [
+    {
+     "id": "choose",
+     "h2": "What to check before buying",
+     "paras": [],
+     "table": {
+      "head": [
+       "Check",
+       "Why"
+      ],
+      "rows": [
+       [
+        "Era of the questions",
+        "A game centred on recent releases will lose a group raised on 90s comedies, and the other way round"
+       ],
+       [
+        "Difficulty range",
+        "Mixed-level cards keep casual viewers in the game"
+       ],
+       [
+        "Team or individual play",
+        "Teams work better when knowledge is uneven"
+       ],
+       [
+        "Round length",
+        "Short rounds suit a game played after a film, not instead of one"
+       ],
+       [
+        "Content rating",
+        "Some adult games assume R-rated films and humour"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse games",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:movie-trivia-games-for-adults\"][sf_shop_tiles cats=\"trivia,gifts\"]"
+    },
+    {
+     "id": "free",
+     "h2": "Warm up for free",
+     "paras": [
+      "Our own quiz uses scene descriptions from this site: read what happens, pick the film."
+     ],
+     "table": null,
+     "sc": "[sf_quiz count=\"5\"]"
+    }
+   ]
+  },
+  {
+   "slug": "best-collectibles-for-movie-fans",
+   "title": "Best Collectibles for Movie Fans: A Short Buyer's Guide",
+   "keyword": "movie collectibles",
+   "description": "What to know before buying movie collectibles: types, what makes one worth keeping and how to avoid unlicensed items.",
+   "intro": "Collectibles are the easiest film gift to get wrong, because the difference between something a fan keeps and something that goes in a drawer is mostly about licensing and restraint.",
+   "sections": [
+    {
+     "id": "types",
+     "h2": "Types of collectible",
+     "paras": [],
+     "table": {
+      "head": [
+       "Type",
+       "Good for",
+       "Check"
+      ],
+      "rows": [
+       [
+        "Steelbook or collector's edition",
+        "Fans who display their films",
+        "Format and region of the disc inside"
+       ],
+       [
+        "Poster or art print",
+        "Anyone with wall space",
+        "Size, and whether it is officially licensed"
+       ],
+       [
+        "Figures and replicas",
+        "Fans of one specific film",
+        "Scale and materials in the listing photos"
+       ],
+       [
+        "Apparel",
+        "Fans who quote the film in public",
+        "Sizing chart and print quality"
+       ]
+      ]
+     },
+     "sc": null
+    },
+    {
+     "id": "licensed",
+     "h2": "Buy licensed",
+     "paras": [
+      "Official merchandise states the studio or licence holder on the listing or packaging. Unlicensed items are common for older comedies; they tend to use low-resolution artwork and give nothing back to the people who made the film. If the listing does not say who licensed it, skip it."
+     ],
+     "table": null,
+     "sc": null
+    },
+    {
+     "id": "shop",
+     "h2": "Browse",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_products where=\"guide:best-collectibles-for-movie-fans\"][sf_shop_tiles cats=\"collectibles,gifts,discs\"]"
+    },
+    {
+     "id": "films",
+     "h2": "Films with the most recognisable props and costumes",
+     "paras": [],
+     "table": null,
+     "sc": "[sf_movie_cards slugs=\"zoolander-2001,dodgeball-a-true-underdog-story-2004,napoleon-dynamite-2004,anchorman-the-legend-of-ron-burgundy-2004\"]"
+    }
+   ]
+  }
+ ]
+}

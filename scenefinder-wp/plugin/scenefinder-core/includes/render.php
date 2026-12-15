@@ -19,11 +19,35 @@ function sf_poster($m, $eager = false) {
 
 function sf_hue($slug) { $h = 0; foreach (str_split($slug) as $c) $h = ($h * 31 + ord($c)) % 360; return $h; }
 
+/**
+ * Movie card. One stretched link (the title) makes the whole card clickable; the action row sits above it.
+ * Phones always show the primary action; devices with a real pointer reveal the row on hover or keyboard focus.
+ */
 function sf_movie_card($m, $note = '', $cta = 'card') {
     // Year and US rating under every poster: the two facts people use to decide at a glance.
     $meta = $m['year'] . ($m['rating'] ? ' · ' . $m['rating'] : '') . ($note ? ' · ' . $note : '');
-    return sprintf('<a href="%s" class="sf-mcard" data-ev="internal_cta" data-label="%s">%s<span class="sf-mcard__t">%s</span><span class="sf-mcard__m">%s</span></a>',
-        esc_url($m['url']), esc_attr($cta), sf_poster($m), esc_html($m['title']), esc_html($meta));
+    $related = strpos($cta, 'similar') === 0 || strpos($cta, 'rec') === 0;
+    $slug = esc_attr($m['slug']); $pos = esc_attr($cta);
+    $sr = '<span class="screen-reader-text"> ' . esc_html($m['title']) . '</span>';
+    $badge = '';
+    foreach (sf_fresh_rows($m['id']) as $r) {
+        if (!in_array($r['type'], ['stream', 'free'], true)) continue;
+        $badge = '<span class="sf-mcard__v" title="' . esc_attr('Checked ' . date_i18n('M j, Y', strtotime($r['date']))) . '">On ' . esc_html($r['p']['name']) . '</span>';
+        break;
+    }
+    $actions = '';
+    if (sf_mon('cards')) {
+        $actions = '<div class="sf-mcard__a"><a class="sf-mcard__cta" href="' . esc_url($m['url']) . '#watch" data-ev="where_to_watch_click" data-label="card" data-pos="' . $pos . '" data-movie="' . $slug . '">' . sf_ab_span('watch') . $sr . '</a>'
+            . '<a class="sf-mcard__more" href="' . esc_url(sf_like_url($m)) . '" data-ev="related_movie_click" data-label="card-more" data-pos="' . $pos . '" data-movie="' . $slug . '">' . esc_html(sf_mon('cta_more')) . $sr . '</a>'
+            . (sf_mon('products') && sf_products($m['slug']) ? '<a class="sf-mcard__more" href="' . esc_url($m['url']) . '#shop" data-ev="internal_cta" data-label="card-shop" data-pos="' . $pos . '" data-movie="' . $slug . '">' . esc_html(sf_mon('cta_shop')) . $sr . '</a>' : '')
+            . '</div>';
+    }
+    $save = sprintf('<button type="button" class="sf-mcard__save" data-save data-slug="%s" data-title="%s" data-year="%d" data-pos="%s" aria-pressed="false" aria-label="%s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>',
+        $slug, esc_attr($m['title']), $m['year'], $pos, esc_attr('Save ' . $m['title'] . ' to watchlist'));
+    return '<article class="sf-mcard" data-card="' . $pos . '"><div class="sf-mcard__p">' . sf_poster($m) . $badge . $actions . '</div>'
+        . sprintf('<a href="%s" class="sf-mcard__l" data-ev="%s" data-label="%s" data-pos="%s" data-movie="%s"><span class="sf-mcard__t">%s</span></a><span class="sf-mcard__m">%s</span>',
+            esc_url($m['url']), $related ? 'related_movie_click' : 'movie_card_click', $pos, $pos, $slug, esc_html($m['title']), esc_html($meta))
+        . (sf_mon('cards') ? $save : '') . '</article>';
 }
 
 /** Horizontal, swipeable row of posters with an optional heading and "see all" link. */
@@ -108,7 +132,7 @@ function sf_finder($a = []) {
         $out .= '<p class="sf-muted sf-small">' . count($hits) . ' possible match' . (count($hits) > 1 ? 'es' : '') . ', best first. These are keyword matches against our scene notes, so read the scene before trusting a result.</p><ul class="sf-stack">';
         foreach ($hits as $h) {
             $m = $h['movie'];
-            $out .= sprintf('<li><a href="%s" class="sf-card sf-hit" data-ev="internal_cta" data-label="find-%s"><span class="sf-hit__p">%s</span><span class="sf-hit__b"><span class="sf-conf sf-conf--%s">%s</span><span class="sf-hit__t">%s <span class="sf-muted">(%d)</span></span>%s</span></a></li>',
+            $out .= sprintf('<li><a href="%s" class="sf-card sf-hit" data-ev="movie_card_click" data-pos="find" data-label="find-%s"><span class="sf-hit__p">%s</span><span class="sf-hit__b"><span class="sf-conf sf-conf--%s">%s</span><span class="sf-hit__t">%s <span class="sf-muted">(%d)</span></span>%s</span></a></li>',
                 esc_url($m['url'] . ($h['scene'] ? '#' . $h['scene']['slug'] : '')), esc_attr($h['confidence']), sf_poster($m), esc_attr($h['confidence']), esc_html($labels[$h['confidence']]), esc_html($m['title']), $m['year'],
                 $h['scene'] ? '<span class="sf-hit__s">Closest scene: ' . esc_html($h['scene']['title']) . '</span>' : '<span class="sf-hit__s sf-muted sf-clamp">' . esc_html($m['synopsis']) . '</span>');
         }
@@ -130,6 +154,9 @@ function sf_where_to_watch($m, $a = []) {
     $country = isset($_GET['country']) ? strtoupper(sanitize_text_field(wp_unslash($_GET['country']))) : 'US';
     if (!isset($countries[$country])) $country = 'US';
     $tag = sf_default_tag();
+    // Another Amazon store configured for this country: its own host and tracking ID, never the US one.
+    $local = $country !== 'US' ? sf_country_amz($country) : null;
+    if ($local) $tag = $local['tag'];
     $providers = [];
     foreach (sf_providers() as $p) $providers[$p['slug']] = $p;
     $cutoff = gmdate('Y-m-d', time() - SF_FRESH_DAYS * DAY_IN_SECONDS);
@@ -137,10 +164,11 @@ function sf_where_to_watch($m, $a = []) {
         return $r['country'] === $country && $r['date'] >= $cutoff && isset($providers[$r['provider']]);
     });
     $paid_note = '<span data-paid-note' . ($tag ? '' : ' hidden') . '>(paid link) </span>';
-    $link = function ($href, $amazon, $label_attr, $class, $inner) use ($tag) {
+    $link = function ($href, $amazon, $label_attr, $class, $inner) use ($tag, $local) {
         $paid = $amazon && $tag;
+        if ($amazon && $local) $href = str_replace('//www.amazon.com/', '//' . $local['host'] . '/', $href);
         return sprintf('<a href="%s" target="_blank" rel="%s" class="%s" data-ev="%s" data-label="%s"%s>%s</a>',
-            esc_url($amazon ? sf_with_tag($href, $tag) : $href), $paid ? 'sponsored nofollow noopener' : 'nofollow noopener', esc_attr($class), $paid ? 'affiliate_click' : 'provider_click', esc_attr($label_attr), $amazon ? ' data-amz' : '', $inner);
+            esc_url($amazon ? sf_with_tag($href, $tag) : $href), $paid ? 'sponsored nofollow noopener' : 'nofollow noopener', esc_attr($class), 'streaming_provider_click', esc_attr($label_attr), $amazon && !$local ? ' data-amz' : '', $inner);
     };
 
     $out = '<section id="watch" class="sf-card sf-pad sf-watch" aria-labelledby="watch-h"><div class="sf-watch__top"><h2 id="watch-h" class="sf-h2">Where to watch ' . esc_html($m['title']) . '</h2>';
@@ -174,7 +202,7 @@ function sf_where_to_watch($m, $a = []) {
                 $has_amazon = true;
                 $own = $country === 'US' ? (sf_movie_links($m['id'])['amazon'] ?? '') : '';
                 $out .= '<p>' . $link($own ?: sf_search_url($p['search'], $m['title'], $m['year']), true, $own ? 'amazon:direct' : 'prime-video:search', 'sf-btn sf-watch__cta', esc_html($own ? 'Open ' . $m['title'] . ' on Amazon' : $a['cta']) . ' <span aria-hidden="true">↗</span>') . '</p>';
-                $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on Amazon.com.') . '</p>';
+                $out .= '<p class="sf-note">' . $paid_note . ($own ? 'Opens this title\'s page on Amazon.com, where you can see how it is offered today.' : 'Opens a Prime Video search on ' . ($local ? str_replace('www.a', 'A', $local['host']) : 'Amazon.com') . '.') . '</p>';
             } else {
                 $others .= '<li>' . $link(sf_search_url($p['search'], $m['title']), false, "{$p['slug']}:search", 'sf-chip', esc_html($p['name']) . ' ↗') . '</li>';
             }
@@ -187,15 +215,23 @@ function sf_where_to_watch($m, $a = []) {
     return $out . '</section>';
 }
 
+function sf_share_button($m) {
+    return '<button type="button" class="sf-btn sf-btn--ghost sf-share" data-share data-title="' . esc_attr($m['title'] . ' (' . $m['year'] . ')') . '" data-url="' . esc_url($m['url']) . '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/></svg><span data-share-label>Share</span></button>';
+}
+
 function sf_movie_header($m) {
     if (!$m) return '';
     $facts = array_filter([(string) $m['year'], $m['runtime'] ? floor($m['runtime'] / 60) . 'h ' . ($m['runtime'] % 60) . 'm' : '', implode(', ', array_slice($m['genre_names'], 0, 3))]);
     $out = '<div class="sf-mhero" style="--sf-hue:' . sf_hue($m['slug']) . '"><header class="sf-mhead"><div class="sf-mhead__p">' . sf_poster($m, true) . '</div><div class="sf-mhead__b">';
+    // Revealed by sf.js only for visits that carry a Facebook utm_source. The title below is always visible to everyone.
+    if (sf_mon('fb')) $out .= '<p class="sf-fb" data-sf-fb hidden><strong>Looking for the movie from that Facebook clip?</strong> <span>This is it.</span></p>';
     $out .= '<p class="sf-eyebrow" data-sf-social hidden>Found the movie you were looking for</p>';
     $out .= '<h1 class="sf-h1">' . esc_html($m['title']) . ' <span class="sf-muted sf-h1__y">(' . (int) $m['year'] . ')</span></h1>';
     $out .= '<p class="sf-facts">' . ($m['rating'] ? '<span class="sf-badge">' . esc_html($m['rating']) . '</span>' : '') . '<span>' . esc_html(implode(' · ', $facts)) . '</span></p>';
     if ($m['cast']) $out .= '<p class="sf-muted sf-small sf-clamp">With ' . esc_html(implode(', ', array_slice(wp_list_pluck($m['cast'], 'name'), 0, 3))) . '</p>';
-    $out .= '<div class="sf-mhead__a"><a href="#watch" class="sf-btn" data-ev="internal_cta" data-label="hero-watch">Where to watch</a>' . sf_save_button($m) . '</div></div></header></div>';
+    $out .= '<div class="sf-mhead__a"><a href="#watch" class="sf-btn" data-ev="where_to_watch_click" data-label="hero" data-pos="hero">' . sf_ab_span('watch') . '</a>'
+        . '<a href="#similar" class="sf-btn sf-btn--ghost" data-ev="related_movie_click" data-label="hero-more" data-pos="hero">' . esc_html(sf_mon('cta_more')) . '</a>'
+        . sf_save_button($m) . sf_share_button($m) . '</div></div></header></div>';
     return $out;
 }
 
@@ -216,8 +252,8 @@ function sf_scenes($m, $a = []) {
             . (!empty($s['spoilers']) ? '<details class="sf-spoiler"><summary class="sf-chip sf-chip--warn">Spoiler warning — tap to read</summary>' . $body . '</details>' : $body);
         // The first scenes are open; the rest are collapsed so the page stays short on a phone.
         $out .= $i < (int) $a['open']
-            ? '<div class="sf-card sf-pad" id="' . esc_attr($s['slug']) . '"><h3 class="sf-h3">' . esc_html($s['title']) . '</h3>' . $inner . '</div>'
-            : '<details class="sf-card sf-pad" id="' . esc_attr($s['slug']) . '"><summary><h3 class="sf-h3">' . esc_html($s['title']) . '</h3></summary>' . $inner . '</details>';
+            ? '<div class="sf-card sf-pad" data-scene id="' . esc_attr($s['slug']) . '"><h3 class="sf-h3">' . esc_html($s['title']) . '</h3>' . $inner . '</div>'
+            : '<details class="sf-card sf-pad" data-scene id="' . esc_attr($s['slug']) . '"><summary><h3 class="sf-h3">' . esc_html($s['title']) . '</h3></summary>' . $inner . '</details>';
     }
     return $out . '</div></section>';
 }
@@ -250,15 +286,15 @@ function sf_movie_similar($m, $a = []) {
     $similar = sf_similar($m, (int) $a['count']);
     $out = '';
     if ($similar) {
-        $out .= '<section class="sf-sec" aria-labelledby="similar-h"><h2 id="similar-h" class="sf-h2">More movies like ' . esc_html($m['title']) . '</h2><ul class="sf-grid" style="--sf-cols:6">';
+        $out .= '<section id="similar" class="sf-sec" aria-labelledby="similar-h"><h2 id="similar-h" class="sf-h2">Loved ' . esc_html($m['title']) . '? You\'ll probably enjoy these.</h2><p class="sf-muted sf-small">Picked from shared cast, director and comedy style. The reason is under each title.</p><ul class="sf-grid" style="--sf-cols:6">';
         foreach ($similar as $r) $out .= '<li>' . sf_movie_card($r['movie'], $r['reason'], 'similar') . '</li>';
         $out .= '</ul>';
         $cols = sf_collections_for_movie($m['slug']);
         $like = 'movies-like-' . preg_replace('/-\d{4}$/', '', $m['slug']);
-        foreach (sf_collections() as $c) if ($c['slug'] === $like) $out .= '<p><a class="sf-btn sf-btn--ghost" href="' . esc_url($c['url']) . '" data-ev="internal_cta" data-label="movie-like-collection">All movies like ' . esc_html($m['title']) . ', with reasons</a></p>';
+        foreach (sf_collections() as $c) if ($c['slug'] === $like) $out .= '<p><a class="sf-btn sf-btn--ghost" href="' . esc_url($c['url']) . '" data-ev="collection_click" data-label="movie-like-collection">All movies like ' . esc_html($m['title']) . ', with reasons</a></p>';
         usort($cols, function ($x, $y) { return $x['like'] <=> $y['like']; });
         if ($cols) {
-            $links = array_map(function ($c) { return '<a href="' . esc_url($c['url']) . '">' . esc_html($c['title']) . '</a>'; }, array_slice($cols, 0, 5));
+            $links = array_map(function ($c) { return '<a href="' . esc_url($c['url']) . '" data-ev="collection_click" data-label="movie-featured-in">' . esc_html($c['title']) . '</a>'; }, array_slice($cols, 0, 5));
             $out .= '<p class="sf-small">Featured in: ' . implode(', ', $links) . '</p>';
         }
         $out .= '</section>';
@@ -276,13 +312,52 @@ function sf_save_cta($m) {
     return '<section class="sf-card sf-pad sf-savecta"><div><h2 class="sf-h3">Not watching tonight?</h2><p class="sf-muted sf-small">Save it to your watchlist. No account needed — it stays on this device.</p></div>' . sf_save_button($m, 'sf-btn') . '</section>';
 }
 
-/** The default movie page, top to bottom. The theme uses this unless an Elementor layout replaces it. */
-function sf_movie_page($m) {
-    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_movie_about($m) . sf_movie_similar($m) . sf_save_cta($m);
+/** Whether the Movie Night block belongs on this movie page (setting: every movie, only movies with scene notes, or off). */
+function sf_night_for($m) {
+    $on = sf_mon('night_on');
+    return $m && $on !== 'off' && ($on === 'all' || !empty($m['scenes']));
 }
 
+/**
+ * The default movie page, top to bottom. The theme uses this unless an Elementor layout replaces it.
+ * Order follows the visit: name the film, where to watch, the scene, what to watch next, then optional shopping.
+ */
+function sf_movie_page($m) {
+    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_movie_similar($m) . sf_movie_about($m)
+        . sf_movie_products($m) . (sf_night_for($m) ? sf_movie_night() : '') . sf_prime_module() . sf_explore($m) . sf_save_cta($m);
+}
+
+/**
+ * Phone-only action bar: watch, shop (only when the page has a shop block), save.
+ * Every button is a plain link or the save toggle; nothing opens by itself.
+ */
 function sf_sticky_cta($m) {
-    return '<div class="sf-sticky"><a href="#watch" class="sf-btn" data-ev="internal_cta" data-label="sticky-watch">Where to watch</a>' . sf_save_button($m, 'sf-btn sf-btn--ghost', true) . '</div>';
+    if (!$m || !sf_mon('sticky')) return '';
+    $primary = '<a href="#watch" class="sf-btn" data-ev="where_to_watch_click" data-label="sticky" data-pos="sticky">' . sf_ab_span('watch') . '</a>';
+    $amazon = null;
+    foreach (sf_fresh_rows($m['id']) as $r) if (!empty($r['p']['amazon'])) { $amazon = $r; break; }
+    $note = '<span class="sf-sticky__n" data-paid-note' . (sf_default_tag() ? '' : ' hidden') . '>paid link</span>';
+    if ($amazon) {
+        $href = $amazon['url'] ?: sf_search_url($amazon['p']['search'], $m['title'], $m['year']);
+        $primary = sf_amz_link($href, '<span>View on Prime Video ↗</span>' . $note, 'streaming_provider_click', $amazon['p']['slug'] . ':' . $amazon['type'], 'sf-btn', 'sticky');
+    } elseif (sf_mon('sticky_primary') === 'prime') {
+        foreach (sf_providers() as $p) if (!empty($p['amazon']) && !empty($p['search'])) {
+            $primary = sf_amz_link(sf_search_url($p['search'], $m['title'], $m['year']), '<span>Check Prime Video ↗</span>' . $note, 'streaming_provider_click', 'prime-video:search', 'sf-btn', 'sticky');
+            break;
+        }
+    }
+    $shop = '';
+    if (sf_mon('products') && sf_products($m['slug'])) $shop = '#shop'; elseif (sf_mon('night') && sf_night_for($m)) $shop = '#movie-night';
+    return '<div class="sf-sticky" role="region" aria-label="Quick actions">' . $primary
+        . ($shop ? '<a href="' . $shop . '" class="sf-btn sf-btn--ghost" data-ev="internal_cta" data-label="sticky-shop" data-pos="sticky">Shop</a>' : '')
+        . sf_save_button($m, 'sf-btn sf-btn--ghost', true) . '</div>';
+}
+
+/** Action bar for shopping guides: jump to the products, or back to discovery. */
+function sf_sticky_shop() {
+    if (!sf_mon('sticky')) return '';
+    return '<div class="sf-sticky" role="region" aria-label="Quick actions"><a href="#shop" class="sf-btn" data-ev="internal_cta" data-label="sticky-shop" data-pos="sticky">' . esc_html(sf_mon('cta_shop')) . '</a>'
+        . '<a href="' . esc_url(sf_page_url('find')) . '" class="sf-btn sf-btn--ghost" data-ev="internal_cta" data-label="sticky-find" data-pos="sticky">Find a movie</a></div>';
 }
 
 function sf_featured_scenes($a = []) {
@@ -335,7 +410,7 @@ function sf_collection_cards($a = []) {
     $out = '';
     foreach (sf_collections() as $c) {
         if ($want ? !in_array($c['slug'], $want, true) : (($a['show'] === 'curated' && $c['like']) || ($a['show'] === 'like' && !$c['like']))) continue;
-        $out .= '<li><a href="' . esc_url($c['url']) . '" class="sf-card sf-pad-s sf-linkcard"><span class="sf-linkcard__t">' . esc_html($c['title']) . '</span><span class="sf-muted sf-small">' . count($c['items']) . ' movies</span></a></li>';
+        $out .= '<li><a href="' . esc_url($c['url']) . '" class="sf-card sf-pad-s sf-linkcard" data-ev="collection_click" data-label="collection-card"><span class="sf-linkcard__t">' . esc_html($c['title']) . '</span><span class="sf-muted sf-small">' . count($c['items']) . ' movies</span></a></li>';
     }
     return $out ? '<ul class="sf-cards sf-cards--2">' . $out . '</ul>' : '';
 }
@@ -352,11 +427,12 @@ function sf_movie_rows($items, $numbered = false, $cta = 'guide-movie') {
     foreach ($items as $i => $it) {
         $m = sf_movie_by_slug($it['movie']);
         if (!$m) continue;
-        $out .= '<li class="sf-card sf-row"><a href="' . esc_url($m['url']) . '" class="sf-row__p" tabindex="-1" aria-hidden="true">' . sf_poster($m) . '</a><div class="sf-row__b">'
-            . '<a class="sf-row__t" href="' . esc_url($m['url']) . '" data-ev="internal_cta" data-label="' . esc_attr($cta) . '">' . ($numbered ? ($i + 1) . '. ' : '') . esc_html($m['title']) . ' <span class="sf-muted">(' . (int) $m['year'] . ($m['rating'] ? ' · ' . esc_html($m['rating']) : '') . ')</span></a>'
+        $out .= '<li class="sf-card sf-row"><div class="sf-row__p">' . sf_poster($m) . '</div><div class="sf-row__b">'
+            . '<a class="sf-row__t" href="' . esc_url($m['url']) . '" data-ev="movie_card_click" data-pos="' . esc_attr($cta) . '" data-movie="' . esc_attr($m['slug']) . '" data-label="' . esc_attr($cta) . '">' . ($numbered ? ($i + 1) . '. ' : '') . esc_html($m['title']) . ' <span class="sf-muted">(' . (int) $m['year'] . ($m['rating'] ? ' · ' . esc_html($m['rating']) : '') . ')</span></a>'
             . (!empty($it['note']) ? '<span class="sf-row__n">' . esc_html($it['note']) . '</span>' : '')
             . '<span class="sf-muted sf-small sf-clamp">' . esc_html($m['synopsis']) . '</span>'
-            . '<a class="sf-small" href="' . esc_url($m['url']) . '#watch" data-ev="internal_cta" data-label="' . esc_attr($cta) . '-watch">Where to watch ' . esc_html($m['title']) . '</a></div></li>';
+            . '<a class="sf-small" href="' . esc_url($m['url']) . '#watch" data-ev="where_to_watch_click" data-pos="' . esc_attr($cta) . '" data-movie="' . esc_attr($m['slug']) . '" data-label="row">Where to watch ' . esc_html($m['title']) . '</a>'
+            . ' <span class="sf-small sf-muted" aria-hidden="true">·</span> <a class="sf-small" href="' . esc_url(sf_like_url($m)) . '" data-ev="related_movie_click" data-pos="' . esc_attr($cta) . '" data-label="row-more">Movies like ' . esc_html($m['title']) . '</a></div></li>';
     }
     return $out ? '<ul class="sf-stack sf-rows">' . $out . '</ul>' : '';
 }

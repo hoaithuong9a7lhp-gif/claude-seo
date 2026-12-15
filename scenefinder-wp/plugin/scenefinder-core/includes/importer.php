@@ -40,6 +40,7 @@ function sf_set_elementor($id, $elements, $type = 'wp-page') {
     update_post_meta($id, '_elementor_template_type', $type);
     update_post_meta($id, '_elementor_version', defined('ELEMENTOR_VERSION') ? ELEMENTOR_VERSION : '3.20.0');
     delete_post_meta($id, '_elementor_css');
+    delete_post_meta($id, '_elementor_element_cache'); // Elementor's rendered-output cache would keep serving the old layout
 }
 
 function sf_import($update = false) {
@@ -107,6 +108,32 @@ function sf_import($update = false) {
         $n['guides']++;
     }
 
+    /* ---------- shopping guides: editorial text, no products until the owner adds real links ---------- */
+    $shop = json_decode((string) @file_get_contents(SF_DIR . 'data/shop-guides.json'), true);
+    foreach ((array) ($shop['guides'] ?? []) as $g) {
+        $html = sf_block_p(esc_html($g['intro']), 'sf-lead');
+        foreach ($g['sections'] as $s) {
+            $html .= sf_block_h(esc_html($s['h2']), 2, $s['id']);
+            foreach ($s['paras'] as $p) $html .= sf_block_p(esc_html($p));
+            if (!empty($s['table'])) {
+                $t = '<!-- wp:table {"hasFixedLayout":false} --><figure class="wp-block-table"><table><thead><tr>';
+                foreach ($s['table']['head'] as $h) $t .= '<th>' . esc_html($h) . '</th>';
+                $t .= '</tr></thead><tbody>';
+                foreach ($s['table']['rows'] as $r) $t .= '<tr><td>' . implode('</td><td>', array_map('esc_html', $r)) . '</td></tr>';
+                $html .= $t . "</tbody></table></figure><!-- /wp:table -->\n";
+            }
+            if (!empty($s['sc'])) $html .= sf_block_sc($s['sc']);
+        }
+        $html .= sf_block_h('Keep exploring', 2, 'more') . sf_block_sc('[sf_explore]');
+        [$id, $new] = sf_upsert('sf_guide', $g['slug'], ['post_title' => $g['title'], 'post_excerpt' => $g['description'], 'post_content' => $html], $update);
+        if (!$id || (!$new && !$update)) continue;
+        update_post_meta($id, '_sf_description', wp_slash($g['description']));
+        update_post_meta($id, '_sf_keyword', wp_slash($g['keyword']));
+        update_post_meta($id, '_sf_demo', '1');
+        update_post_meta($id, '_sf_commerce', '1');
+        $n['guides']++;
+    }
+
     /* ---------- pages ---------- */
     $page = function ($key, $slug, $title, $desc, $content, $elements = null) use (&$n, $update) {
         [$id, $new] = sf_upsert('page', $slug, ['post_title' => $title, 'post_content' => $content], $update);
@@ -135,6 +162,9 @@ function sf_import($update = false) {
         . '<h3>Why did it not find my movie?</h3><p>The guide currently covers [sf_count of="movies"] comedies. If the scene is from a film outside that list - or from a sequel - the finder will say it has no confident match instead of guessing.</p>'
         . '<h3>Is it free?</h3><p>Yes. There is no account and no limit on searches.</p>';
     $find_lead = '<p class="sf-lead">Saw a clip and can\'t name the film? Type what happened in the scene. We match it against [sf_count of="scenes"] scenes from [sf_count of="movies"] comedies and show you the closest ones.</p>';
+    $page('quiz', 'guess-the-movie', 'Guess the Movie From the Scene',
+        'A quick guess-the-movie quiz: read what happens in a famous comedy scene and pick the film. Free, no sign-up, nothing is saved.',
+        '<!-- wp:html --><p class="sf-lead">Read what happens in the scene, then pick the film it comes from. The scenes are taken from the movie pages in this guide.</p><!-- /wp:html -->' . sf_block_sc('[sf_quiz count="8"]') . sf_block_h('Stuck on a scene of your own?') . sf_block_sc('[sf_finder target="find"]') . sf_block_sc('[sf_explore]'));
     $narrow = ['boxed_width' => ['unit' => 'px', 'size' => 720, 'sizes' => []]];
     $page('find', 'find', 'Find a Movie by Describing a Scene',
         'Remember a scene but not the title? Describe what happened and SceneFinder matches it against scene notes from the comedies in our guide. Free, no sign-up.',
@@ -169,10 +199,12 @@ function sf_import($update = false) {
     foreach (['elementor_disable_color_schemes', 'elementor_disable_typography_schemes'] as $o) if (get_option($o) === false) update_option($o, 'yes');
 
     /* ---------- one Elementor template that can drive every movie page ---------- */
-    if (post_type_exists('elementor_library') && !get_page_by_path('scenefinder-movie-page', OBJECT, 'elementor_library')) {
-        $tid = wp_insert_post(['post_type' => 'elementor_library', 'post_name' => 'scenefinder-movie-page', 'post_title' => 'SceneFinder – Movie page', 'post_status' => 'publish']);
+    $tpl = post_type_exists('elementor_library') ? get_page_by_path('scenefinder-movie-page', OBJECT, 'elementor_library') : null;
+    if (post_type_exists('elementor_library') && (!$tpl || $update)) {
+        // "Overwrite" also resets this template, which is how an older site picks up widgets added in later versions.
+        $tid = $tpl ? $tpl->ID : wp_insert_post(['post_type' => 'elementor_library', 'post_name' => 'scenefinder-movie-page', 'post_title' => 'SceneFinder – Movie page', 'post_status' => 'publish']);
         if ($tid && !is_wp_error($tid)) {
-            sf_set_elementor($tid, [sf_el_section(array_map('sf_el_widget', ['sf-movie-header', 'sf-where-to-watch', 'sf-scenes', 'sf-movie-about', 'sf-similar', 'sf-save-cta']))], 'page');
+            sf_set_elementor($tid, [sf_el_section(array_map('sf_el_widget', ['sf-movie-header', 'sf-where-to-watch', 'sf-scenes', 'sf-similar', 'sf-movie-about', 'sf-movie-products', 'sf-movie-night', 'sf-prime', 'sf-explore', 'sf-save-cta']))], 'page');
             wp_set_object_terms($tid, 'page', 'elementor_library_type');
             $n['layouts'] = 1;
         }

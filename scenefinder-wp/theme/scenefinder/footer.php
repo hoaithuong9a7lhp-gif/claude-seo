@@ -13,6 +13,7 @@
 </footer>
 <?php endif; ?>
 <?php if (sft_ready() && is_singular('sf_movie')) echo sf_sticky_cta(sf_movie(get_queried_object_id())); // phpcs:ignore ?>
+<?php if (sft_ready() && function_exists('sf_sticky_shop') && is_singular('sf_guide') && get_post_meta(get_queried_object_id(), '_sf_commerce', true)) echo sf_sticky_shop(); // phpcs:ignore ?>
 <?php wp_footer(); ?>
 </body>
 </html>

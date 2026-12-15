@@ -77,7 +77,12 @@ function sf_collections_for_movie($slug) {
     return array_values(array_filter(sf_collections(), function ($c) use ($slug) { return in_array($slug, wp_list_pluck($c['items'], 'movie'), true); }));
 }
 
-function sf_guides() {
+/** Guides for listings and internal links. A shopping guide with no product yet is noindex, so it is left out unless asked for. */
+function sf_guides($with_hidden = false) {
+    $all = sf_guides_all();
+    return $with_hidden ? $all : array_values(array_filter($all, function ($g) { return !sf_is_empty_shop_guide($g['id']); }));
+}
+function sf_guides_all() {
     return array_map(function ($p) {
         return ['id' => $p->ID, 'slug' => $p->post_name, 'title' => $p->post_title, 'url' => get_permalink($p), 'description' => $p->post_excerpt, 'movies' => (array) (get_post_meta($p->ID, '_sf_guide_movies', true) ?: [])];
     }, get_posts(['post_type' => 'sf_guide', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC']));

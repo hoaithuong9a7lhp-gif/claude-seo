@@ -6,6 +6,8 @@
  */
 if (!defined('ABSPATH')) exit;
 
+function sf_is_empty_shop_guide($id) { return (bool) get_post_meta($id, '_sf_commerce', true) && !sf_products('guide:' . get_post_field('post_name', $id)); }
+
 function sf_has_seo_plugin() { return defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('SEOPRESS_VERSION') || defined('AIOSEO_VERSION'); }
 
 function sf_seo_title() {
@@ -44,6 +46,8 @@ add_filter('document_title_parts', function ($parts) {
 // Search-result and country-filter views are never indexed: one canonical URL per page.
 add_filter('wp_robots', function ($robots) {
     $thin = is_singular('sf_movie') && sf_is_thin(sf_movie(get_queried_object_id()));
+    // A shopping guide with no real product assigned yet is a draft in public: readable, but kept out of the index.
+    if (is_singular('sf_guide') && sf_is_empty_shop_guide(get_queried_object_id())) $thin = true;
     // Unreviewed bulk fact pages and page 2+ of lists stay out of the index; links on them are still followed.
     if (sf_query() !== '' || isset($_GET['country']) || $thin || is_paged()) { unset($robots['index'], $robots['max-image-preview']); $robots['noindex'] = true; $robots['follow'] = true; }
     return $robots;
@@ -128,5 +132,13 @@ add_action('wp_head', function () {
 // Keep unreviewed bulk fact pages out of the XML sitemap for as long as they are noindex.
 add_filter('wp_sitemaps_posts_query_args', function ($args, $type) {
     if ($type === 'sf_movie' && !get_option('sf_index_bulk', 0)) $args['meta_query'] = [['key' => '_sf_bulk', 'compare' => 'NOT EXISTS']];
+    // Shopping guides without a real product are noindex, so they are left out as well.
+    if ($type === 'sf_guide') $args['post__not_in'] = array_values(array_filter(get_posts(['post_type' => 'sf_guide', 'post_status' => 'publish', 'meta_key' => '_sf_commerce', 'meta_value' => '1', 'numberposts' => 50, 'fields' => 'ids']), 'sf_is_empty_shop_guide'));
     return $args;
 }, 10, 2);
+
+// The guides archive follows the same rule as the sitemap: no links to shopping guides that are still noindex.
+add_action('pre_get_posts', function ($q) {
+    if (is_admin() || !$q->is_main_query() || !$q->is_post_type_archive('sf_guide')) return;
+    $q->set('post__not_in', array_values(array_filter(get_posts(['post_type' => 'sf_guide', 'post_status' => 'publish', 'meta_key' => '_sf_commerce', 'meta_value' => '1', 'numberposts' => 50, 'fields' => 'ids']), 'sf_is_empty_shop_guide')));
+});

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SceneFinder Core
  * Description: Movie guide data (movies, scenes, collections, guides), scene finder, compliant where-to-watch / Amazon links, and drag-and-drop Elementor widgets.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: SceneFinder
@@ -11,13 +11,13 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('SF_VERSION', '1.3.0');
+define('SF_VERSION', '1.4.0');
 define('SF_DIR', plugin_dir_path(__FILE__));
 define('SF_URL', plugin_dir_url(__FILE__));
 define('SF_DISCLOSURE', 'As an Amazon Associate I earn from qualifying purchases.');
 define('SF_FRESH_DAYS', 30);
 
-foreach (['cpt', 'data', 'finder', 'affiliate', 'partners', 'render', 'seo', 'events', 'importer', 'settings'] as $f) require SF_DIR . "includes/$f.php";
+foreach (['cpt', 'data', 'finder', 'affiliate', 'partners', 'commerce', 'render', 'seo', 'events', 'monetize', 'importer', 'settings'] as $f) require SF_DIR . "includes/$f.php";
 
 register_activation_hook(__FILE__, function () {
     sf_register_types();
@@ -43,6 +43,9 @@ add_action('wp_enqueue_scripts', function () {
         'tag' => sf_default_tag(),
         'tags' => sf_campaign_tags(),
         'movie' => is_singular('sf_movie') ? get_queried_object_id() : 0,
+        'slug' => is_singular('sf_movie') ? (string) get_post_field('post_name', get_queried_object_id()) : '',
+        'ptype' => is_front_page() ? 'home' : (is_singular('sf_movie') ? 'movie' : (is_singular('sf_collection') ? 'collection' : (is_singular('sf_guide') ? (get_post_meta(get_queried_object_id(), '_sf_commerce', true) ? 'shop' : 'guide') : (is_tax('sf_mood') ? 'mood' : (is_page((int) get_option('sf_page_find')) ? 'find' : (is_archive() ? 'list' : 'page')))))),
+        'ab' => array_map(function ($t) { return ['id' => $t['id'], 'v' => $t['v']]; }, sf_ab_tests()),
         'pageviews' => (bool) get_option('sf_track_pageviews', 1),
         'movieBase' => home_url('/movies/'),
     ]);
