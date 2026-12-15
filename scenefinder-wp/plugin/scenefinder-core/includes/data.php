@@ -17,16 +17,22 @@ function sf_movie($post) {
         'tags' => wp_list_pluck($genres, 'slug'), 'genre_names' => wp_list_pluck($genres, 'name'),
         'moods' => wp_list_pluck($moods, 'slug'), 'mood_terms' => array_map(function ($t) { return ['slug' => $t->slug, 'name' => $t->name]; }, $moods),
         'poster' => sf_cover_url($id, $post->post_name), 'featured' => $g('featured') === '1', 'demo' => $g('demo') === '1',
+        'bulk' => $g('bulk') === '1', 'imdb' => (string) $g('imdb'),
     ];
 }
 
-/** All published movies, cached. Cleared whenever a movie or its terms change. */
+/**
+ * The curated movies (hand-written scenes and notes), cached. Bulk-imported fact pages are NOT in this list:
+ * there can be tens of thousands of them, so they are always read with paged queries instead.
+ */
+/** Curated movies, cached. Cleared whenever a movie or its terms change. */
 function sf_catalogue() {
     static $mem = null;
     if ($mem !== null) return $mem;
     $cached = get_transient('sf_catalogue_' . SF_VERSION);
     if (is_array($cached)) return $mem = $cached;
-    $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'fields' => 'ids']);
+    $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'fields' => 'ids',
+        'meta_query' => [['key' => '_sf_bulk', 'compare' => 'NOT EXISTS']]]);
     $mem = array_values(array_filter(array_map('sf_movie', $ids)));
     set_transient('sf_catalogue_' . SF_VERSION, $mem, DAY_IN_SECONDS);
     return $mem;
@@ -40,7 +46,8 @@ add_action('added_post_meta', function ($mid, $oid, $key) { if ($key === '_thumb
 
 function sf_movie_by_slug($slug) {
     foreach (sf_catalogue() as $m) if ($m['slug'] === $slug) return $m;
-    return null;
+    $p = get_page_by_path($slug, OBJECT, 'sf_movie');
+    return $p && $p->post_status === 'publish' ? sf_movie($p) : null;
 }
 
 /** The movie a widget should show: explicit slug, else the page being viewed, else (editor preview only) a sample. */
@@ -105,7 +112,27 @@ function sf_similar($target, $limit = 6) {
         if ($score >= 3) $out[] = ['movie' => $m, 'score' => $score, 'reason' => $reasons[0] ?? ''];
     }
     usort($out, function ($x, $y) { return $y['score'] <=> $x['score'] ?: $y['movie']['year'] <=> $x['movie']['year']; });
-    return array_slice($out, 0, $limit);
+    $out = array_slice($out, 0, $limit);
+    // Not enough curated matches (typical for bulk-imported titles): fill up from the same genre and era.
+    $tags = array_values(array_diff($target['tags'], ['comedy', 'drama'])) ?: $target['tags'];
+    if (count($out) < $limit && $tags) {
+        $key = 'sf_sim_' . $target['id'];
+        $ids = get_transient($key);
+        if (!is_array($ids)) {
+            $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 'numberposts' => $limit, 'fields' => 'ids', 'post__not_in' => [$target['id']], 'no_found_rows' => true,
+                'tax_query' => [['taxonomy' => 'sf_genre', 'field' => 'slug', 'terms' => $tags[0]]],
+                'meta_query' => ['rank' => ['key' => '_sf_rank', 'type' => 'NUMERIC'], ['key' => '_sf_year', 'value' => [$target['year'] - 6, $target['year'] + 6], 'type' => 'NUMERIC', 'compare' => 'BETWEEN']],
+                'orderby' => ['rank' => 'ASC']]);
+            set_transient($key, $ids, WEEK_IN_SECONDS);
+        }
+        $have = array_map(function ($o) { return $o['movie']['id']; }, $out);
+        foreach ($ids as $id) {
+            if (count($out) >= $limit) break;
+            if (in_array($id, $have, true) || !($m = sf_movie($id))) continue;
+            $out[] = ['movie' => $m, 'score' => 0, 'reason' => 'Shared genre: ' . str_replace('-', ' ', $tags[0])];
+        }
+    }
+    return $out;
 }
 
 function sf_providers() {
@@ -141,3 +168,17 @@ function sf_share_image() {
     }
     return $custom ?: SF_URL . 'assets/og/default.jpg';
 }
+
+/** Total published movies, curated plus bulk. */
+function sf_movie_total() { $c = wp_count_posts('sf_movie'); return (int) ($c->publish ?? 0); }
+
+/** Title search across every movie, most notable first. Used to extend the scene finder to the bulk catalogue. */
+function sf_title_search($q, $limit = 8, $exclude = []) {
+    if (mb_strlen($q) < 3) return [];
+    $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 's' => $q, 'search_columns' => ['post_title'], 'numberposts' => $limit, 'fields' => 'ids',
+        'post__not_in' => $exclude, 'no_found_rows' => true, 'orderby' => 'relevance', 'suppress_filters' => false]);
+    return array_values(array_filter(array_map('sf_movie', $ids)));
+}
+
+/** True when a movie page is an unreviewed bulk fact page that should stay out of search engines. */
+function sf_is_thin($m) { return $m && !empty($m['bulk']) && !get_option('sf_index_bulk', 0); }

@@ -204,3 +204,71 @@ if (defined('WP_CLI') && WP_CLI) {
         WP_CLI::line(wp_json_encode(['ok' => true] + sf_import(!empty($assoc['update']))));
     });
 }
+
+/* ---------- Bulk catalogue (facts from Wikidata, CC0) ---------- */
+
+function sf_bulk_data() {
+    static $d = null;
+    if ($d === null) { $f = SF_DIR . 'data/movies-bulk.json.gz'; $d = is_readable($f) ? (json_decode(gzdecode(file_get_contents($f)), true) ?: []) : []; }
+    return $d;
+}
+
+/** One factual sentence built only from the fields we hold. */
+function sf_bulk_sentence($r) {
+    $g = $r['genres'] ? strtolower($r['genres'][0]) . ' ' : '';
+    $s = sprintf('%s is a %d %sfilm', $r['title'], $r['year'], $g === 'film ' ? '' : $g);
+    if ($r['directors']) $s .= ' directed by ' . implode(' and ', array_slice($r['directors'], 0, 2));
+    $c = array_slice($r['cast'], 0, 3);
+    if ($c) $s .= ($r['directors'] ? ', with ' : ' with ') . (count($c) > 1 ? implode(', ', array_slice($c, 0, -1)) . ' and ' . end($c) : $c[0]);
+    return $s . '.';
+}
+
+/** Imports records [$offset, $offset+$count). Existing slugs are skipped, so it is safe to re-run. */
+function sf_import_bulk($offset = 0, $count = 250) {
+    $all = sf_bulk_data()['movies'] ?? [];
+    $made = 0; $skipped = 0;
+    foreach (['save_post_sf_movie' => 99, 'set_object_terms' => 10] as $h => $pr) remove_action($h, 'sf_flush_catalogue', $pr);
+    remove_all_actions('added_post_meta'); remove_all_actions('updated_post_meta');
+    wp_defer_term_counting(true); wp_suspend_cache_invalidation(true);
+    foreach (array_slice($all, $offset, $count) as $r) {
+        $slug = sanitize_title($r['title'] . '-' . $r['year']);
+        if ($slug === '' || get_page_by_path($slug, OBJECT, 'sf_movie')) { $skipped++; continue; }
+        $id = wp_insert_post(['post_type' => 'sf_movie', 'post_status' => 'publish', 'post_title' => $r['title'], 'post_name' => $slug, 'post_excerpt' => sf_bulk_sentence($r),
+            'meta_input' => ['_sf_year' => (int) $r['year'], '_sf_runtime' => (int) $r['runtime'], '_sf_rating' => $r['rating'], '_sf_director' => implode(', ', $r['directors']),
+                '_sf_cast' => array_map(function ($n) { return ['name' => $n, 'character' => '']; }, $r['cast']), '_sf_bulk' => '1', '_sf_rank' => (int) $r['rank'], '_sf_qid' => $r['q'], '_sf_imdb' => $r['imdb']]], true);
+        if (is_wp_error($id)) { $skipped++; continue; }
+        if ($r['genres']) wp_set_object_terms($id, array_map('ucfirst', $r['genres']), 'sf_genre');
+        $made++;
+    }
+    wp_suspend_cache_invalidation(false); wp_defer_term_counting(false);
+    return ['created' => $made, 'skipped' => $skipped, 'next' => $offset + $count, 'total' => count($all), 'done' => $offset + $count >= count($all)];
+}
+
+/** Deletes up to $count bulk fact pages that nobody has added scene notes to. */
+function sf_delete_bulk($count = 250) {
+    $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'any', 'numberposts' => $count, 'fields' => 'ids', 'meta_key' => '_sf_bulk', 'meta_value' => '1', 'no_found_rows' => true]);
+    foreach ($ids as $id) wp_delete_post($id, true);
+    return ['deleted' => count($ids), 'done' => count($ids) < $count];
+}
+
+add_action('wp_ajax_sf_bulk', function () {
+    check_ajax_referer('sf_bulk'); if (!current_user_can('manage_options')) wp_send_json_error('forbidden', 403);
+    @set_time_limit(120);
+    $limit = max(0, (int) ($_POST['limit'] ?? 0)); $offset = max(0, (int) ($_POST['offset'] ?? 0));
+    if (($_POST['mode'] ?? '') === 'delete') wp_send_json_success(sf_delete_bulk(200));
+    $r = sf_import_bulk($offset, $limit ? min(200, max(0, $limit - $offset)) : 200);
+    if ($limit && $r['next'] >= $limit) $r['done'] = true;
+    wp_send_json_success($r);
+});
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('scenefinder import-bulk', function ($args, $assoc) {
+        $limit = (int) ($assoc['limit'] ?? 0); $total = count(sf_bulk_data()['movies'] ?? []); $end = $limit ? min($limit, $total) : $total; $sum = ['created' => 0, 'skipped' => 0];
+        for ($o = 0; $o < $end; $o += 500) { $r = sf_import_bulk($o, min(500, $end - $o)); $sum['created'] += $r['created']; $sum['skipped'] += $r['skipped']; wp_cache_flush(); }
+        WP_CLI::line(wp_json_encode(['ok' => true, 'available' => $total] + $sum));
+    });
+    WP_CLI::add_command('scenefinder delete-bulk', function () {
+        $n = 0; do { $r = sf_delete_bulk(500); $n += $r['deleted']; wp_cache_flush(); } while (!$r['done']);
+        WP_CLI::line(wp_json_encode(['ok' => true, 'deleted' => $n]));
+    });
+}

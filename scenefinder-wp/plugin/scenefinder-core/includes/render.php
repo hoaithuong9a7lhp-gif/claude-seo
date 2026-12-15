@@ -74,9 +74,9 @@ function sf_search_form($a = []) {
 }
 
 function sf_counts() {
-    $movies = sf_catalogue(); $scenes = 0;
-    foreach ($movies as $m) $scenes += count($m['scenes']);
-    return ['movies' => count($movies), 'scenes' => $scenes];
+    $scenes = 0;
+    foreach (sf_catalogue() as $m) $scenes += count($m['scenes']);
+    return ['movies' => sf_movie_total(), 'scenes' => $scenes];
 }
 
 /** Search box + results. Result views (?q=) are noindex; see seo.php. */
@@ -96,6 +96,9 @@ function sf_finder($a = []) {
         return $out . '</div>';
     }
     $hits = sf_find($q, max(1, min(12, (int) $a['limit'])));
+    // Titles from the wider catalogue (fact pages without scene notes): matched on the title only.
+    foreach (sf_title_search($q, 8, array_map(function ($h) { return $h['movie']['id']; }, $hits)) as $m)
+        $hits[] = ['movie' => $m, 'score' => 0, 'confidence' => stripos($m['title'], $q) !== false ? 'strong' : 'possible', 'matched' => ['title'], 'scene' => null];
     $c = sf_counts();
     $out .= '<section class="sf-results" aria-live="polite">';
     if (!$hits) {
@@ -220,6 +223,7 @@ function sf_scenes($m, $a = []) {
 function sf_movie_about($m) {
     if (!$m) return '';
     $out = '<section class="sf-sec" aria-labelledby="about-h"><h2 id="about-h" class="sf-h2">What it\'s about</h2><p class="sf-lead">' . esc_html($m['synopsis']) . '</p></section>';
+    if (!$m['style'] && !$m['good_for'] && !$m['heads_up']) { $out .= '<p class="sf-note">Basic facts on this page come from Wikidata, an open database. We have not written scene notes for this film yet.</p>'; goto cast; }
     $out .= '<section class="sf-sec" aria-labelledby="worth-h"><h2 id="worth-h" class="sf-h2">Is it worth watching?</h2><dl class="sf-three">';
     foreach (['Comedy style' => $m['style'], 'Good for' => $m['good_for'], 'Heads-up' => ($m['rating'] ? "Rated {$m['rating']}. " : '') . $m['heads_up']] as $k => $v) $out .= '<div class="sf-card sf-pad-s"><dt class="sf-eyebrow">' . esc_html($k) . '</dt><dd>' . esc_html($v) . '</dd></div>';
     $out .= '</dl><p class="sf-note">This is an editorial description, not a score. SceneFinder does not publish ratings.</p>';
@@ -229,6 +233,7 @@ function sf_movie_about($m) {
         $out .= '</ul>';
     }
     $out .= '</section>';
+    cast:
     if ($m['cast']) {
         $out .= '<section class="sf-sec" aria-labelledby="cast-h"><h2 id="cast-h" class="sf-h2">Cast</h2><ul class="sf-cast">';
         foreach ($m['cast'] as $c) $out .= '<li><strong>' . esc_html($c['name']) . '</strong>' . ($c['character'] ? '<span class="sf-muted">' . esc_html($c['character']) . '</span>' : '') . '</li>';

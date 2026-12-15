@@ -10,7 +10,7 @@ function sf_has_seo_plugin() { return defined('WPSEO_VERSION') || defined('RANK_
 
 function sf_seo_title() {
     if (sf_query() !== '') return 'Scene matches for “' . sf_query() . '”';
-    if (is_singular('sf_movie')) { $m = sf_movie(get_queried_object_id()); return "{$m['title']} ({$m['year']}): Where to Watch, Cast & Scenes Explained"; }
+    if (is_singular('sf_movie')) { $m = sf_movie(get_queried_object_id()); return "{$m['title']} ({$m['year']}): Where to Watch" . ($m['scenes'] ? ', Cast & Scenes Explained' : ' and Cast'); }
     if (is_singular('sf_collection') && strpos(get_queried_object()->post_name, 'movies-like-') === 0) {
         $n = count((array) get_post_meta(get_queried_object_id(), '_sf_items', true));
         return get_the_title(get_queried_object_id()) . ": $n Comedies to Watch Next";
@@ -43,7 +43,9 @@ add_filter('document_title_parts', function ($parts) {
 
 // Search-result and country-filter views are never indexed: one canonical URL per page.
 add_filter('wp_robots', function ($robots) {
-    if (sf_query() !== '' || isset($_GET['country'])) { unset($robots['index'], $robots['max-image-preview']); $robots['noindex'] = true; $robots['follow'] = true; }
+    $thin = is_singular('sf_movie') && sf_is_thin(sf_movie(get_queried_object_id()));
+    // Unreviewed bulk fact pages and page 2+ of lists stay out of the index; links on them are still followed.
+    if (sf_query() !== '' || isset($_GET['country']) || $thin || is_paged()) { unset($robots['index'], $robots['max-image-preview']); $robots['noindex'] = true; $robots['follow'] = true; }
     return $robots;
 });
 
@@ -75,7 +77,7 @@ add_action('wp_head', function () {
         echo '<meta property="og:image" content="' . esc_url($img) . '">' . "\n";
         if ($own) echo '<meta property="og:image:width" content="1200">' . "\n" . '<meta property="og:image:height" content="630">' . "\n";
         echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-        if (is_post_type_archive()) echo '<link rel="canonical" href="' . esc_url(get_post_type_archive_link(get_queried_object()->name)) . '">' . "\n";
+        if (is_post_type_archive() && !is_paged()) echo '<link rel="canonical" href="' . esc_url(get_post_type_archive_link(get_queried_object()->name)) . '">' . "\n";
         if (is_tax('sf_mood')) echo '<link rel="canonical" href="' . esc_url(get_term_link(get_queried_object())) . '">' . "\n";
     }
     if (sf_query() !== '') return;
@@ -122,3 +124,9 @@ add_action('wp_head', function () {
     $code = (string) get_option('sf_fb_domain_verification', '');
     if ($code !== '') echo '<meta name="facebook-domain-verification" content="' . esc_attr($code) . '">' . "\n";
 }, 1);
+
+// Keep unreviewed bulk fact pages out of the XML sitemap for as long as they are noindex.
+add_filter('wp_sitemaps_posts_query_args', function ($args, $type) {
+    if ($type === 'sf_movie' && !get_option('sf_index_bulk', 0)) $args['meta_query'] = [['key' => '_sf_bulk', 'compare' => 'NOT EXISTS']];
+    return $args;
+}, 10, 2);

@@ -44,7 +44,7 @@ add_filter('default_option_elementor_cpt_support', function () { return ['page',
 add_action('pre_get_posts', function ($q) {
     if (is_admin() || !$q->is_main_query()) return;
     if ($q->is_post_type_archive(['sf_movie', 'sf_collection', 'sf_guide']) || $q->is_tax('sf_mood')) {
-        $q->set('posts_per_page', 200);
+        $q->set('posts_per_page', $q->is_post_type_archive('sf_movie') ? 60 : 200);
         $q->set('orderby', 'title');
         $q->set('order', 'ASC');
     }
@@ -149,6 +149,8 @@ add_action('save_post', function ($id, $post) {
                 'why' => sanitize_textarea_field($s['why'] ?? ''), 'characters' => sanitize_text_field($s['characters'] ?? ''), 'keywords' => sanitize_text_field($s['keywords'] ?? ''), 'spoilers' => !empty($s['spoilers'])];
         }
         update_post_meta($id, '_sf_scenes', $scenes);
+        // A bulk fact page that gets hand-written scene notes becomes a reviewed, indexable page.
+        if ($scenes) delete_post_meta($id, '_sf_bulk');
         $avail = [];
         foreach ($lines($_POST['sf_availability'] ?? '') as $l) {
             $p = array_map('trim', explode('|', $l));

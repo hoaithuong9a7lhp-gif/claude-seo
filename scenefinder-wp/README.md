@@ -108,3 +108,16 @@ cd ../scenefinder-wp && ./build.sh                # đóng gói lại 2 file zip
 
 **SceneFinder → Settings → Facebook**: dán mã xác minh domain (Meta Business settings → Brand safety → Domains → Add → Meta tag) và, nếu muốn, URL ảnh chia sẻ mặc định. Plugin tự in thẻ `facebook-domain-verification`, `og:image`, `og:url`, `twitter:card`.
 Sau khi đổi ảnh, dán link vào Sharing Debugger của Meta và bấm "Scrape Again" để Facebook lấy ảnh mới.
+
+## Kho 20.000 phim (bulk)
+
+- Dữ liệu: `plugin/scenefinder-core/data/movies-bulk.json.gz`, 20.000 phim Mỹ lấy từ **Wikidata** (giấy phép CC0, dùng thương mại được): tên, năm, thời lượng, rating Mỹ, đạo diễn, diễn viên, thể loại, mã IMDb. Không có tóm tắt nội dung, poster hay điểm số.
+- Nhập: **SceneFinder → Settings → Bulk movie catalogue → Import movies** (chạy từng bước nhỏ, dừng rồi chạy lại được), hoặc `wp scenefinder import-bulk [--limit=5000]`. Gỡ: nút **Remove bulk movies** hoặc `wp scenefinder delete-bulk`.
+- Mỗi phim bulk là một trang "fact": thông tin cơ bản + khối Where to watch (link tìm kiếm) + phim cùng thể loại. Câu mô tả được ghép từ dữ liệu, không do AI viết.
+- **Mặc định noindex và không nằm trong sitemap.** Trang tự chuyển thành index khi bạn thêm ít nhất một cảnh (scene) cho phim đó. Muốn index tất cả: tick ô trong Settings (không khuyến nghị, xem ghi chú trong Settings).
+- Thứ tự diễn viên: Wikidata hiếm khi lưu thứ tự vai chính, nên danh sách xếp theo độ nổi tiếng của diễn viên (số phiên bản Wikipedia). Có thể không trùng thứ tự trên poster.
+- Tạo lại dữ liệu: `cd tools && node fetch-wikidata.mjs --limit=20000`.
+
+## Bìa điện ảnh tạo bằng AI
+
+Đặt ảnh làm **Featured image** của phim (ưu tiên cao nhất), hoặc ghi đè file `assets/posters/<slug>.webp`. Ảnh mẫu: `screenshots/10-cinematic-cover-sample.jpg`.
