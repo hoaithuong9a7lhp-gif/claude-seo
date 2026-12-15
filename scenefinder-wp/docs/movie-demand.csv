@@ -1,56 +1,1520 @@
 rank,title,year,avg_monthly_enwiki_views,has_scene_page,genres,imdb
-1,Avengers: Endgame,2019,538768,no,action|adventure|superhero,tt4154796
-2,Interstellar,2014,242239,no,drama|adventure|science fiction,tt0816692
-3,Blade Runner,1982,178343,no,drama|cyberpunk|film noir,tt0083658
-4,The Silence of the Lambs,1991,165745,no,drama|horror|crime,tt0102926
-5,The Social Network,2010,141469,no,drama|biographical|trial,tt1285016
-6,2001: A Space Odyssey,1968,127193,no,epic|mystery|space adventure,tt0062622
-7,Inception,2010,117213,no,drama|action|adventure,tt1375666
-8,Psycho,1960,96930,no,drama|film noir|horror,tt0054215
-9,V for Vendetta,2005,96571,no,thriller|post-apocalyptic|action thriller,tt0434409
-10,Lawrence of Arabia,1962,95488,no,drama|adventure|war,tt0056172
-11,Schindler's List,1993,89906,no,drama|war|epic,tt0108052
-12,Saving Private Ryan,1998,87400,no,drama|action|war,tt0120815
-13,Mean Girls,2004,82818,yes,comedy|teen|LGBTQ-related,tt0377092
-14,Brokeback Mountain,2005,82713,no,drama|romance|LGBTQ-related,tt0388795
-15,Django Unchained,2012,82699,no,drama|Western|action,tt1853728
-16,Casablanca,1942,81528,no,drama|film noir|war,tt0034583
-17,Léon: The Professional,1994,79813,no,drama|action|buddy,tt0110413
-18,Spider-Man,2002,78907,no,drama|action|science fiction,tt0145487
-19,Joker,2019,77077,no,drama|crime|thriller,tt7286456
-20,Raiders of the Lost Ark,1981,73230,no,action|treasure hunt,tt0082971
-21,Twilight,2008,72838,no,drama|fantasy|action,tt1099212
-22,Tropic Thunder,2008,72467,yes,comedy|action|parody,tt0942385
-23,Black Swan,2010,67108,no,drama|horror|psychological horror fiction,tt0947798
-24,Napoleon Dynamite,2004,64219,yes,comedy|teen|coming-of-age,tt0374900
-25,300,2007,63535,no,drama|action|war,tt0416449
-26,Elf,2003,59258,yes,fantasy|Christmas|comedy,tt0319343
-27,2012,2009,59158,no,science fiction|disaster,tt1190080
-28,White Chicks,2004,58645,yes,comedy|buddy|buddy cop,tt0381707
-29,Legally Blonde,2001,56454,yes,comedy,tt0250494
-30,Star Wars: Episode I – The Phantom Menace,1999,56111,no,fantasy|action|adventure,tt0120915
-31,Iron Man 2,2010,55558,no,action|adventure|superhero,tt1228705
-32,The Hangover,2009,54607,yes,comedy,tt1119646
-33,Superbad,2007,51577,yes,comedy|teen|sex comedy,tt0829482
-34,The Pianist,2002,51281,no,drama|war|musical,tt0253474
-35,Dumb and Dumber,1994,46157,yes,comedy|road movie|buddy,tt0109686
-36,21 Jump Street,2012,45663,yes,comedy|action|buddy,tt1232829
-37,We're the Millers,2013,43249,yes,comedy|road movie|crime,tt1723121
-38,Bridesmaids,2011,39367,yes,female buddy|romantic comedy,tt1478338
-39,Friday,1995,38344,yes,drama|comedy|comedy drama,tt0113118
-40,The 40-Year-Old Virgin,2005,38334,yes,buddy|romantic comedy|sex comedy,tt0405422
-41,Star Wars: Episode III – Revenge of the Sith,2005,37304,no,fantasy|action|adventure,tt0121766
-42,Zoolander,2001,36891,yes,comedy,tt0196229
-43,School of Rock,2003,36363,yes,comedy|musical,tt0332379
-44,Grown Ups,2010,33471,yes,comedy|buddy,tt1375670
-45,The Other Guys,2010,32271,yes,comedy|action|buddy cop,tt1386588
-46,Game Night,2018,31748,yes,action|mystery|comedy thriller,tt2704998
-47,Star Wars: Episode II – Attack of the Clones,2002,30185,no,fantasy|action|adventure,tt0121765
-48,Big Daddy,1999,29042,yes,comedy,tt0142342
-49,Coming to America,1988,28875,yes,romantic comedy,tt0094898
-50,Step Brothers,2008,27304,yes,comedy|buddy,tt0838283
-51,Bad Boys,1995,24561,yes,comedy|action|heist,tt0112442
-52,The Great Dictator,1940,24415,no,drama|comedy|war,tt0032553
-53,Anchorman: The Legend of Ron Burgundy,2004,22123,yes,comedy,tt0357413
-54,Central Intelligence,2016,16885,yes,comedy|action|buddy,tt1489889
-55,Saludos Amigos,1942,8800,no,musical|live-action/animated|documentary,tt0036326
+1,Spider-Man: Brand New Day,2026,1331997,no,fantasy|comedy|action,tt22084616
+2,xXx,2002,1200730,no,action|techno-thriller|spy,tt0295701
+3,Obsession,2025,957992,no,horror|supernatural horror,tt37287335
+4,Backrooms,2026,749329,no,horror|adventure|science fiction,tt26657236
+5,xXx Return of Xander Cage,2017,630545,no,action|techno-thriller|spy,tt1293847
+6,Avengers: Endgame,2019,538768,no,action|adventure|superhero,tt4154796
+7,Practical Magic,1998,403639,no,drama|fantasy|comedy drama,tt0120791
+8,Weapons,2025,391050,no,drama|horror|mystery,tt26581740
+9,"I, Robot",2004,381824,no,cyberpunk|action|science fiction,tt0343818
+10,Project Hail Mary,2026,356500,no,action|adventure|science fiction,tt12042730
+11,Carrie,1976,331356,no,drama|horror|teen,tt0074285
+12,Dune: Part Three,2026,306680,no,science fiction|epic,tt31378509
+13,Sinners,2025,250490,no,drama|fantasy|horror,tt31193180
+14,Supergirl,2026,246443,no,action|superhero,tt8814476
+15,Interstellar,2014,242239,no,drama|adventure|science fiction,tt0816692
+16,No Time to Die,2021,221520,no,action|adventure|spy,tt2382320
+17,The Gentlemen,2019,208775,no,comedy|action|crime,tt8367814
+18,Friday the 13th,1980,206011,no,horror|independent|slasher,tt0080761
+19,Superman,2025,202344,no,fantasy|action|adventure,tt5950044
+20,One Battle After Another,2025,195641,no,drama|comedy|action,tt30144839
+21,The Sixth Sense,1999,183678,no,drama|horror|mystery,tt0167404
+22,Hereditary,2018,181642,no,drama|horror,tt7784604
+23,Thunderbolts*,2025,181071,no,action|adventure|science fiction,tt20969586
+24,Blade Runner,1982,178343,no,drama|cyberpunk|film noir,tt0083658
+25,Promising Young Woman,2020,173350,no,black comedy|drama|crime,tt9620292
+26,The Silence of the Lambs,1991,165745,no,drama|horror|crime,tt0102926
+27,Bugonia,2025,162048,no,comedy|science fiction|thriller,tt12300742
+28,Casino Royale,2006,161868,no,action|adventure|crime,tt0381061
+29,Halloween,1978,158916,no,drama|horror|independent,tt0077651
+30,Nosferatu,2024,153465,no,drama|fantasy|horror,tt5040012
+31,The Fantastic Four: First Steps,2025,151879,no,action|adventure|science fiction,tt10676052
+32,East of Eden,1955,151042,no,drama|romance,tt0048028
+33,The Texas Chain Saw Massacre,1974,147403,no,horror|independent|slasher,tt0072271
+34,Deadpool & Wolverine,2024,147397,no,action|science fiction|splatter,tt6263850
+35,Midsommar,2019,146793,no,drama|horror|thriller,tt8772262
+36,Tenet,2020,146558,no,action|science fiction|thriller,tt6723592
+37,The Devil Wears Prada 2,2026,146422,no,drama|comedy|comedy drama,tt33612209
+38,Shutter Island,2010,143062,no,drama|action|horror,tt1130884
+39,The Social Network,2010,141469,no,drama|biographical|trial,tt1285016
+40,Remember Me,2010,136810,no,drama|romance,tt1403981
+41,Sicario,2015,135490,no,drama|action|crime,tt3397884
+42,Prisoners,2013,130047,no,drama|crime|vigilante,tt1392214
+43,2001: A Space Odyssey,1968,127193,no,epic|mystery|space adventure,tt0062622
+44,28 Years Later,2025,125352,no,horror|science fiction|post-apocalyptic,tt10548174
+45,Carrie,2013,123050,no,drama|horror|slasher,tt1939659
+46,Get Out,2017,120656,no,horror|comedy horror|mystery,tt5052448
+47,The Lovely Bones,2009,120632,no,drama|fantasy|horror,tt0380510
+48,Spectre,2015,120311,no,action|adventure|spy,tt2379713
+49,It,2017,119920,no,fantasy|horror|mystery,tt1396484
+50,Home Alone,1990,118989,yes,comedy,
+51,Meet the Parents,2000,118985,yes,comedy,
+52,The Witch,2015,118888,no,horror|mystery,tt4263482
+53,Inception,2010,117213,no,drama|action|adventure,tt1375666
+54,Steel Magnolias,1989,115817,no,drama|comedy drama|female buddy,tt0098384
+55,A Nightmare on Elm Street,1984,115599,no,drama|fantasy|horror,tt0087800
+56,Everything Everywhere All at Once,2022,112938,no,action|science fiction|comedy drama,tt6710474
+57,Little Fockers,2010,112784,no,comedy|Christmas,tt0970866
+58,Scream,1996,112053,no,comedy|horror|mystery,tt0117571
+59,The Blair Witch Project,1999,111955,no,horror|psychological horror fiction|mystery,tt0185937
+60,A Few Good Men,1992,111059,no,drama|crime|thriller,tt0104257
+61,Gone Girl,2014,110941,no,drama|crime|mystery,tt2267998
+62,Gladiator II,2024,109887,no,drama|action|adventure,tt9218128
+63,Scarface,1983,109420,no,drama|action|epic,tt0086250
+64,The Girl with the Dragon Tattoo,2011,108758,no,drama|horror|mystery,tt1568346
+65,The Sound of Music,1965,108667,no,drama|romance|musical,tt0059742
+66,Mickey 17,2025,108461,no,drama|action|adventure,tt12299608
+67,Captain America: Brave New World,2025,107641,no,action|adventure|science fiction,tt14513804
+68,Arrival,2016,106949,no,drama|science fiction|mystery,tt2543164
+69,Primal Fear,1996,106587,no,drama|psychological thriller|crime,tt0117381
+70,Jennifer's Body,2009,104698,no,horror|comedy horror|female buddy,tt1131734
+71,Meet the Fockers,2004,104323,no,comedy,tt0290002
+72,The Conjuring,2013,102722,no,horror|thriller|ghost,tt1457767
+73,Nocturnal Animals,2016,102358,no,drama|rape and revenge,tt4550098
+74,Mulholland Drive,2001,102019,no,drama|fantasy|horror,tt0166924
+75,The Notebook,2004,99169,no,drama|romance|coming-of-age,tt0332280
+76,Requiem for a Dream,2000,98782,no,drama|tragedy|horror,tt0180093
+77,The Graduate,1967,98742,no,drama|comedy drama|coming-of-age,tt0061722
+78,Quantum of Solace,2008,97693,no,action|adventure|spy,tt0830515
+79,Knives Out,2019,97517,no,drama|comedy|crime,tt8946378
+80,Psycho,1960,96930,no,drama|film noir|horror,tt0054215
+81,Monster,2003,96663,no,drama|biographical|crime,tt0340855
+82,V for Vendetta,2005,96571,no,thriller|post-apocalyptic|action thriller,tt0434409
+83,Whiplash,2014,96557,no,drama|musical,tt2582802
+84,Lawrence of Arabia,1962,95488,no,drama|adventure|war,tt0056172
+85,Beetlejuice,1988,95068,no,fantasy|comedy horror|dark fantasy,tt0094721
+86,Godzilla x Kong: The New Empire,2024,94396,no,action|adventure|science fiction,tt14539740
+87,The Marvels,2023,94035,no,action|adventure|science fiction,tt10676048
+88,Thor: Love and Thunder,2022,93287,no,action|adventure|science fiction,tt10648342
+89,Fast X,2023,92720,no,action,tt5433140
+90,Love Actually,2003,92217,no,tragicomedy|Christmas|romantic comedy,tt0314331
+91,Frankenstein,2025,91702,no,drama|horror|adventure,tt1312221
+92,Zodiac,2007,91466,no,drama|docudrama|mystery,tt0443706
+93,Event Horizon,1997,90824,no,fantasy|action|horror,tt0119081
+94,Sinister,2012,90122,no,horror|mystery|ghost,tt1922777
+95,Schindler's List,1993,89906,no,drama|war|epic,tt0108052
+96,Mission: Impossible – The Final Reckoning,2025,89762,no,action|spy,tt9603208
+97,The Banshees of Inisherin,2022,88570,no,black comedy|drama|comedy,tt11813216
+98,Bram Stoker's Dracula,1992,88050,no,drama|fantasy|horror,tt0103874
+99,Apocalypto,2006,87931,no,drama|historical drama,tt0472043
+100,Guardians of the Galaxy Vol. 3,2023,87665,no,comedy|action|adventure,tt6791350
+101,Saving Private Ryan,1998,87400,no,drama|action|war,tt0120815
+102,Hacksaw Ridge,2016,86717,no,drama|war|biographical,tt2119532
+103,The Beekeeper,2024,86660,no,action|thriller,tt15314262
+104,The Cabin in the Woods,2012,86469,no,comedy horror|science fiction|slasher,tt1259521
+105,Wicked,2024,85977,no,fantasy|musical|cinematic fairy tale,tt1262426
+106,Barry Lyndon,1975,85896,no,drama|adventure|war,tt0072684
+107,Magnolia,1999,85287,no,drama,tt0175880
+108,Me Before You,2016,85052,no,drama|romance,tt2674426
+109,Black Widow,2021,85016,no,action|adventure|science fiction,tt3480822
+110,Cruel Intentions,1999,84955,no,drama|romance|teen,tt0139134
+111,"Crazy, Stupid, Love.",2011,84784,no,comedy drama|teen|coming-of-age,tt1570728
+112,Black Panther: Wakanda Forever,2022,84619,no,action|superhero,tt9114286
+113,Don't Look Up,2021,84388,no,black comedy|drama|satire,tt11286314
+114,Donnie Brasco,1997,84378,no,drama|biographical|crime,tt0119008
+115,The Age of Adaline,2015,83821,no,drama|fantasy|romance,tt1655441
+116,Split,2016,83630,no,drama|fantasy|horror,tt4972582
+117,Poor Things,2023,83518,no,black comedy|fantasy|thriller,tt14230458
+118,Mean Girls,2004,82818,yes,comedy|teen|LGBTQ-related,tt0377092
+119,Brokeback Mountain,2005,82713,no,drama|romance|LGBTQ-related,tt0388795
+120,Django Unchained,2012,82699,no,drama|Western|action,tt1853728
+121,The Whale,2022,82551,no,drama|psychological drama,tt13833688
+122,The Princess Bride,1987,81676,no,fantasy|swashbuckler|cinematic fairy tale,tt0093779
+123,Barbie,2023,81534,no,fantasy|comedy|adventure,tt1517268
+124,Casablanca,1942,81528,no,drama|film noir|war,tt0034583
+125,Crazy Rich Asians,2018,81501,no,drama|romantic comedy,tt3104988
+126,The Devil Wears Prada,2006,80943,no,drama|comedy drama,tt0458352
+127,The Usual Suspects,1995,80142,no,drama|action|heist,tt0114814
+128,The Lost Boys,1987,80065,no,fantasy|vampire|comedy horror,tt0093437
+129,The Ring,2002,79994,no,horror|psychological horror fiction|mystery,tt0298130
+130,Nope,2022,79991,no,horror|science fiction|mystery,tt10954984
+131,Léon: The Professional,1994,79813,no,drama|action|buddy,tt0110413
+132,Jaws,1975,79725,no,adventure|horror|science fiction,tt0073195
+133,Friday the 13th Part 2,1981,79576,no,horror|slasher,tt0082418
+134,The Bourne Identity,2002,79310,no,action|thriller|mystery,tt0258463
+135,The Perks of Being a Wallflower,2012,79308,no,drama|romance|teen,tt1659337
+136,Spider-Man,2002,78907,no,drama|action|science fiction,tt0145487
+137,Hannibal,2001,78566,no,drama|action|horror,tt0212985
+138,Wind River,2017,77989,no,Western|crime|mystery,tt5362988
+139,Lost Highway,1997,77953,no,drama|film noir|fantasy,tt0116922
+140,Beetlejuice Beetlejuice,2024,77932,no,black comedy|drama|fantasy,tt2049403
+141,The Brutalist,2024,77605,no,drama|historical,tt8999762
+142,Annihilation,2018,77327,no,drama|action|horror,tt2798920
+143,Flight,2012,77292,no,drama,tt1907668
+144,Joker,2019,77077,no,drama|crime|thriller,tt7286456
+145,Charlie and the Chocolate Factory,2005,76531,no,fantasy|musical|family,tt0367594
+146,Rosemary's Baby,1968,75596,no,drama|horror|thriller,tt0063522
+147,Scooby-Doo,2002,75589,no,fantasy|adventure|comedy horror,tt0267913
+148,The Passion of the Christ,2004,75586,no,drama|biographical|sword-and-sandal,tt0335345
+149,Death on the Nile,2022,74993,no,drama|crime|mystery,tt7657566
+150,We Need to Talk About Kevin,2011,74777,no,drama|romance|thriller,tt1242460
+151,The Blind Side,2009,74712,no,drama|comedy drama|biographical,tt0878804
+152,Madame Web,2024,74222,no,action|superhero,tt11057302
+153,The Mummy,2017,74166,no,fantasy|action|horror,tt2345759
+154,The Town,2010,73930,no,drama|heist|crime thriller,tt0840361
+155,ParaNorman,2012,73863,no,comedy|fantasy|adventure,tt1623288
+156,The Cat in the Hat,2003,73800,no,fantasy|children's,tt0312528
+157,The Greatest Showman,2017,73705,no,drama|biographical|musical,tt1485796
+158,Edward Scissorhands,1990,73611,no,drama|fantasy|romance,tt0099487
+159,Raiders of the Lost Ark,1981,73230,no,action|treasure hunt,tt0082971
+160,Ballerina,2025,72864,no,action|neo-noir|action thriller,tt7181546
+161,Jojo Rabbit,2019,72849,no,drama|comedy|war,tt2584384
+162,Twilight,2008,72838,no,drama|fantasy|action,tt1099212
+163,Red Dragon,2002,72552,no,drama|horror|crime,tt0289765
+164,Tropic Thunder,2008,72467,yes,comedy|action|parody,tt0942385
+165,Edge of Tomorrow,2014,72293,no,science fiction|military science fiction|dystopian,tt1631867
+166,Lolita,1997,72231,no,drama|romance|neo-noir,tt0119558
+167,First Blood,1982,71846,no,drama|action|war,tt0083944
+168,Kraven the Hunter,2024,71686,no,action|science fiction,tt8790086
+169,Dune,1984,71379,no,action,tt0087182
+170,Ted,2012,71117,no,fantasy|comedy|Christmas,tt1637725
+171,Manchester by the Sea,2016,70955,no,drama,tt4034228
+172,Five Nights at Freddy's,2023,70844,no,horror|mystery,tt4589218
+173,Willy Wonka & the Chocolate Factory,1971,70571,no,drama|fantasy|musical,tt0067992
+174,John Wick: Chapter 4,2023,70563,no,action|adventure|crime,tt10366206
+175,E.T. the Extra-Terrestrial,1982,70378,no,drama|science fiction|family,tt0083866
+176,Never Say Never Again,1983,70375,no,action|spy,tt0086006
+177,Friday the 13th,2009,70362,no,horror|slasher,tt0758746
+178,Scary Movie,2000,70228,yes,comedy,
+179,It's a Wonderful Life,1946,70133,no,drama|fantasy|comedy,tt0038650
+180,They Live,1988,70061,no,action|adventure|science fiction,tt0096256
+181,Joker: Folie à Deux,2024,70050,no,drama|psychological thriller|musical,tt11315808
+182,Hidden Figures,2016,70009,no,drama|biographical,tt4846340
+183,A Quiet Place,2018,69998,no,horror|science fiction|post-apocalyptic,tt6644200
+184,Godzilla: King of the Monsters,2019,69578,no,action|science fiction|kaiju,tt3741700
+185,Misery,1990,69156,no,drama|horror|crime,tt0100157
+186,Ocean's 8,2018,69041,no,comedy|action|heist,tt5164214
+187,Green Lantern,2011,68740,no,fantasy|action|science fiction,tt1133985
+188,Tombstone,1993,68551,no,drama|Western|biographical,tt0108358
+189,Godzilla,2014,68482,no,action|science fiction|kaiju,tt0831387
+190,Snowpiercer,2013,68324,no,drama|action|science fiction,tt1706620
+191,Glass,2019,68144,no,drama|action|horror,tt6823368
+192,Borat,2006,68020,no,comedy|mockumentary|parody,tt0443453
+193,Freddy vs. Jason,2003,67901,no,slasher|crossover fiction,tt0329101
+194,World War Z,2013,67743,no,drama|action|horror,tt0816711
+195,The Village,2004,67661,no,drama|fantasy|action,tt0368447
+196,Black Swan,2010,67108,no,drama|horror|psychological horror fiction,tt0947798
+197,Room,2015,66920,no,drama,tt3170832
+198,The Grand Budapest Hotel,2014,66884,no,drama|comedy|tragicomedy,tt2278388
+199,Who Framed Roger Rabbit,1988,66845,no,fantasy|comedy|buddy,tt0096438
+200,Death Becomes Her,1992,66816,no,fantasy|comedy|horror,tt0104070
+201,Bridge to Terabithia,2007,66644,no,drama|adventure|children's,tt0398808
+202,Ferris Bueller's Day Off,1986,66251,no,comedy|teen|coming-of-age,tt0091042
+203,The Day After Tomorrow,2004,65847,no,action|disaster|apocalyptic,tt0319262
+204,Boogie Nights,1997,65768,no,drama|buddy,tt0118749
+205,Starship Troopers,1997,65663,no,action|science fiction|military science fiction,tt0120201
+206,A Time to Kill,1996,65419,no,drama|crime|trial,tt0117913
+207,El Camino: A Breaking Bad Movie,2019,65149,no,drama|crime,tt9243946
+208,How to Lose a Guy in 10 Days,2003,65101,no,romantic comedy,tt0251127
+209,Resident Evil: Apocalypse,2004,65025,no,action|science fiction|horror,tt0318627
+210,The Last Samurai,2003,64787,no,drama|war|action,tt0325710
+211,The Parent Trap,1998,64359,no,comedy drama|family|comedy of remarriage,tt0120783
+212,Napoleon Dynamite,2004,64219,yes,comedy|teen|coming-of-age,tt0374900
+213,The Crow,1994,64091,no,fantasy|action|superhero,tt0109506
+214,The Imitation Game,2014,64083,no,drama|war|biographical,tt2084970
+215,Us,2019,64048,no,action|horror|science fiction,tt6857112
+216,It Chapter Two,2019,63542,no,horror|slasher|LGBTQ-related,tt7349950
+217,300,2007,63535,no,drama|action|war,tt0416449
+218,The Pursuit of Happyness,2006,63501,no,drama|biographical,tt0454921
+219,Resident Evil: Retribution,2012,63489,no,action|science fiction|horror,tt1855325
+220,Night of the Living Dead,1968,63441,no,drama|horror|independent,tt0063350
+221,War of the Worlds,2005,63427,no,drama|fantasy|action,tt0407304
+222,From Dusk till Dawn,1996,63406,no,comedy|action|Western,tt0116367
+223,I Am Legend,2007,63382,no,drama|action|horror,tt0480249
+224,Ant-Man and the Wasp: Quantumania,2023,63245,no,fantasy|comedy|action,tt10954600
+225,Jack Reacher,2012,63232,no,action|crime|martial arts,tt0790724
+226,United 93,2006,63103,no,drama|docudrama|biographical,tt0475276
+227,Romeo + Juliet,1996,63084,no,drama|action|romance,tt0117509
+228,The Bridge on the River Kwai,1957,62821,no,drama|war,tt0050212
+229,The Judge,2014,62636,no,drama|comedy drama|crime,tt1872194
+230,Training Day,2001,62382,no,drama|comedy|action,tt0139654
+231,Saw,2003,62135,no,horror|crime|gore,tt0387564
+232,Dogma,1999,61675,no,comedy|fantasy|adventure,tt0120655
+233,The Warriors,1979,61657,no,drama|action|thriller,tt0080120
+234,A Minecraft Movie,2025,61544,no,fantasy|comedy|action,tt3566834
+235,Van Helsing,2004,61493,no,action|horror|fantasy,tt0338526
+236,Les Misérables,2012,61409,no,drama|musical|romance,tt1707386
+237,Dallas Buyers Club,2013,61362,no,drama|biographical|LGBTQ-related,tt0790636
+238,Passengers,2015,61073,no,drama|action|adventure,tt1355644
+239,Fantastic Beasts: The Secrets of Dumbledore,2022,60983,no,drama|fantasy|adventure,tt4123432
+240,Call Me by Your Name,2017,60907,no,drama|romance|romantic drama,tt5726616
+241,Pride & Prejudice,2005,60695,no,drama|romance,tt0414387
+242,"The Chronicles of Narnia: The Lion, the Witch and the Wardrobe",2005,60552,no,fantasy|action|Christmas,tt0363771
+243,American Gangster,2007,59966,no,drama|action|war,tt0765429
+244,Missing Link,2019,59901,no,comedy|adventure,tt6348138
+245,Her,2013,59885,no,drama|comedy|science fiction,tt1798709
+246,The Fly,1986,59773,no,drama|horror|science fiction,tt0091064
+247,Unbreakable,2000,59695,no,drama|fantasy|horror,tt0217869
+248,The Purge,2013,59349,no,horror|science fiction|thriller,tt2184339
+249,I Know What You Did Last Summer,1997,59276,no,horror|slasher|thriller,tt0119345
+250,Elf,2003,59258,yes,fantasy|Christmas|comedy,tt0319343
+251,Scream,2022,59255,no,metafiction|slasher|comedy horror,tt11245972
+252,2012,2009,59158,no,science fiction|disaster,tt1190080
+253,The Hateful Eight,2015,59065,no,Western|action|revisionist Western,tt3460252
+254,Octopussy,1983,59061,no,action|adventure|spy,tt0086034
+255,Jerry Maguire,1996,58675,no,drama|comedy|romance,tt0116695
+256,White Chicks,2004,58645,yes,comedy|buddy|buddy cop,tt0381707
+257,Drive,2011,58443,no,drama|crime|thriller,tt0780504
+258,Nightcrawler,2014,58318,no,drama|neo-noir|thriller,tt2872718
+259,Cold Mountain,2003,58297,no,drama|war|romance,tt0159365
+260,Little Women,2019,58275,no,drama,tt3281548
+261,Transformers: Rise of the Beasts,2023,58230,no,action|adventure|science fiction,tt5090568
+262,Crimson Peak,2015,58177,no,drama|fantasy|horror,tt2554274
+263,1408,2007,58118,no,drama|horror|thriller,tt0450385
+264,Law Abiding Citizen,2009,58113,no,drama|action|prison,tt1197624
+265,The Mummy: Tomb of the Dragon Emperor,2008,58084,no,fantasy|action|horror,tt0859163
+266,Murder on the Orient Express,2017,58070,no,drama|crime|mystery,tt3402236
+267,Licence to Kill,1989,58033,no,action|spy,tt0097742
+268,Paranormal Activity,2007,57645,no,horror|thriller|found footage,tt1179904
+269,In Time,2011,57626,no,fantasy|action|science fiction,tt1637688
+270,Deep Impact,1998,57534,no,drama|science fiction|disaster,tt0120647
+271,North by Northwest,1959,57164,no,drama|action|adventure,tt0053125
+272,Mad Max: Fury Road,2015,56829,no,action|adventure|science fiction,tt1392190
+273,Legally Blonde,2001,56454,yes,comedy,tt0250494
+274,What's Eating Gilbert Grape,1993,56437,no,drama|comedy|coming-of-age,tt0108550
+275,1917,2019,56408,no,drama|war,tt8579674
+276,Star Wars: Episode I – The Phantom Menace,1999,56111,no,fantasy|action|adventure,tt0120915
+277,Fantastic Beasts and Where to Find Them,2016,55920,no,drama|fantasy|adventure,tt3183660
+278,The Flash,2023,55918,no,drama|action|adventure,tt0439572
+279,Furious 7,2015,55715,no,drama|comedy|action,tt2820852
+280,Iron Man 3,2013,55697,no,action|comedy|adventure,tt1300854
+281,The Boy in the Striped Pajamas,2008,55590,no,drama,tt0914798
+282,Iron Man 2,2010,55558,no,action|adventure|superhero,tt1228705
+283,Juno,2007,55523,no,drama|comedy|romance,tt0467406
+284,Jumanji: The Next Level,2019,55515,no,comedy|adventure|action comedy,tt7975244
+285,Snow White,2025,55479,no,drama|fantasy|adventure,tt6208148
+286,The Fast and the Furious,2001,55451,no,action|crime|thriller,tt0232500
+287,The Accountant,2016,55383,no,drama|action|crime,tt2140479
+288,The Zone of Interest,2023,55088,no,drama|war|historical,tt7160372
+289,The Last of the Mohicans,1992,54991,no,drama|war|romance,tt0104691
+290,Casino Royale,1967,54963,no,parody|spy comedy,tt0061452
+291,Scream VI,2023,54731,no,slasher|comedy horror,tt17663992
+292,The Equalizer,2014,54726,no,action|crime|thriller,tt0455944
+293,Cloverfield,2008,54649,no,fantasy|disaster|science fantasy,tt1060277
+294,The Hangover,2009,54607,yes,comedy,tt1119646
+295,Precious,2009,54587,no,drama|teen|LGBTQ-related,tt0929632
+296,Friday the 13th Part III,1982,54502,no,horror,tt0083972
+297,10 Cloverfield Lane,2016,54460,no,drama|fantasy|action,tt1179933
+298,Phantom Thread,2017,54448,no,drama|romance,tt5776858
+299,Resident Evil: Afterlife,2010,54396,no,action|horror|science fiction,tt1220634
+300,The Lost City of Z,2016,54320,no,drama|action|adventure,tt1212428
+301,Venom: The Last Dance,2024,54279,no,action|science fiction|superhero,tt16366836
+302,Wicked: For Good,2025,54124,no,fantasy|musical,tt19847976
+303,Speed,1994,54096,no,action|adventure|crime,tt0111257
+304,The Amazing Spider-Man,2012,54084,no,action|science fiction|teen,tt0948470
+305,Point Break,1991,53905,no,action|heist|crime,tt0102685
+306,Watchmen,2009,53876,no,drama|action|superhero,tt0409459
+307,American Graffiti,1973,53836,no,drama|teen|romantic comedy,tt0069704
+308,A Star Is Born,2018,53799,no,musical|romance|romantic drama,tt1517451
+309,Pacific Rim,2013,53754,no,action|dystopian|speculative fiction,tt1663662
+310,Sunshine,2007,53685,no,science fiction|adventure|thriller,tt0448134
+311,Armageddon,1998,53637,no,drama|action|adventure,tt0120591
+312,American History X,1998,53609,no,drama|independent|prison,tt0120586
+313,Aladdin,2019,53418,no,fantasy|action|adventure,tt6139732
+314,The New Mutants,2020,53384,no,action|horror|science fiction,tt4682266
+315,Mother!,2017,53306,no,drama|horror|mystery,tt5109784
+316,Deliverance,1972,53250,no,drama|adventure|rape and revenge,tt0068473
+317,Mamma Mia!,2008,53055,no,musical|musical comedy|romantic comedy,tt0795421
+318,In Bruges,2008,53037,no,drama|comedy|action,tt0780536
+319,The Breakfast Club,1985,52958,no,drama|comedy drama|teen,tt0088847
+320,The Nice Guys,2016,52915,no,comedy|mystery|buddy cop,tt3799694
+321,Resident Evil: Extinction,2007,52878,no,action|Western|horror,tt0432021
+322,All Quiet on the Western Front,2022,52771,no,drama|war|historical,tt1016150
+323,Highlander,1986,52758,no,fantasy|action|swashbuckler,tt0091203
+324,Zack Snyder's Justice League,2021,52727,no,superhero|science fiction action,tt12361974
+325,Sonic the Hedgehog 3,2024,52683,no,comedy|action|animated,tt18259086
+326,Spider-Man 3,2007,52668,no,drama|action|science fiction,tt0413300
+327,Lady Bird,2017,52430,no,drama|tragicomedy|comedy drama,tt4925292
+328,Halloween II,1981,52401,no,horror|slasher,tt0082495
+329,Star Trek,2009,52364,no,drama|action|adventure,tt0796366
+330,District 9,2009,52222,no,drama|horror|action,tt1136608
+331,Cast Away,2000,51901,no,drama|adventure|robinsonade,tt0162222
+332,Furiosa: A Mad Max Saga,2024,51835,no,action|adventure|post-apocalyptic,tt12037194
+333,Oblivion,2013,51789,no,action|science fiction|post-apocalyptic,tt1483013
+334,Chinatown,1974,51760,no,drama|film noir|mystery,tt0071315
+335,Nobody,2021,51760,no,comedy|action|thriller,tt7888964
+336,Airplane!,1980,51744,no,comedy|parody|slapstick,tt0080339
+337,Christine,1983,51655,no,fantasy|drama|action,tt0085333
+338,Kingdom of the Planet of the Apes,2024,51587,no,drama|adventure|science fiction,tt11389872
+339,Superbad,2007,51577,yes,comedy|teen|sex comedy,tt0829482
+340,The Last Duel,2021,51488,no,drama|historical|medieval,tt4244994
+341,Glass Onion: A Knives Out Mystery,2022,51419,no,drama|comedy|crime,tt11564570
+342,The Pianist,2002,51281,no,drama|war|musical,tt0253474
+343,Mona Lisa Smile,2003,51195,no,drama|comedy|romance,tt0304415
+344,Days of Thunder,1990,51012,no,drama|action|romance,tt0099371
+345,The Black Phone,2021,50877,no,horror|thriller|ghost,tt7144666
+346,Hook,1991,50848,no,fantasy|comedy|action,tt0102057
+347,The Blue Lagoon,1980,50830,no,drama|romance|melodrama,tt0080453
+348,Being John Malkovich,1999,50814,no,drama|fantasy|comedy,tt0120601
+349,Ford v Ferrari,2019,50712,no,drama|action|biographical,tt1950186
+350,Conclave,2024,50663,no,drama|mystery|thriller,tt20215234
+351,Vertigo,1958,50508,no,drama|romance|mystery,tt0052357
+352,Falling Down,1993,50465,no,drama|action|crime,tt0106856
+353,The Fugitive,1993,50435,no,action|crime|thriller,tt0106977
+354,King Arthur: Legend of the Sword,2017,50435,no,drama|fantasy|adventure,tt1972591
+355,The Boxtrolls,2014,50223,no,comedy|fantasy|adventure,tt0787474
+356,Divergent,2014,50184,no,action|adventure|romance,tt1840309
+357,The Fast and the Furious: Tokyo Drift,2006,50099,no,action|crime thriller,tt0463985
+358,Dawn of the Dead,2004,50063,no,action|science fiction|splatter,tt0363547
+359,The Bourne Supremacy,2004,50024,no,action|spy|action thriller,tt0372183
+360,Midnight Cowboy,1969,50013,no,drama|buddy|LGBTQ-related,tt0064665
+361,F9,2021,49940,no,action,tt5433138
+362,The Holdovers,2023,49918,no,comedy drama|Christmas,tt14849194
+363,The Omen,1976,49822,no,horror|mystery|thriller,tt0075005
+364,Lolita,1962,49797,no,drama|comedy drama|romance,tt0056193
+365,How to Train Your Dragon,2025,49651,no,fantasy|teen|monster,tt26743210
+366,Soylent Green,1973,49587,no,drama|science fiction|dystopian,tt0070723
+367,The Holiday,2006,49543,no,comedy|romantic comedy|Christmas,tt0457939
+368,Gattaca,1997,49481,no,drama|science fiction|biopunk,tt0119177
+369,Cruella,2021,49336,no,comedy|adventure|crime,tt3228774
+370,Mission: Impossible – Dead Reckoning Part One,2023,49265,no,action|spy,tt9603212
+371,Dog Day Afternoon,1975,49243,no,drama|comedy|action,tt0072890
+372,Spider-Man 2,2004,49192,no,drama|action|science fiction,tt0316654
+373,Kingsman: The Secret Service,2014,49097,no,comedy|action|crime,tt2802144
+374,Mrs. Doubtfire,1993,49069,yes,comedy,
+375,The King's Man,2021,48999,no,comedy|action|swashbuckler,tt6856242
+376,Wonka,2023,48857,no,fantasy|comedy|adventure,tt6166392
+377,The Magnificent Seven,2016,48832,no,action|Western|crime,tt2404435
+378,A League of Their Own,1992,48626,no,comedy|comedy drama|female buddy,tt0104694
+379,Blade,1998,48623,no,fantasy|action|horror,tt0120611
+380,When Harry Met Sally,1989,48525,no,comedy|romantic comedy|Christmas,tt0098635
+381,The Pelican Brief,1993,48482,no,drama|crime|action thriller,tt0107798
+382,Kramer vs. Kramer,1979,48470,no,drama,tt0079417
+383,Sophie's Choice,1982,48406,no,drama|flashback,tt0084707
+384,Army of Darkness,1992,48378,no,fantasy|comedy|comedy horror,tt0106308
+385,Friday the 13th: The Final Chapter,1984,48352,no,horror|slasher|teen,tt0087298
+386,Eastern Promises,2007,48116,no,drama|action|crime,tt0765443
+387,Into the Wild,2007,48015,no,drama|biographical|docudrama,tt0758758
+388,Looper,2012,47959,no,drama|action|science fiction,tt1276104
+389,Indiana Jones and the Temple of Doom,1984,47894,no,action|adventure|treasure hunt,tt0087469
+390,The Man from Earth,2007,47843,no,drama|science fiction,tt0756683
+391,Saturday Night Fever,1977,47840,no,drama|coming-of-age|music-themed,tt0076666
+392,The Ides of March,2011,47625,no,drama|political thriller,tt1124035
+393,Spartacus,1960,47532,no,drama|action|war,tt0054331
+394,An American Werewolf in London,1981,47427,no,comedy|comedy horror|werewolf,tt0082010
+395,Fantastic Beasts: The Crimes of Grindelwald,2018,47312,no,drama|fantasy|adventure,tt4123430
+396,Boyhood,2014,47255,no,drama|coming-of-age,tt1065073
+397,Fantastic Four,2015,47069,no,fantasy|action|adventure,tt1502712
+398,The Invisible Man,2020,47042,no,drama|horror|science fiction,tt1051906
+399,Almost Famous,2000,47041,no,drama|comedy|musical,tt0181875
+400,The Master,2012,47014,no,drama,tt1560747
+401,"Crouching Tiger, Hidden Dragon",2000,47007,no,drama|fantasy|action,tt0190332
+402,The Mask,1994,47007,yes,comedy,
+403,The Maze Runner,2014,46886,no,fantasy|action|science fiction,tt1790864
+404,A Complete Unknown,2024,46858,no,drama|biographical|musical,tt11563598
+405,Hulk,2003,46785,no,drama|action|science fiction,tt0286716
+406,Excalibur,1981,46740,no,drama|fantasy|action,tt0082348
+407,The Descendants,2011,46700,no,drama|comedy drama,tt1033575
+408,Scott Pilgrim vs. the World,2010,46680,no,fantasy|comedy|action,tt0446029
+409,RoboCop,1987,46540,no,cyberpunk|action|science fiction,tt0093870
+410,American Sniper,2014,46532,no,drama|action|war,tt2179136
+411,The Happening,2008,46423,no,drama|action|comedy,tt0949731
+412,The Game,1997,46342,no,drama|action|film noir,tt0119174
+413,Signs,2002,46332,no,fantasy|horror|action,tt0286106
+414,Final Destination,2000,46269,no,horror|slasher|teen,tt0195714
+415,Dumb and Dumber,1994,46157,yes,comedy|road movie|buddy,tt0109686
+416,Child's Play,1988,46103,no,horror|psychological horror fiction|slasher,tt0094862
+417,Kong: Skull Island,2017,46043,no,fantasy|action,tt3731562
+418,Twin Peaks: Fire Walk with Me,1992,46012,no,drama|fantasy|horror,tt0105665
+419,Evil Dead II,1987,45903,no,comedy horror|parody|splatter,tt0092991
+420,Uncharted,2022,45756,no,action|adventure,tt1464335
+421,Diamonds Are Forever,1971,45734,no,action|adventure|spy,tt0066995
+422,21 Jump Street,2012,45663,yes,comedy|action|buddy,tt1232829
+423,Deadpool 2,2018,45647,no,superhero|LGBTQ-related|black comedy,tt5463162
+424,Close Encounters of the Third Kind,1977,45643,no,drama|adventure|science fiction,tt0075860
+425,Blood Diamond,2006,45367,no,drama|action|adventure,tt0450259
+426,A Knight's Tale,2001,45366,no,comedy|action|adventure,tt0183790
+427,Insidious: Chapter 2,2013,45337,no,horror|thriller|LGBTQ-related,tt2226417
+428,Charlie Wilson's War,2007,45322,no,drama|biographical|spy,tt0472062
+429,Carlito's Way,1993,45216,no,drama|action|adventure,tt0106519
+430,Train Dreams,2025,45192,no,drama|period drama,tt29768334
+431,The Twilight Saga: Breaking Dawn – Part 2,2012,45172,no,drama|fantasy|romance,tt1673434
+432,Mank,2020,45172,no,drama,tt10618286
+433,The Karate Kid,1984,45160,no,drama|action|romance,tt0087538
+434,Live and Let Die,1973,45124,no,action|blaxploitation|spy,tt0070328
+435,The Lost World: Jurassic Park,1997,45102,no,action|adventure|science fiction,tt0119567
+436,You've Got Mail,1998,45090,no,romantic comedy|Christmas,tt0128853
+437,The Untouchables,1987,44957,no,drama|action|period drama,tt0094226
+438,Jackie Brown,1997,44716,no,drama|independent|heist,tt0119396
+439,Godzilla,1998,44597,no,action|horror|science fiction,tt0120685
+440,Field of Dreams,1989,44550,no,drama|fantasy|sport,tt0097351
+441,The Post,2017,44525,no,drama|biographical|political thriller,tt6294822
+442,Groundhog Day,1993,44348,no,fantasy|comedy|science fiction,tt0107048
+443,Halloween 4: The Return of Michael Myers,1988,44290,no,horror|slasher,tt0095271
+444,Mission: Impossible,1996,44161,no,action|heist|spy,tt0117060
+445,Annabelle,2014,43974,no,horror,tt3322940
+446,The Florida Project,2017,43946,no,drama,tt5649144
+447,The Great Escape,1963,43920,no,drama|war|adventure,tt0057115
+448,Death Proof,2007,43820,no,drama|comedy|action,tt1028528
+449,Blue Beetle,2023,43580,no,action|adventure|superhero,tt9362930
+450,The Butterfly Effect,2004,43528,no,drama|fantasy|science fiction,tt0289879
+451,The Great Gatsby,2013,43481,no,drama|romance|historical,tt1343092
+452,The Day the Earth Stood Still,2008,43409,no,action|science fiction|disaster,tt0970416
+453,The Twilight Saga: New Moon,2009,43380,no,drama|fantasy|action,tt1259571
+454,Captain Phillips,2013,43364,no,drama|action|biographical,tt1535109
+455,We're the Millers,2013,43249,yes,comedy|road movie|crime,tt1723121
+456,The Favourite,2018,43215,no,drama|biographical|LGBTQ-related,tt5083738
+457,Taken,2008,43213,no,action|crime|thriller,tt0936501
+458,Hell or High Water,2016,43209,no,drama|heist|crime,tt2582782
+459,Notting Hill,1999,43199,no,comedy drama|romantic comedy,tt0125439
+460,The Guns of Navarone,1961,43193,no,drama|action|adventure,tt0054953
+461,Marie Antoinette,2006,43138,no,drama|biographical,tt0422720
+462,Star Trek Beyond,2016,43113,no,action|adventure|science fiction,tt2660888
+463,Halloween H20: 20 Years Later,1998,43059,no,horror|slasher|thriller,tt0120694
+464,The Lincoln Lawyer,2011,43052,no,drama|crime|trial,tt1189340
+465,Indiana Jones and the Last Crusade,1989,42949,no,adventure|action comedy|treasure hunt,tt0097576
+466,Bohemian Rhapsody,2018,42840,no,drama|musical|biographical,tt1727824
+467,The Intern,2015,42830,no,comedy|melodrama,tt2361509
+468,Transformers: Revenge of the Fallen,2009,42795,no,action|science fiction,tt1055369
+469,Wild at Heart,1990,42748,no,comedy|drama|crime,tt0100935
+470,The Princess Diaries,2001,42708,no,comedy|comedy drama|romantic comedy,tt0247638
+471,Big Fish,2003,42695,no,drama|fantasy|comedy,tt0319061
+472,The Phantom of the Opera,2004,42523,no,drama|romance|musical,tt0293508
+473,Maleficent,2014,42106,no,action|drama|fantasy,tt1587310
+474,Bird Box,2018,42053,no,drama|horror|thriller,tt2737304
+475,Contagion,2011,41861,no,drama|action|disaster,tt1598778
+476,The Abyss,1989,41821,no,drama|adventure|science fiction,tt0096754
+477,Baby Driver,2017,41724,no,action|adventure|crime comedy,tt3890160
+478,Rambo: First Blood Part II,1985,41647,no,drama|action|thriller,tt0089880
+479,The Man from U.N.C.L.E.,2015,41631,no,comedy|action|heist,tt1638355
+480,The Girl Next Door,2004,41628,no,drama|teen|LGBTQ-related,tt0265208
+481,Knowing,2009,41567,no,action|science fiction|disaster,tt0448011
+482,Philadelphia,1993,41448,no,drama|trial|LGBTQ-related,tt0107818
+483,City of Angels,1998,41411,no,drama|fantasy|romance,tt0120632
+484,I Am Sam,2001,41272,no,drama|comedy|trial,tt0277027
+485,The Vow,2012,41227,no,drama|biographical|romance,tt1606389
+486,On the Waterfront,1954,41223,no,drama|crime|thriller,tt0047296
+487,The Bodyguard,1992,40997,no,drama|crime|romance,tt0103855
+488,You Only Live Twice,1967,40775,no,action|adventure|spy,tt0062512
+489,Network,1976,40638,no,drama|comedy|comedy drama,tt0074958
+490,Fast & Furious,2009,40554,no,action|thriller,tt1013752
+491,"Girl, Interrupted",1999,40446,no,drama|biographical|coming-of-age,tt0172493
+492,The Conjuring 2,2016,40438,no,horror|thriller|ghost,tt3065204
+493,The Witches of Eastwick,1987,40343,no,comedy|fantasy|horror,tt0094332
+494,The Royal Tenenbaums,2001,40342,no,comedy|comedy drama,tt0265666
+495,Orphan,2009,40340,no,drama|horror|thriller,tt1148204
+496,Hostel,2005,40288,no,horror|splatter|thriller,tt0450278
+497,Scream 2,1997,40258,no,horror|slasher|mystery,tt0120082
+498,Sweeney Todd: The Demon Barber of Fleet Street,2007,40205,no,drama|horror|slasher,tt0408236
+499,Star Trek Into Darkness,2013,39991,no,action|adventure|science fiction,tt1408101
+500,Napoleon,2023,39869,no,drama|adventure|war,tt13287846
+501,WarGames,1983,39860,no,drama|thriller,tt0086567
+502,A Bridge Too Far,1977,39772,no,drama|action|war,tt0075784
+503,Free Guy,2021,39730,no,fantasy|comedy|action,tt6264654
+504,13 Going on 30,2004,39717,no,fantasy|teen|romantic comedy,tt0337563
+505,John Wick: Chapter 3 – Parabellum,2019,39559,no,action|neo-noir|thriller,tt6146586
+506,As Good as It Gets,1997,39511,no,drama|comedy|comedy drama,tt0119822
+507,Panic Room,2002,39410,no,drama|crime thriller,tt0258000
+508,Bridesmaids,2011,39367,yes,female buddy|romantic comedy,tt1478338
+509,Revolutionary Road,2008,39312,no,drama|romance,tt0959337
+510,Crimson Tide,1995,39306,no,drama|war|thriller,tt0112740
+511,The Twilight Saga: Eclipse,2010,39247,no,drama|fantasy|teen,tt1325004
+512,Gone Baby Gone,2007,39003,no,drama|crime|neo-noir,tt0452623
+513,Alita: Battle Angel,2019,38978,no,cyberpunk|action|post-apocalyptic fiction,tt0437086
+514,The Man with the Golden Gun,1974,38907,no,action|adventure|spy,tt0071807
+515,Mission: Impossible – Ghost Protocol,2011,38901,no,action|spy|thriller,tt1229238
+516,Ant-Man and the Wasp,2018,38864,no,comedy|action|adventure,tt5095030
+517,Conan the Barbarian,1982,38809,no,fantasy|action|adventure,tt0082198
+518,Aquaman,2018,38725,no,fantasy|action|adventure,tt1477834
+519,The Perfect Storm,2000,38721,no,drama|action|disaster,tt0177971
+520,Butch Cassidy and the Sundance Kid,1969,38656,no,Western|biographical|comedy drama,tt0064115
+521,The Texas Chainsaw Massacre,2003,38649,no,horror|slasher,tt0324216
+522,M3GAN,2022,38645,no,horror|science fiction|thriller,tt8760708
+523,Con Air,1997,38587,no,action|prison|thriller,tt0118880
+524,Don't Breathe,2016,38585,no,horror|crime|thriller,tt4160708
+525,Ted 2,2015,38577,no,fantasy|comedy,tt2637276
+526,The Color Purple,1985,38575,no,drama|epic|LGBTQ-related,tt0088939
+527,Gothika,2003,38354,no,psychological horror|supernatural horror|ghost,tt0348836
+528,Friday,1995,38344,yes,drama|comedy|comedy drama,tt0113118
+529,The 40-Year-Old Virgin,2005,38334,yes,buddy|romantic comedy|sex comedy,tt0405422
+530,Rush Hour,1998,38231,yes,comedy,
+531,The Count of Monte Cristo,2002,38195,no,drama|action|swashbuckler,tt0245844
+532,The Island,2005,38175,no,action|science fiction|biopunk,tt0399201
+533,BlacKkKlansman,2018,38162,no,drama|crime|biographical,tt7349662
+534,Young Frankenstein,1974,38040,no,horror|comedy horror|science fiction,tt0072431
+535,Asteroid City,2023,37920,no,drama|comedy|science fiction,tt14230388
+536,The Power of the Dog,2021,37681,no,drama|Western|psychological drama,tt10293406
+537,The Iron Giant,1999,37621,no,drama|fantasy|action,tt0129167
+538,Miss Peregrine's Home for Peculiar Children,2016,37606,no,fantasy|adventure|time-travel,tt1935859
+539,Lilo & Stitch,2025,37524,no,fantasy|comedy|science fiction,tt11655566
+540,Moonfall,2022,37459,no,science fiction|disaster|apocalyptic,tt5834426
+541,Scream 4,2011,37428,no,comedy|horror|teen,tt1262416
+542,"Sex, Lies, and Videotape",1989,37423,no,drama,tt0098724
+543,Star Wars: Episode III – Revenge of the Sith,2005,37304,no,fantasy|action|adventure,tt0121766
+544,Cleopatra,1963,37143,no,drama|war|biographical,tt0056937
+545,Love and Other Drugs,2010,36997,no,comedy drama|romantic comedy|period,tt0758752
+546,The Chronicles of Narnia: The Voyage of the Dawn Treader,2010,36979,no,fantasy|action,tt0980970
+547,Norbit,2007,36953,no,romantic comedy|slapstick|LGBTQ-related,tt0477051
+548,Aquaman and the Lost Kingdom,2023,36952,no,fantasy|action|adventure,tt9663764
+549,Zoolander,2001,36891,yes,comedy,tt0196229
+550,Hobbs & Shaw,2019,36771,no,action|thriller,tt6806448
+551,Robin Hood,2010,36769,no,drama|action|swashbuckler,tt0955308
+552,Sherlock Holmes,2009,36729,no,action|adventure|mystery,tt0988045
+553,Cloud Atlas,2012,36690,no,drama|fantasy|cyberpunk,tt1371111
+554,22 Jump Street,2014,36573,no,comedy|action|teen,tt2294449
+555,Blazing Saddles,1974,36553,no,satire|Western|comedy,tt0071230
+556,Winter's Bone,2010,36548,no,drama|crime,tt1399683
+557,Planet of the Apes,1968,36410,no,science fiction|dystopian,tt0063442
+558,School of Rock,2003,36363,yes,comedy|musical,tt0332379
+559,Rise of the Planet of the Apes,2011,36264,no,drama|action|science fiction,tt1318514
+560,Sucker Punch,2011,36207,no,fantasy|action|girls with guns,tt0978764
+561,All the President's Men,1976,36163,no,drama|political thriller|crime,tt0074119
+562,Public Enemies,2009,36072,no,drama|action|adventure,tt1152836
+563,Bombshell,2019,36047,no,drama,tt6394270
+564,Superman Returns,2006,36024,no,action|science fiction,tt0348150
+565,Ghostbusters,2016,36013,no,fantasy|comedy horror|science fiction,tt1289401
+566,Just Go with It,2011,35684,no,romantic comedy,tt1564367
+567,Stargate,1994,35633,no,action|science fiction,tt0111282
+568,Olympus Has Fallen,2013,35560,no,action|thriller|political thriller,tt2302755
+569,Fantastic Four,2005,35508,no,fantasy|action|science fiction,tt0120667
+570,The Proposal,2009,35448,no,comedy|romantic comedy,tt1041829
+571,The Predator,2018,35443,no,comedy|action|horror,tt3829266
+572,A Nightmare on Elm Street 3: Dream Warriors,1987,35435,no,drama|fantasy|independent,tt0093629
+573,The Secret Life of Walter Mitty,2013,35412,no,drama|fantasy|comedy,tt0359950
+574,A Nightmare on Elm Street,2010,35388,no,horror|slasher|mystery,tt1179056
+575,House of Gucci,2021,35360,no,drama|biographical,tt11214590
+576,Star Trek: Generations,1994,35329,no,action|adventure|science fiction,tt0111280
+577,Fried Green Tomatoes,1991,35293,no,drama|comedy|mystery,tt0101921
+578,The Chronicles of Narnia: Prince Caspian,2008,35254,no,fantasy|action|adventure,tt0499448
+579,Past Lives,2023,35190,no,drama,tt13238346
+580,The Purge: Anarchy,2014,35153,no,action|horror|thriller,tt2975578
+581,Star Trek: Nemesis,2002,35152,no,action|adventure|science fiction,tt0253754
+582,MASH,1970,35112,no,drama|war|comedy drama,tt0066026
+583,Valkyrie,2008,35086,no,drama|war|biographical,tt0985699
+584,2 Fast 2 Furious,2003,35051,no,action|crime|thriller,tt0322259
+585,Star Trek: First Contact,1996,34918,no,action|adventure|science fiction,tt0117731
+586,Mission: Impossible III,2006,34905,no,action|spy|adventure,tt0317919
+587,The Conversation,1974,34885,no,drama|crime|mystery,tt0071360
+588,Stardust,2007,34835,no,drama|fantasy|swashbuckler,tt0486655
+589,Ghost Rider,2007,34828,no,fantasy|action|horror,tt0259324
+590,The Creator,2023,34813,no,drama|science fiction|post-apocalyptic,tt11858890
+591,Twister,1996,34787,no,drama|action|disaster,tt0117998
+592,Limitless,2011,34658,no,drama|action|science fiction,tt1219289
+593,Song of the South,1946,34510,no,drama|fantasy|musical,tt0038969
+594,21 Grams,2003,34493,no,drama|crime,tt0315733
+595,The Insider,1999,34415,no,drama|biographical|thriller,tt0140352
+596,John Wick: Chapter 2,2017,34314,no,action|splatter|crime,tt4425200
+597,Hairspray,2007,34235,no,musical|teen|romantic comedy,tt0427327
+598,Enola Holmes,2020,34218,no,mystery,tt7846844
+599,Sonic the Hedgehog,2020,34189,no,fantasy|comedy|action,tt3794354
+600,Easy Rider,1969,34091,no,drama|road movie,tt0064276
+601,Dawn of the Planet of the Apes,2014,34080,no,drama|action|adventure,tt2103281
+602,Star Trek II: The Wrath of Khan,1982,34050,no,action|adventure|science fiction,tt0084726
+603,The French Connection,1971,33990,no,drama|action|crime,tt0067116
+604,The Grudge,2004,33874,no,action|horror|monster,tt0391198
+605,Red Dawn,1984,33849,no,action|adventure|war,tt0087985
+606,Glengarry Glen Ross,1992,33758,no,drama|crime,tt0104348
+607,The Maltese Falcon,1941,33736,no,drama|film noir|crime,tt0033870
+608,Bonnie and Clyde,1967,33606,no,drama|action|biographical,tt0061418
+609,Happy Death Day,2017,33531,no,comedy horror|slasher|mystery,tt5308322
+610,Grown Ups,2010,33471,yes,comedy|buddy,tt1375670
+611,Gosford Park,2001,33406,no,drama|comedy|crime,tt0280707
+612,Hercules,2014,33398,no,fantasy|action|sword-and-sandal,tt1267297
+613,The Running Man,1987,33384,no,action|science fiction|dystopian,tt0093894
+614,Project X,2012,33333,no,comedy|teen|found footage,tt1636826
+615,Underworld,2003,33329,no,fantasy|action|horror,tt0320691
+616,Romancing the Stone,1984,33311,no,romance|action comedy|treasure hunt,tt0088011
+617,Adaptation,2002,33155,no,drama|comedy,tt0268126
+618,The Beach,2000,33133,no,drama|melodrama|adventure,tt0163978
+619,Home Alone 3,1997,33117,no,comedy|action|family,tt0119303
+620,Rambo: Last Blood,2019,33094,no,action|splatter|thriller,tt1206885
+621,Frankenstein,1931,33083,no,horror|science fiction|monster,tt0021884
+622,The Twilight Saga: Breaking Dawn – Part 1,2011,33079,no,drama|fantasy|romance,tt1324999
+623,Love Story,1970,32869,no,drama|romance,tt0066011
+624,Noah,2014,32745,no,drama|fantasy|adventure,tt1959490
+625,Planet of the Apes,2001,32742,no,action|science fiction|post-apocalyptic,tt0133152
+626,Jarhead,2005,32726,no,drama|action|war,tt0418763
+627,The Magnificent Seven,1960,32710,no,drama|Western|action,tt0054047
+628,Desperado,1995,32709,no,action|crime|thriller,tt0112851
+629,101 Dalmatians,1996,32655,no,fantasy|comedy|family,tt0115433
+630,A Fistful of Dollars,1964,32650,no,Western|action|Spaghetti Western,tt0058461
+631,A Nightmare on Elm Street 2: Freddy's Revenge,1985,32650,no,fantasy|horror|independent,tt0089686
+632,Straight Outta Compton,2015,32587,no,drama|biographical|musical,tt1398426
+633,Kingsman: The Golden Circle,2017,32571,no,comedy|action|crime,tt4649466
+634,Beowulf,2007,32534,no,drama|fantasy|action,tt0442933
+635,A Walk to Remember,2002,32494,no,drama|romance|teen,tt0281358
+636,30 Days of Night,2007,32484,no,horror|vampire,tt0389722
+637,Charlie's Angels,2000,32422,no,comedy|action|martial arts,tt0160127
+638,Cocktail,1988,32407,no,drama|buddy|romance,tt0094889
+639,Seven Years in Tibet,1997,32387,no,drama|war|biographical,tt0120102
+640,Star Trek: The Motion Picture,1979,32349,no,adventure|science fiction,tt0079945
+641,Pay It Forward,2000,32326,no,drama,tt0223897
+642,Mission: Impossible – Rogue Nation,2015,32320,no,action|thriller,tt2381249
+643,Last Christmas,2019,32297,no,romantic comedy|ghost|Christmas,tt8623904
+644,The Other Guys,2010,32271,yes,comedy|action|buddy cop,tt1386588
+645,17 Again,2009,32236,no,fantasy|teen|romantic comedy,tt0974661
+646,Immortals,2011,32173,no,drama|action|sword-and-sandal,tt1253864
+647,Serpico,1973,32163,no,drama|action|biographical,tt0070666
+648,Bruce Almighty,2003,32153,no,fantasy|comedy drama|drama,tt0315327
+649,The Road,2009,32097,no,drama|post-apocalyptic,tt0898367
+650,The Basketball Diaries,1995,32088,no,drama|biographical|crime,tt0112461
+651,Fast Five,2011,32068,no,action|heist|crime,tt1596343
+652,Miss Congeniality,2000,32037,yes,comedy,
+653,Babe,1995,32025,no,drama|comedy,tt0112431
+654,Midnight in Paris,2011,31975,no,fantasy|science fiction|time-travel,tt1605783
+655,The Founder,2017,31936,no,drama|biographical,tt4276820
+656,Game Night,2018,31748,yes,action|mystery|comedy thriller,tt2704998
+657,Battleship,2012,31690,no,action|science fiction|disaster,tt1440129
+658,The Curse of La Llorona,2019,31649,no,ghost|supernatural horror,tt4913966
+659,Enemy at the Gates,2001,31604,no,drama|action|war,tt0215750
+660,Moonstruck,1987,31572,no,romantic comedy,tt0093565
+661,Hotel Transylvania: Transformania,2022,31490,no,fantasy|comedy|horror,tt9848626
+662,The Conjuring: The Devil Made Me Do It,2021,31430,no,horror|mystery|thriller,tt7069210
+663,Scream 3,2000,31338,no,horror|slasher|mystery,tt0134084
+664,Ace Ventura: Pet Detective,1994,31252,yes,comedy,
+665,Austin Powers: International Man of Mystery,1997,31223,no,parody|crime|spy,tt0118655
+666,Percy Jackson & the Olympians: The Lightning Thief,2010,31195,no,fantasy|action|adventure,tt0814255
+667,The Adjustment Bureau,2011,31155,no,action|fantasy|science fiction,tt1385826
+668,The Punisher,2004,31063,no,drama|action|crime,tt0330793
+669,Clash of the Titans,2010,31062,no,drama|fantasy|action,tt0800320
+670,Ed Wood,1994,30997,no,drama|comedy|biographical,tt0109707
+671,Wanted,2008,30980,no,action|girls with guns|action thriller,tt0493464
+672,Glory,1989,30943,no,drama|war|white savior,tt0097441
+673,Dirty Harry,1971,30933,no,action|vigilante|action thriller,tt0066999
+674,The Amityville Horror,2005,30932,no,horror|ghost,tt0384806
+675,Big Trouble in Little China,1986,30857,no,fantasy|comedy|action,tt0090728
+676,Elvis,2022,30790,no,drama|biographical|musical,tt3704428
+677,The Dictator,2012,30786,no,comedy,tt1645170
+678,Face/Off,1997,30786,no,action|crime|action thriller,tt0119094
+679,Baywatch,2017,30731,no,comedy|action,tt1469304
+680,West Side Story,1961,30730,no,drama|musical|crime,tt0055614
+681,Daredevil,2003,30691,no,drama|action|martial arts,tt0287978
+682,Water for Elephants,2011,30613,no,drama|romance|historical,tt1067583
+683,Pixels,2015,30594,no,science fiction|live action|parody,tt2120120
+684,Magic Mike,2012,30527,no,drama|comedy|melodrama,tt1915581
+685,50 First Dates,2004,30479,no,romantic comedy,tt0343660
+686,Sex and the City,2008,30474,no,comedy|romantic comedy|female buddy,tt1000774
+687,Shazam! Fury of the Gods,2023,30470,no,comedy|action|adventure,tt10151854
+688,Warrior,2011,30445,no,drama|action|martial arts,tt1291584
+689,Born on the Fourth of July,1989,30384,no,drama|war|biographical,tt0096969
+690,Disturbia,2007,30372,no,drama|slasher|teen,tt0486822
+691,Gran Torino,2008,30338,no,drama|crime|white savior,tt1205489
+692,Stuart Little,1999,30328,no,comedy|family,tt0164912
+693,A Cinderella Story,2004,30306,no,teen|children's|romantic comedy,tt0356470
+694,Deepwater Horizon,2016,30272,no,drama|action|disaster,tt1860357
+695,Marriage Story,2019,30263,no,comedy drama|romance,tt7653254
+696,Dracula,1931,30257,no,drama|horror|vampire,tt0021814
+697,Happy Feet,2006,30237,no,comedy|adventure|family,tt0366548
+698,Star Wars: Episode II – Attack of the Clones,2002,30185,no,fantasy|action|adventure,tt0121765
+699,The Lake House,2006,30178,no,drama|fantasy|alternate history,tt0410297
+700,Looney Tunes: Back in Action,2003,30155,no,fantasy|science fiction|parody,tt0318155
+701,Rambo,2008,30072,no,drama|action|war,tt0462499
+702,Giant,1956,30046,no,drama|Western,tt0049261
+703,Independence Day: Resurgence,2016,29964,no,action|war|science fiction,tt1628841
+704,Rebel Without a Cause,1955,29947,no,drama|teen|coming-of-age,tt0048545
+705,Speed Racer,2008,29897,no,comedy|action|sport,tt0811080
+706,We Were Soldiers,2002,29878,no,drama|war,tt0277434
+707,After Earth,2013,29733,no,drama|action|adventure,tt1815862
+708,The Interview,2014,29731,no,comedy|action|adventure,tt2788710
+709,The Accused,1988,29670,no,drama|crime|trial,tt0094608
+710,Vice,2018,29645,no,drama|biographical|comedy drama,tt6266538
+711,Dead Man Walking,1995,29615,no,drama|prison|legal drama,tt0112818
+712,127 Hours,2010,29581,no,drama|independent|biographical,tt1542344
+713,Jumper,2008,29572,no,action|science fiction|thriller,tt0489099
+714,Spy,2015,29543,no,action comedy,tt3079380
+715,What Ever Happened to Baby Jane?,1962,29535,no,drama|psychological horror fiction|psychological thriller,tt0056687
+716,Wall Street,1987,29498,no,drama|crime,tt0094291
+717,The Meg,2018,29459,no,action|horror|adventure,tt4779682
+718,Talladega Nights: The Ballad of Ricky Bobby,2006,29455,yes,comedy,
+719,Pitch Perfect,2012,29302,no,musical|female buddy|teen,tt1981677
+720,Invasion of the Body Snatchers,1956,29298,no,drama|independent|science fiction,tt0049366
+721,Into the Woods,2014,29289,no,fantasy|musical,tt2180411
+722,Escape Plan,2013,29222,no,action|prison|thriller,tt1211956
+723,Nightmare Alley,2021,29220,no,drama|action|horror,tt7740496
+724,Carol,2015,29212,no,drama|romance|melodrama,tt2402927
+725,Sky High,2005,29160,no,fantasy|comedy|science fiction,tt0405325
+726,Vicky Cristina Barcelona,2008,29156,no,drama|comedy drama|LGBTQ-related,tt0497465
+727,Paths of Glory,1957,29080,no,war|anti-war|trial,tt0050825
+728,Big Daddy,1999,29042,yes,comedy,tt0142342
+729,Wrong Turn,2003,28968,no,horror|slasher|splatter,tt0295700
+730,Galaxy Quest,1999,28955,no,comedy|adventure|science fiction,tt0177789
+731,Liar Liar,1997,28885,yes,comedy,
+732,Coming to America,1988,28875,yes,romantic comedy,tt0094898
+733,The Hours,2002,28864,no,drama|LGBTQ-related,tt0274558
+734,The Night of the Hunter,1955,28841,no,drama|film noir|crime thriller,tt0048424
+735,Midnight Express,1978,28800,no,drama|independent|prison,tt0077928
+736,King Arthur,2004,28791,no,drama|action|war,tt0349683
+737,Duel,1971,28741,no,action|road movie|thriller,tt0067023
+738,Mission: Impossible 2,2000,28739,no,action|spy|thriller,tt0120755
+739,The Expendables,2010,28738,no,action|thriller,tt1320253
+740,Shooter,2007,28722,no,action|vigilante|mystery,tt0822854
+741,Miracle on 34th Street,1947,28561,no,drama|fantasy|comedy,tt0039628
+742,"I, Tonya",2017,28528,no,drama|biographical|black comedy,tt5580036
+743,Cliffhanger,1993,28521,no,action|thriller|survival,tt0106582
+744,Final Destination 2,2003,28519,no,horror|teen,tt0309593
+745,The Fault in Our Stars,2014,28494,no,drama|comedy|romance,tt2582846
+746,Annabelle: Creation,2017,28390,no,drama|horror|mystery,tt5140878
+747,My Own Private Idaho,1991,28386,no,drama|independent|road movie,tt0102494
+748,Evan Almighty,2007,28352,no,comedy|fantasy,tt0413099
+749,Cinderella,2015,28312,no,fantasy|adventure|romance,tt1661199
+750,Everest,2015,28312,no,drama|action|adventure,tt2719848
+751,Hotel Rwanda,2004,28281,no,drama|biographical,tt0395169
+752,Enchanted,2007,28192,no,comedy|fantasy|musical,tt0461770
+753,The Book of Eli,2010,28155,no,action|post-apocalyptic|thriller,tt1037705
+754,Super Mario Bros.,1993,28119,no,fantasy|action|science fiction,tt0108255
+755,Teenage Mutant Ninja Turtles,2014,28104,no,comedy|action|science fiction,tt1291150
+756,The Ninth Gate,1999,28045,no,horror|mystery|thriller,tt0142688
+757,Badlands,1973,27959,no,drama|crime,tt0069762
+758,Alien vs. Predator,2004,27928,no,action|horror|adventure,tt0370263
+759,Blade II,2002,27926,no,fantasy|action|horror,tt0187738
+760,Chef,2014,27886,no,comedy|comedy drama,tt2883512
+761,King Kong,1933,27773,no,drama|fantasy|horror,tt0024216
+762,Body of Lies,2008,27773,no,drama|action|spy,tt0758774
+763,This Is the End,2013,27747,no,fantasy|comedy|disaster,tt1245492
+764,The Other Woman,2014,27716,no,romantic comedy,tt2203939
+765,My Fair Lady,1964,27712,no,drama|musical|romance,tt0058385
+766,The Danish Girl,2015,27702,no,drama|biographical|romance,tt0810819
+767,Arsenic and Old Lace,1944,27640,no,drama|comedy|film noir,tt0036613
+768,Cabaret,1972,27539,no,drama|musical|LGBTQ-related,tt0068327
+769,Dear John,2010,27507,no,drama|war|romance,tt0989757
+770,RED,2010,27506,no,comedy|action|spy,tt1245526
+771,The Other Boleyn Girl,2008,27496,no,drama|biographical|romance,tt0467200
+772,Captain Fantastic,2016,27439,no,drama|comedy|romance,tt3553976
+773,"South Park: Bigger, Longer & Uncut",1999,27382,no,comedy|musical,tt0158983
+774,The Karate Kid,2010,27352,no,drama|comedy drama|martial arts,tt1155076
+775,Lemony Snicket's A Series of Unfortunate Events,2004,27345,no,drama|fantasy|comedy,tt0339291
+776,Detective Pikachu,2019,27318,no,fantasy|comedy|action,tt5884052
+777,Step Brothers,2008,27304,yes,comedy|buddy,tt0838283
+778,Spring Breakers,2013,27213,no,drama|comedy|crime,tt2101441
+779,The Great Wall,2016,27206,no,drama|fantasy|action,tt2034800
+780,My Name Is Khan,2010,27202,no,drama|action|epic,tt1188996
+781,Jigsaw,2017,27076,no,crime|splatter,tt3348730
+782,Horrible Bosses,2011,27061,no,comedy,tt1499658
+783,A Streetcar Named Desire,1951,27056,no,drama,tt0044081
+784,Meg 2: The Trench,2023,27029,no,horror|action|adventure,tt9224104
+785,Spellbound,1945,26994,no,drama|film noir|romance,tt0038109
+786,The Wolfman,2010,26983,no,drama|horror|werewolf,tt0780653
+787,Moon,2009,26956,no,drama|science fiction|adventure,tt1182345
+788,Snow White and the Huntsman,2012,26810,no,drama|fantasy|action,tt1735898
+789,Mamma Mia! Here We Go Again,2018,26779,no,musical|romantic comedy,tt6911608
+790,Warcraft,2016,26778,no,fantasy|action|adventure,tt0803096
+791,Anaconda,1997,26690,no,action|adventure|horror,tt0118615
+792,Charlie's Angels,2019,26647,no,comedy|action|adventure,tt5033998
+793,Sherlock Holmes: A Game of Shadows,2011,26640,no,crime thriller|action|adventure,tt1515091
+794,The SpongeBob SquarePants Movie,2004,26612,no,comedy|buddy|teen,tt0345950
+795,The Searchers,1956,26548,no,drama|Western|war,tt0049730
+796,The Cable Guy,1996,26547,no,comedy|mystery|comedy thriller,tt0115798
+797,Scarface,1932,26531,no,drama|film noir|action,tt0023427
+798,The Invasion,2007,26481,no,drama|action|horror,tt0427392
+799,Final Destination 5,2011,26461,no,horror|slasher,tt1622979
+800,Dredd,2012,26456,no,action|science fiction|buddy cop,tt1343727
+801,Fences,2016,26448,no,drama,tt2671706
+802,300: Rise of an Empire,2014,26443,no,drama|action|war,tt1253863
+803,Dick Tracy,1990,26422,no,comedy|action|crime,tt0099422
+804,Hard Candy,2005,26415,no,drama|crime|rape and revenge,tt0424136
+805,Diary of a Wimpy Kid,2010,26335,no,comedy|family,tt1196141
+806,Blade: Trinity,2004,26322,no,fantasy|action|horror,tt0359013
+807,Bend It Like Beckham,2002,26319,no,comedy drama|teen|association football,tt0286499
+808,Pet Sematary,2019,26258,no,horror|supernatural horror|ghost,tt0837563
+809,The Wrestler,2008,26196,no,drama|sport,tt1125849
+810,From Hell,2001,26172,no,horror|slasher|crime,tt0120681
+811,My Best Friend's Wedding,1997,26133,no,romantic comedy,tt0119738
+812,Joy,2015,26087,no,drama|comedy|biographical,tt2446980
+813,Freddy's Dead: The Final Nightmare,1991,26031,no,fantasy|comedy horror|slasher,tt0101917
+814,Hannibal Rising,2007,26000,no,drama|horror|crime,tt0367959
+815,Alpha Dog,2006,25983,no,drama|biographical|crime,tt0426883
+816,"Honey, I Shrunk the Kids",1989,25981,no,comedy|science fiction comedy|science fiction,tt0097523
+817,Monster's Ball,2001,25970,no,drama|romance|melodrama,tt0285742
+818,Inherent Vice,2014,25949,no,drama|comedy|comedy drama,tt1791528
+819,Hellboy,2004,25912,no,fantasy|action|horror,tt0167190
+820,Monuments Men,2014,25906,no,drama|war|biographical,tt2177771
+821,Wedding Crashers,2005,25857,yes,comedy,
+822,Steve Jobs,2015,25828,no,drama|biographical,tt2080374
+823,Dancer in the Dark,2000,25820,no,drama|musical|trial,tt0168629
+824,The Legend of Tarzan,2016,25799,no,action|adventure,tt0918940
+825,Dracula Untold,2014,25792,no,drama|fantasy|action,tt0829150
+826,The Fighter,2010,25681,no,drama|boxing|biographical,tt0964517
+827,3:10 to Yuma,2007,25630,no,drama|Western|crime,tt0381849
+828,Spy Kids,2001,25626,no,comedy|action|spy,tt0227538
+829,Step Up,2006,25575,no,drama|musical|crime,tt0462590
+830,Lara Croft: Tomb Raider,2001,25512,no,fantasy|action|adventure,tt0146316
+831,The Hangover Part II,2011,25508,no,action comedy|LGBTQ-related,tt1411697
+832,The Day of the Jackal,1973,25493,no,drama|political thriller,tt0069947
+833,Rambo III,1988,25492,no,action|war|thriller,tt0095956
+834,Three Days of the Condor,1975,25413,no,drama|crime|spy,tt0073802
+835,Unstoppable,2010,25386,no,action|thriller,tt0477080
+836,Goosebumps,2015,25360,no,fantasy|action|comedy horror,tt1051904
+837,Blended,2014,25285,no,comedy|romance,tt1086772
+838,Star Trek VI: The Undiscovered Country,1991,25277,no,action|adventure|science fiction,tt0102975
+839,Fantastic Four: Rise of the Silver Surfer,2007,25211,no,fantasy|action|science fiction,tt0486576
+840,Behind Enemy Lines,2001,25211,no,drama|action|war,tt0159273
+841,The Reader,2008,25204,no,drama|prison|romance,tt0976051
+842,Enter the Dragon,1973,25202,no,action|martial arts|thriller,tt0070034
+843,The Last Picture Show,1971,25183,no,drama|coming-of-age,tt0067328
+844,50/50,2011,25183,no,drama|comedy,tt1306980
+845,Robin Hood: Men in Tights,1993,25177,no,comedy|action|parody,tt0107977
+846,Knight and Day,2010,25167,no,comedy|action|adventure,tt1013743
+847,Malcolm X,1992,25152,no,drama|biographical,tt0104797
+848,The Hot Chick,2002,25140,no,fantasy|teen,tt0302640
+849,Valérian and the City of a Thousand Planets,2017,25129,no,action|adventure|science fiction,tt2239822
+850,Final Destination 3,2006,25120,no,horror|slasher|teen,tt0414982
+851,The Best Years of Our Lives,1946,25108,no,drama|war,tt0036868
+852,Bridget Jones's Diary,2001,25106,no,comedy|romantic comedy|Christmas,tt0243155
+853,Rocketman,2019,25000,no,drama|biographical|musical,tt2066051
+854,Serenity,2005,24994,no,drama|action|comedy,tt0379786
+855,The Waterboy,1998,24968,yes,comedy,
+856,Perfume: The Story of a Murderer,2006,24908,no,drama|fantasy|horror,tt0396171
+857,Star Trek IV: The Voyage Home,1986,24852,no,adventure|science fiction|science fiction comedy,tt0092007
+858,Koyaanisqatsi,1982,24821,no,documentary,tt0085809
+859,Happy Gilmore,1996,24805,yes,comedy,
+860,Gaslight,1944,24674,no,drama|film noir|melodrama,tt0036855
+861,"They Shoot Horses, Don't They?",1969,24655,no,drama|psychological thriller|historical drama,tt0065088
+862,Hollow Man,2000,24651,no,action|horror|science fiction,tt0164052
+863,"It's a Mad, Mad, Mad, Mad World",1963,24646,no,screwball comedy|heist|treasure hunt,tt0057193
+864,Buffy the Vampire Slayer,1992,24632,no,comedy|fantasy|horror,tt0103893
+865,Get Smart,2008,24599,no,action|spy,tt0425061
+866,The Straight Story,1999,24594,no,drama|adventure|biographical,tt0166896
+867,Bad Boys,1995,24561,yes,comedy|action|heist,tt0112442
+868,Eat Pray Love,2010,24467,no,drama|biographical|comedy drama,tt0879870
+869,The Hangover Part III,2013,24452,no,comedy|buddy,tt1951261
+870,Grown Ups 2,2013,24451,no,comedy|buddy,tt2191701
+871,Mortal Engines,2018,24430,no,steampunk|adventure|speculative fiction,tt1571234
+872,The Great Dictator,1940,24415,no,drama|comedy|war,tt0032553
+873,Hackers,1995,24415,no,drama|techno-thriller|crime,tt0113243
+874,Stoker,2013,24400,no,drama|thriller|teen,tt1682180
+875,Phone Booth,2002,24394,no,action|psychological thriller|mystery,tt0183649
+876,A Nightmare on Elm Street 4: The Dream Master,1988,24382,no,horror|slasher|teen,tt0095742
+877,Unknown,2011,24327,no,drama|action|mystery,tt1401152
+878,Forbidden Planet,1956,24295,no,drama|action|adventure,tt0049223
+879,The Killing,1956,24271,no,drama|film noir|action,tt0049406
+880,In the Name of the Father,1993,24270,no,drama|prison|biographical,tt0107207
+881,Roma,2018,24248,no,drama,tt6155172
+882,1941,1979,24248,no,screwball comedy|war|Christmas,tt0078723
+883,Freedom Writers,2007,24248,no,drama|crime,tt0463998
+884,The Expendables 3,2014,24226,no,action|thriller,tt2333784
+885,Predators,2010,24222,no,action|adventure|horror,tt1424381
+886,Mulan,2020,24194,no,drama|action|adventure,tt4566758
+887,Roman Holiday,1953,24111,no,drama|comedy|romantic comedy,tt0046250
+888,The Final Destination,2009,24110,no,horror|gore,tt1144884
+889,Mary Poppins Returns,2018,24094,no,musical|family,tt5028340
+890,The Nutty Professor,1996,24055,yes,comedy,
+891,Bullitt,1968,24022,no,action|crime|crime thriller,tt0062765
+892,From Here to Eternity,1953,23978,no,drama|war|romance,tt0045793
+893,G.I. Joe: The Rise of Cobra,2009,23969,no,action|science fiction|ninja,tt1046173
+894,Maze Runner: The Death Cure,2018,23951,no,fantasy|action|mystery,tt4500922
+895,Underworld: Awakening,2012,23932,no,fantasy|action|horror,tt1496025
+896,All About Eve,1950,23925,no,drama|comedy,tt0042192
+897,The Producers,1967,23923,no,comedy|musical|LGBTQ-related,tt0063462
+898,Annabelle Comes Home,2019,23915,no,drama|horror|mystery,tt8350360
+899,Sex and the City 2,2010,23912,no,comedy drama|romantic comedy|LGBTQ-related,tt1261945
+900,RocknRolla,2008,23793,no,action|crime|comedy,tt1032755
+901,Oz the Great and Powerful,2013,23743,no,fantasy|comedy|adventure,tt1623205
+902,Bride of Frankenstein,1935,23715,no,horror|science fiction|LGBTQ-related,tt0026138
+903,The Sum of All Fears,2002,23669,no,drama|action|thriller,tt0164184
+904,Ronin,1998,23666,no,drama|action|heist,tt0122690
+905,Two Weeks Notice,2002,23649,no,romantic comedy,tt0313737
+906,Hanna,2011,23641,no,action|girls with guns|thriller,tt0993842
+907,Teenage Mutant Ninja Turtles: Out of the Shadows,2016,23633,no,comedy|action|science fiction,tt3949660
+908,In the Line of Fire,1993,23565,no,drama|action|crime,tt0107206
+909,Father of the Bride,1991,23539,no,comedy|coming-of-age|romantic comedy,tt0101862
+910,Déjà Vu,2006,23530,no,action|science fiction|spy,tt0453467
+911,Society of the Snow,2023,23478,no,drama|adventure|biographical,tt16277242
+912,Cheaper by the Dozen,2003,23448,no,comedy|children's,tt0349205
+913,Hachi: A Dog's Tale,2009,23446,no,drama|family,tt1028532
+914,San Andreas,2015,23373,no,action|disaster,tt2126355
+915,The Girl on the Train,2016,23342,no,drama|horror|romance,tt3631112
+916,The Day the Earth Stood Still,1951,23337,no,drama|horror|science fiction,tt0043456
+917,Serendipity,2001,23332,no,romantic comedy|Christmas,tt0240890
+918,Cool Hand Luke,1967,23324,no,drama|prison,tt0061512
+919,Pleasantville,1998,23305,no,drama|comedy|fantasy,tt0120789
+920,The Huntsman: Winter's War,2016,23291,no,drama|fantasy|action,tt2381991
+921,The Outlaw Josey Wales,1976,23246,no,Western|vigilante,tt0075029
+922,Wild Wild West,1999,23239,no,comedy|Western|action,tt0120891
+923,Instant Family,2018,23185,no,drama|comedy,tt7401588
+924,An Officer and a Gentleman,1982,23167,no,drama|romance,tt0084434
+925,47 Ronin,2013,23161,no,drama|fantasy|samurai cinema,tt1335975
+926,Strangers on a Train,1951,23146,no,drama|film noir|action,tt0044079
+927,Jupiter Ascending,2015,23129,no,action|adventure|science fiction,tt1617661
+928,The Mummy,1932,23122,no,horror|fantasy,tt0023245
+929,Teenage Mutant Ninja Turtles,1990,23089,no,comedy|fantasy|action,tt0100758
+930,The Fountain,2006,23076,no,drama|fantasy|adventure,tt0414993
+931,Still Alice,2014,23070,no,drama,tt3316960
+932,Big Eyes,2014,23028,no,drama|biographical|romance,tt1126590
+933,The Cannonball Run,1981,23024,no,road movie|sport|action comedy,tt0082136
+934,Freaks,1932,23022,no,drama|horror|thriller,tt0022913
+935,Red Eye,2005,23007,no,drama|mystery|thriller,tt0421239
+936,The Client,1994,22918,no,drama|crime|mystery,tt0109446
+937,Saw II,2005,22898,no,slasher|crime|splatter,tt0432348
+938,Alvin and the Chipmunks,2007,22891,no,fantasy|comedy|jukebox musical,tt0952640
+939,21,2008,22886,no,drama|crime,tt0478087
+940,The Divergent Series: Allegiant,2016,22824,no,action|adventure|science fiction,tt3410834
+941,The Life Aquatic with Steve Zissou,2004,22816,no,drama|comedy|pirate,tt0362270
+942,All the Money in the World,2017,22812,no,drama|biographical|mystery,tt5294550
+943,G.I. Jane,1997,22774,no,drama|action|war,tt0119173
+944,The Longest Day,1962,22748,no,drama|action|war,tt0056197
+945,Peggy Sue Got Married,1986,22726,no,drama|fantasy|comedy,tt0091738
+946,Ghost Rider: Spirit of Vengeance,2012,22699,no,fantasy|horror|action,tt1071875
+947,Paper Towns,2015,22664,no,comedy drama|romantic comedy|teen,tt3622592
+948,Dial M for Murder,1954,22583,no,drama|action|crime,tt0046912
+949,The Dirty Dozen,1967,22556,no,drama|action|war,tt0061578
+950,Hellboy,2019,22540,no,fantasy|action|horror,tt2274648
+951,The Right Stuff,1983,22538,no,drama|adventure|historical,tt0086197
+952,Cobra,1986,22503,no,action|crime|thriller,tt0090859
+953,Don Jon,2013,22472,no,drama|romantic comedy,tt2229499
+954,A Million Ways to Die in the West,2014,22429,no,comedy|Western,tt2557490
+955,Maleficent: Mistress of Evil,2019,22366,no,drama|fantasy|action,tt4777008
+956,K-PAX,2001,22356,no,drama|science fiction,tt0272152
+957,Men of Honor,2000,22325,no,drama|biographical,tt0203019
+958,Gods of Egypt,2016,22290,no,drama|fantasy|action,tt2404233
+959,Bad Boys for Life,2020,22283,no,comedy|action|crime,tt1502397
+960,Dreamgirls,2006,22269,no,drama|musical|romance,tt0443489
+961,Cool Runnings,1993,22226,no,comedy|sport,tt0106611
+962,The Brothers Grimm,2005,22219,no,werewolf|fantasy|comedy,tt0355295
+963,Witness for the Prosecution,1957,22177,no,crime|trial,tt0051201
+964,Bloodsport,1988,22173,no,action|biographical|martial arts,tt0092675
+965,The Jackal,1997,22158,no,drama|action|crime,tt0119395
+966,The Rite,2011,22129,no,drama|horror|thriller,tt1161864
+967,Anchorman: The Legend of Ron Burgundy,2004,22123,yes,comedy,tt0357413
+968,King Kong,1976,22108,no,drama|fantasy|action,tt0074751
+969,Sweet November,2001,22105,no,drama|comedy|romance,tt0230838
+970,The Ring Two,2005,22075,no,horror|psychological horror fiction|ghost,tt0377109
+971,The Man Who Shot Liberty Valance,1962,22067,no,drama|Western|revisionist Western,tt0056217
+972,Under Siege,1992,22059,no,action|pirate|thriller,tt0105690
+973,The Theory of Everything,2014,22027,no,drama|biographical|melodrama,tt2980516
+974,Walk the Line,2005,22026,no,drama|biographical|musical,tt0358273
+975,The Cider House Rules,1999,21972,no,drama|romance,tt0124315
+976,A Fish Called Wanda,1988,21971,no,heist|crime comedy|black comedy,tt0095159
+977,Anatomy of a Murder,1959,21916,no,drama|crime|trial,tt0052561
+978,Sonic the Hedgehog 2,2022,21875,no,comedy|action|adventure,tt12412888
+979,Midnight Run,1988,21860,no,road movie|buddy|crime comedy,tt0095631
+980,Julie & Julia,2009,21804,no,drama|comedy drama|romantic comedy,tt1135503
+981,Ray,2004,21746,no,drama|biographical|musical,tt0350258
+982,The Man Who Would Be King,1975,21735,no,drama|adventure,tt0073341
+983,My Big Fat Greek Wedding,2002,21725,no,romantic comedy,tt0259446
+984,London Has Fallen,2016,21686,no,action|thriller,tt3300542
+985,Journey 2: The Mysterious Island,2012,21651,no,fantasy|action|science fiction,tt1397514
+986,Lady in the Water,2006,21622,no,drama|fantasy|comedy,tt0452637
+987,The Divergent Series: Insurgent,2015,21561,no,action|science fiction|adventure,tt2908446
+988,All That Jazz,1979,21519,no,drama|biographical|musical,tt0078754
+989,Species,1995,21510,no,horror|science fiction|monster,tt0114508
+990,U.S. Marshals,1998,21500,no,action|crime|thriller,tt0120873
+991,In the Heat of the Night,1967,21483,no,drama|crime|mystery,tt0061811
+992,Marty,1955,21416,no,romantic drama,tt0048356
+993,Clerks,1994,21373,no,drama|comedy|buddy,tt0109445
+994,Star Trek: Insurrection,1998,21358,no,action|adventure|science fiction,tt0120844
+995,Salt,2010,21318,no,action|mystery|thriller,tt0944835
+996,Shane,1953,21251,no,drama|Western|romance,tt0046303
+997,Maze Runner: The Scorch Trials,2015,21230,no,drama|fantasy|action,tt4046784
+998,Man on the Moon,1999,21185,no,comedy|biographical|comedy drama,tt0125664
+999,Cape Fear,1962,21144,no,drama|film noir|horror,tt0055824
+1000,Christopher Robin,2018,21138,no,drama|fantasy|comedy,tt4575576
+1001,The Boys from Brazil,1978,21130,no,science fiction|crime|thriller,tt0077269
+1002,Dolittle,2020,21127,no,fantasy|comedy|adventure,tt6673612
+1003,Escape from Alcatraz,1979,21098,no,drama|action|prison,tt0079116
+1004,The Heat,2013,21084,no,comedy|action|buddy cop,tt2404463
+1005,The 5th Wave,2016,21038,no,action|science fiction|dystopian,tt2304933
+1006,Abraham Lincoln: Vampire Hunter,2012,21032,no,drama|fantasy|action,tt1611224
+1007,Who's Afraid of Virginia Woolf?,1966,21018,no,drama,tt0061184
+1008,The Expendables 2,2012,20982,no,action|thriller,tt1764651
+1009,Double Indemnity,1944,20912,no,drama|film noir|crime,tt0036775
+1010,Invictus,2009,20910,no,drama|biographical|sport,tt1057500
+1011,The Darjeeling Limited,2007,20900,no,drama|comedy,tt0838221
+1012,The Black Dahlia,2006,20878,no,drama|film noir|horror,tt0387877
+1013,The Hitchhiker's Guide to the Galaxy,2005,20779,no,comedy|adventure|science fiction,tt0371724
+1014,Brüno,2009,20761,no,comedy,tt0889583
+1015,The Illusionist,2006,20726,no,drama|fantasy|romance,tt0443543
+1016,Doubt,2008,20702,no,drama,tt0918927
+1017,Days of Heaven,1978,20692,no,drama|romance,tt0077405
+1018,Poseidon,2006,20690,no,drama|action|disaster,tt0409182
+1019,Power Rangers,2017,20671,no,fantasy|action|superhero,tt3717490
+1020,The Pink Panther,2006,20668,no,comedy|heist|mystery,tt0383216
+1021,Child's Play 2,1990,20643,no,thriller|horror|comedy horror,tt0099253
+1022,Ender's Game,2013,20618,no,fantasy|action|adventure,tt1731141
+1023,Papillon,1973,20603,no,drama|prison|biographical,tt0070511
+1024,Journey to the Center of the Earth,2008,20590,no,fantasy|action|adventure,tt0373051
+1025,Jungle Cruise,2021,20589,no,fantasy|comedy|action,tt0870154
+1026,The Pink Panther,1963,20547,no,comedy|heist,tt0057413
+1027,The Call of the Wild,2020,20478,no,drama|adventure|family,tt7504726
+1028,The A-Team,2010,20375,no,action|adventure|heist,tt0429493
+1029,Catwoman,2004,20374,no,fantasy|action|superhero,tt0327554
+1030,From Paris with Love,2010,20351,no,action|thriller,tt1179034
+1031,Finding Neverland,2004,20316,no,drama|fantasy|biographical,tt0308644
+1032,The Score,2001,20304,no,drama|action|heist,tt0227445
+1033,Being There,1979,20294,no,comedy drama,tt0078841
+1034,Chocolat,2000,20284,no,drama|tragicomedy|romance,tt0241303
+1035,Police Academy,1984,20276,no,comedy|crime,tt0087928
+1036,Doom,2005,20274,no,action|horror|science fiction,tt0419706
+1037,Charade,1963,20222,no,romantic comedy|mystery|comedy thriller,tt0056923
+1038,The Texas Chainsaw Massacre: The Beginning,2006,20196,no,horror|slasher,tt0420294
+1039,The Spiderwick Chronicles,2008,20194,no,drama|fantasy|family,tt0416236
+1040,Before Midnight,2013,20185,no,drama|romance,tt2209418
+1041,Laura,1944,20137,no,drama|film noir|crime,tt0037008
+1042,Gangster Squad,2013,20119,no,drama|action|crime,tt1321870
+1043,Warm Bodies,2013,20100,no,comedy horror|teen|post-apocalyptic,tt1588173
+1044,The Apartment,1960,20069,no,drama|Christmas|romantic comedy,tt0053604
+1045,Working Girl,1988,20019,no,comedy drama|romantic comedy,tt0096463
+1046,Marley & Me,2008,20000,no,comedy drama|romantic comedy,tt0822832
+1047,Bowling for Columbine,2002,19996,no,documentary,tt0310793
+1048,Guess Who's Coming to Dinner,1967,19991,no,drama|comedy drama|romantic comedy,tt0061735
+1049,The Hustler,1961,19983,no,drama|sport,tt0054997
+1050,Hellboy II: The Golden Army,2008,19930,no,fantasy|action|horror,tt0411477
+1051,G.I. Joe: Retaliation,2013,19928,no,action|science fiction|thriller,tt1583421
+1052,The Sorcerer's Apprentice,2010,19873,no,drama|fantasy|action,tt0963966
+1053,Saw 3D,2010,19857,no,horror|crime,tt1477076
+1054,S.W.A.T.,2003,19742,no,action|crime|thriller,tt0257076
+1055,Prince of Persia: The Sands of Time,2010,19721,no,fantasy|action|swashbuckler,tt0473075
+1056,Airport,1970,19688,no,disaster,tt0065377
+1057,The Time Machine,2002,19644,no,action|science fiction|post-apocalyptic,tt0268695
+1058,Snowden,2016,19603,no,drama|action|biographical,tt3774114
+1059,Saving Mr. Banks,2013,19598,no,drama|biographical|flashback,tt2140373
+1060,Epic,2013,19595,no,drama|fantasy|comedy,tt0848537
+1061,Death Race,2008,19554,no,action|thriller|prison,tt0452608
+1062,We Bought a Zoo,2011,19515,no,drama|romantic comedy,tt1389137
+1063,Dumbo,2019,19447,no,fantasy|adventure|family,tt3861390
+1064,The Animatrix,2003,19424,no,cyberpunk|science fiction|thriller,tt0328832
+1065,Star Trek V: The Final Frontier,1989,19390,no,action|adventure|science fiction,tt0098382
+1066,Saw III,2006,19372,no,horror|crime,tt0489270
+1067,Ben-Hur,2016,19367,no,drama|action|adventure,tt2638144
+1068,All Quiet on the Western Front,1930,19366,no,drama|war|anti-war,tt0020629
+1069,U-571,2000,19354,no,action|war,tt0141926
+1070,Rat Race,2001,19347,no,comedy|adventure|screwball comedy,tt0250687
+1071,Bedazzled,2000,19278,no,comedy|fantasy|romantic comedy,tt0230030
+1072,The Internship,2013,19274,no,drama|comedy,tt2234155
+1073,The Philadelphia Story,1940,19269,no,comedy of remarriage|romantic comedy,tt0032904
+1074,Pain & Gain,2013,19205,no,drama|comedy|action,tt1980209
+1075,August: Osage County,2013,19199,no,drama,tt1322269
+1076,High Noon,1952,19168,no,Western|revisionist Western,tt0044706
+1077,The Naked Gun: From the Files of Police Squad!,1988,19140,no,comedy,tt0095705
+1078,Machete,2010,19095,no,drama|Western|action,tt0985694
+1079,Due Date,2010,19060,no,comedy|road movie|buddy,tt1231583
+1080,Westworld,1973,19040,no,Western|action|horror,tt0070909
+1081,Jack Ryan: Shadow Recruit,2014,18996,no,action|techno-thriller|spy,tt1205537
+1082,Masters of the Universe,1987,18936,no,fantasy|action|adventure,tt0093507
+1083,A Nightmare on Elm Street 5: The Dream Child,1989,18932,no,horror|slasher|teen,tt0097981
+1084,Battlefield Earth,2000,18887,no,action|science fiction|post-apocalyptic,tt0185183
+1085,I Still Know What You Did Last Summer,1998,18855,no,horror|slasher|thriller,tt0130018
+1086,Robin Hood,2018,18807,no,action|swashbuckler|adventure,tt4532826
+1087,Trouble with the Curve,2012,18787,no,drama|sport,tt2083383
+1088,Rope,1948,18774,no,drama|mystery|thriller,tt0040746
+1089,Chasing Amy,1997,18721,no,drama|comedy|comedy drama,tt0118842
+1090,The Big Sleep,1946,18698,no,drama|film noir|crime,tt0038355
+1091,P.S. I Love You,2007,18692,no,drama|romantic comedy,tt0431308
+1092,"Love, Simon",2018,18667,no,drama|comedy|romance,tt5164432
+1093,K-19: The Widowmaker,2002,18639,no,drama|disaster|thriller,tt0267626
+1094,Bedknobs and Broomsticks,1971,18554,no,drama|fantasy|comedy,tt0066817
+1095,It Happened One Night,1934,18533,no,screwball comedy|romantic comedy,tt0025316
+1096,Judge Dredd,1995,18465,no,action|science fiction|superhero,tt0113492
+1097,Chappie,2015,18420,no,science fiction|comedy drama|thriller,tt1823672
+1098,The Mitchells vs. The Machines,2021,18417,no,science fiction|road movie|apocalyptic,tt7979580
+1099,Analyze This,1999,18404,no,comedy|crime|mystery,tt0122933
+1100,The Switch,2010,18399,no,comedy drama|romantic comedy,tt0889573
+1101,Star Trek III: The Search for Spock,1984,18350,no,action|adventure|science fiction,tt0088170
+1102,RoboCop,2014,18323,no,cyberpunk|action|science fiction,tt1234721
+1103,Jaws 2,1978,18217,no,drama|action|horror,tt0077766
+1104,Tora! Tora! Tora!,1970,18164,no,war,tt0066473
+1105,The Long Kiss Goodnight,1996,18088,no,action|girls with guns|thriller,tt0116908
+1106,The Bucket List,2007,18062,no,drama|comedy|tragicomedy,tt0825232
+1107,28 Days,2000,18026,no,drama|comedy drama,tt0191754
+1108,Arthur Christmas,2011,17939,no,comedy|comedy drama|children's,tt1430607
+1109,The Mechanic,2011,17926,no,action|thriller,tt0472399
+1110,Rio Bravo,1959,17924,no,Western|buddy|romance,tt0053221
+1111,Begin Again,2013,17903,no,drama|comedy|musical,tt1980929
+1112,Pan,2015,17850,no,fantasy|adventure|pirate,tt3332064
+1113,The Princess Diaries 2: Royal Engagement,2004,17691,no,comedy|romantic comedy|teen,tt0368933
+1114,A Perfect World,1993,17654,no,drama|adventure|crime,tt0107808
+1115,Marnie,1964,17623,no,drama|crime|mystery,tt0058329
+1116,Match Point,2005,17607,no,drama|crime|romance,tt0416320
+1117,Safe House,2012,17605,no,action|crime|thriller,tt1599348
+1118,Wall Street: Money Never Sleeps,2010,17595,no,drama|prison,tt1027718
+1119,Reds,1981,17569,no,drama|war|biographical,tt0082979
+1120,The Stepford Wives,2004,17562,no,drama|comedy|science fiction,tt0327162
+1121,Plan 9 from Outer Space,1959,17554,no,action|horror|science fiction,tt0052077
+1122,Geostorm,2017,17554,no,action|science fiction|disaster,tt1981128
+1123,The Transporter,2002,17540,no,action|crime thriller,tt0293662
+1124,Universal Soldier,1992,17513,no,action|science fiction|biopunk,tt0105698
+1125,Foxcatcher,2014,17510,no,drama|biographical|sport,tt1100089
+1126,On Golden Pond,1982,17417,no,drama|romance,tt0082846
+1127,Hop,2011,17396,no,fantasy|comedy|teen,tt1411704
+1128,Jack the Giant Slayer,2013,17370,no,fantasy|action|adventure,tt1351685
+1129,Dragonball Evolution,2009,17364,no,fantasy|action|adventure,tt1098327
+1130,Johnny Mnemonic,1995,17314,no,cyberpunk|action|science fiction,tt0113481
+1131,The Rundown,2003,17308,no,action|adventure|buddy,tt0327850
+1132,2 Guns,2013,17181,no,comedy|action|heist,tt1272878
+1133,Notorious,1946,17108,no,drama|film noir|spy,tt0038787
+1134,Percy Jackson & The Olympians: The Sea of Monsters,2013,17106,no,fantasy|action|teen,tt1854564
+1135,Silkwood,1983,17051,no,drama|LGBTQ-related|biographical,tt0086312
+1136,"Good Night, and Good Luck.",2005,17036,no,drama|biographical|historical,tt0433383
+1137,Money Monster,2016,17007,no,drama|crime|thriller,tt2241351
+1138,Assassin's Creed,2016,16994,no,fantasy|action|adventure,tt2094766
+1139,The Invisible Man,1933,16985,no,horror|science fiction,tt0024184
+1140,The Getaway,1972,16950,no,action|heist|prison,tt0068638
+1141,Lost in Translation,2003,16939,no,drama|independent|romantic comedy,tt0335266
+1142,Central Intelligence,2016,16885,yes,comedy|action|buddy,tt1489889
+1143,The Muppets,2011,16854,no,comedy|musical,tt1204342
+1144,Meet Me in St. Louis,1944,16853,no,drama|musical|Christmas,tt0037059
+1145,Entrapment,1999,16832,no,drama|action|heist,tt0137494
+1146,The Full Monty,1997,16776,no,comedy|comedy drama|LGBTQ-related,tt0119164
+1147,Murder on the Orient Express,1974,16761,no,drama|crime|mystery,tt0071877
+1148,Underworld: Rise of the Lycans,2009,16756,no,fantasy|horror|thriller,tt0834001
+1149,This Boy's Life,1993,16695,no,drama|biographical|coming-of-age,tt0108330
+1150,Mechanic: Resurrection,2016,16692,no,action|crime|thriller,tt3522806
+1151,Need for Speed,2014,16626,no,drama|action|crime,tt2369135
+1152,Next,2007,16614,no,action|science fiction|thriller,tt0435705
+1153,Bad Teacher,2011,16610,no,comedy|romantic comedy|romance,tt1284575
+1154,The Tourist,2010,16598,no,drama|action|crime,tt1243957
+1155,Extremely Loud and Incredibly Close,2011,16585,no,drama|coming-of-age,tt0477302
+1156,Wild,2014,16578,no,drama|adventure|biographical,tt2305051
+1157,RoboCop 2,1990,16578,no,cyberpunk|action|science fiction,tt0100502
+1158,Charlotte's Web,2006,16574,no,comedy|children's,tt0413895
+1159,Child 44,2015,16502,no,drama|crime|mystery,tt1014763
+1160,Aliens vs. Predator: Requiem,2007,16483,no,action|horror|science fiction,tt0758730
+1161,Five Easy Pieces,1970,16447,no,drama|road movie,tt0065724
+1162,"10,000 BC",2008,16438,no,drama|fantasy|action,tt0443649
+1163,Sphere,1998,16397,no,adventure|science fiction|mystery,tt0120184
+1164,The Edge,1997,16352,no,drama|action|adventure,tt0119051
+1165,The China Syndrome,1979,16347,no,drama|action|science fiction,tt0078966
+1166,Gnomeo & Juliet,2011,16346,no,fantasy|musical|romantic comedy,tt0377981
+1167,Bad Boys II,2003,16329,no,comedy|action|buddy cop,tt0172156
+1168,Trainwreck,2015,16321,no,comedy|romantic comedy,tt3152624
+1169,48 Hrs.,1982,16308,no,comedy|action|buddy,tt0083511
+1170,The Mortal Instruments: City of Bones,2013,16306,no,drama|fantasy|action,tt1538403
+1171,Dragonheart,1996,16297,no,fantasy|action|adventure,tt0116136
+1172,Charlie's Angels: Full Throttle,2003,16284,no,comedy|action|adventure,tt0305357
+1173,The Addams Family 2,2021,16267,no,black comedy|comedy|road movie,tt11125620
+1174,The Wild Bunch,1969,16266,no,Western|heist|vigilante,tt0065214
+1175,Romeo Must Die,2000,16249,no,drama|action|martial arts,tt0165929
+1176,Conan the Destroyer,1984,16202,no,action|fantasy|sword and sorcery,tt0087078
+1177,The Postman,1997,16197,no,drama|action|adventure,tt0119925
+1178,The Bling Ring,2013,16196,no,drama|comedy|crime,tt2132285
+1179,Abduction,2011,16172,no,action|mystery|teen,tt1600195
+1180,Seabiscuit,2003,16169,no,drama|sport,tt0329575
+1181,Five Feet Apart,2019,16088,no,drama|teen drama television|romance,tt6472976
+1182,Minari,2020,16076,no,drama,tt10633456
+1183,The Jewel of the Nile,1985,16032,no,action|romantic comedy|treasure hunt,tt0089370
+1184,An Affair to Remember,1957,15956,no,drama|romance|romantic comedy,tt0050105
+1185,True Grit,1969,15880,no,drama|Western,tt0065126
+1186,Touch of Evil,1958,15803,no,drama|film noir|crime,tt0052311
+1187,Into the Blue,2005,15783,no,action|crime|thriller,tt0378109
+1188,Non-Stop,2014,15760,no,action|disaster|mystery,tt2024469
+1189,Selma,2014,15749,no,drama|biographical|historical,tt1020072
+1190,The Wedding Planner,2001,15656,no,drama|romantic comedy,tt0209475
+1191,Little Women,1994,15641,no,drama|comedy|romance,tt0110367
+1192,Focus,2015,15615,no,drama|comedy drama|crime,tt2381941
+1193,Saw IV,2007,15613,no,splatter,tt0890870
+1194,Wrath of the Titans,2012,15601,no,fantasy|action|sword-and-sandal,tt1646987
+1195,Beautiful Creatures,2013,15485,no,drama|fantasy|teen,tt1559547
+1196,Maverick,1994,15478,no,comedy|Western,tt0110478
+1197,...And Justice for All,1979,15469,no,drama|comedy drama|crime,tt0078718
+1198,I Am Number Four,2011,15431,no,action|teen|thriller,tt1464540
+1199,Saw VI,2009,15321,no,horror,tt1233227
+1200,Outbreak,1995,15306,no,drama|disaster|thriller,tt0114069
+1201,The Walk,2015,15305,no,drama|action|biographical,tt3488710
+1202,The Grey,2011,15281,no,drama|action|adventure,tt1601913
+1203,Escape to Victory,1981,15235,no,drama|prison|war,tt0083284
+1204,Batman,1966,15229,no,fantasy|comedy|action,tt0060153
+1205,Source Code,2011,15223,no,drama|action|science fiction,tt0945513
+1206,Blue Jasmine,2013,15209,no,drama|comedy drama,tt2334873
+1207,Mr. Bean's Holiday,2007,15209,no,comedy|slapstick|road movie,tt0453451
+1208,Tango & Cash,1989,15197,no,comedy|action|buddy,tt0098439
+1209,The Fall of the Roman Empire,1964,15174,no,drama|war|sword-and-sandal,tt0058085
+1210,Australia,2008,15159,no,drama|war|romance,tt0455824
+1211,Red Riding Hood,2011,15113,no,drama|fantasy|action,tt1486185
+1212,The Book Thief,2013,15072,no,drama|war,tt0816442
+1213,Stagecoach,1939,15070,no,drama|Western|action,tt0031971
+1214,Miss Congeniality 2: Armed and Fabulous,2005,15059,no,comedy|crime,tt0385307
+1215,Bridget Jones's Baby,2016,15055,no,comedy|romance|melodrama,tt1473832
+1216,The Pirates! In an Adventure with Scientists!,2012,15051,no,comedy|adventure|swashbuckler,tt1430626
+1217,Cellular,2004,15032,no,action|crime|thriller,tt0337921
+1218,The Interpreter,2005,14994,no,drama|mystery|crime,tt0373926
+1219,Eragon,2006,14975,no,fantasy|action|adventure,tt0449010
+1220,The Verdict,1982,14964,no,drama|trial,tt0084855
+1221,Horrible Bosses 2,2014,14954,no,comedy,tt2170439
+1222,The Grapes of Wrath,1940,14940,no,drama,tt0032551
+1223,Tom & Jerry,2021,14915,no,comedy|family|live-action/animated,tt1361336
+1224,RED 2,2013,14911,no,action|crime|comedy,tt1821694
+1225,A Good Year,2006,14874,no,comedy drama|romantic comedy,tt0401445
+1226,Mr. Smith Goes to Washington,1939,14866,no,comedy|drama|political,tt0031679
+1227,Solaris,2002,14820,no,drama|adventure|science fiction,tt0307479
+1228,Superman III,1983,14786,no,comedy|action|science fiction,tt0086393
+1229,Ferdinand,2017,14752,no,comedy|adventure,tt3411444
+1230,The Host,2013,14738,no,drama|fantasy|action,tt1517260
+1231,Judgment at Nuremberg,1961,14722,no,drama|trial,tt0055031
+1232,The Misfits,1961,14704,no,drama|romance,tt0055184
+1233,Absolute Power,1997,14648,no,political thriller,tt0118548
+1234,The Treasure of the Sierra Madre,1948,14640,no,drama|Western|treasure hunt,tt0040897
+1235,Flightplan,2005,14627,no,drama|mystery|thriller,tt0408790
+1236,Dead Man,1995,14595,no,drama|Western|fantasy,tt0112817
+1237,To Catch a Thief,1955,14541,no,comedy|crime|mystery,tt0048728
+1238,Max Payne,2008,14474,no,action|crime|neo-noir,tt0467197
+1239,Maid in Manhattan,2002,14473,no,comedy drama|romantic comedy,tt0252076
+1240,The Man Who Knew Too Much,1956,14464,no,drama|film noir|crime,tt0049470
+1241,Runaway Bride,1999,14432,no,drama|romantic comedy,tt0163187
+1242,Frida,2002,14333,no,drama|biographical|LGBTQ-related,tt0120679
+1243,Pale Rider,1985,14320,no,Western,tt0089767
+1244,Nashville,1975,14266,no,drama|musical|comedy drama,tt0073440
+1245,Swordfish,2001,14200,no,action|heist,tt0244244
+1246,Michael Jackson's This Is It,2009,14159,no,documentary|biographical|musical,tt1477715
+1247,Ron's Gone Wrong,2021,14155,no,adventure|science fiction|animated,tt7504818
+1248,Hansel & Gretel: Witch Hunters,2013,14134,no,fantasy|action|comedy horror,tt1428538
+1249,3 Days to Kill,2014,14130,no,drama|action|thriller,tt2172934
+1250,J. Edgar,2011,14122,no,drama|biographical|LGBTQ-related,tt1616195
+1251,High School Musical 3: Senior Year,2008,14090,no,drama|musical|comedy drama,tt0962726
+1252,Space Cowboys,2000,14085,no,drama|adventure|science fiction,tt0186566
+1253,Postcards from the Edge,1990,14081,no,drama|comedy,tt0100395
+1254,Broken Arrow,1996,14077,no,action|spy|thriller,tt0115759
+1255,Funny Girl,1968,14062,no,drama|comedy drama|musical,tt0062994
+1256,To Have and Have Not,1944,14040,no,drama|film noir|adventure,tt0037382
+1257,Saw V,2008,14009,no,splatter,tt1132626
+1258,Pitch Perfect 2,2015,13962,no,comedy|musical|LGBTQ-related,tt2848292
+1259,Alvin and the Chipmunks: The Squeakquel,2009,13949,no,fantasy|comedy|musical,tt1231580
+1260,Mission to Mars,2000,13889,no,action|adventure|science fiction,tt0183523
+1261,Evita,1996,13880,no,drama|biographical|musical,tt0116250
+1262,Bad Moms,2016,13879,no,comedy,tt4651520
+1263,The Smurfs,2011,13862,no,fantasy|comedy|children's,tt0472181
+1264,City of Ember,2008,13829,no,fantasy|adventure|science fiction,tt0970411
+1265,The Dead Pool,1988,13807,no,action|crime|thriller,tt0094963
+1266,Pompeii,2014,13796,no,drama|action|adventure,tt1921064
+1267,The Quiet Man,1952,13763,no,drama|romantic comedy|boxing,tt0045061
+1268,Hide and Seek,2005,13752,no,drama|horror|mystery,tt0382077
+1269,Bride Wars,2009,13729,no,romantic comedy|female buddy,tt0901476
+1270,Cats & Dogs,2001,13708,no,comedy|action|adventure,tt0239395
+1271,DC League of Super-Pets,2022,13667,no,comedy|superhero|action comedy,tt8912936
+1272,The Life of David Gale,2003,13584,no,drama|crime|mystery,tt0289992
+1273,How Green Was My Valley,1941,13583,no,drama,tt0033729
+1274,The Horse Whisperer,1998,13567,no,drama,tt0119314
+1275,The Two Popes,2019,13517,no,drama|biographical|historical,tt8404614
+1276,Gia,1998,13504,no,drama|biographical|LGBTQ-related,tt0123865
+1277,Superman IV: The Quest for Peace,1987,13402,no,action|science fiction,tt0094074
+1278,Thirteen Days,2000,13378,no,drama|war|historical,tt0146309
+1279,The Nutcracker and the Four Realms,2018,13371,no,drama|fantasy|mystery,tt5523010
+1280,The Hitman's Bodyguard,2017,13307,no,comedy|action|thriller,tt1959563
+1281,About Schmidt,2002,13304,no,drama|comedy,tt0257360
+1282,102 Dalmatians,2000,13299,no,comedy|fantasy|children's,tt0211181
+1283,Larry Crowne,2011,13239,no,drama|comedy|romantic comedy,tt1583420
+1284,The Hurricane,1999,13238,no,drama|prison|biographical,tt0174856
+1285,Johnny Got His Gun,1971,13211,no,drama|war|biographical,tt0067277
+1286,Red Heat,1988,13196,no,action|buddy|buddy cop,tt0095963
+1287,Julia,1977,13186,no,drama|biographical,tt0076245
+1288,Nebraska,2013,13175,no,drama|comedy drama,tt1821549
+1289,Hot Shots!,1991,13140,no,war|parody,tt0102059
+1290,How the West Was Won,1962,13084,no,drama|Western,tt0056085
+1291,Naked Gun 33⅓: The Final Insult,1994,13084,no,screwball comedy|prison,tt0110622
+1292,Garfield: The Movie,2004,13082,no,comedy|buddy|slapstick,tt0356634
+1293,A Star Is Born,1937,13076,no,drama|romance|musical,tt0029606
+1294,Eraser,1996,13066,no,drama|action|thriller,tt0116213
+1295,This Means War,2012,13065,no,action|romantic comedy|spy,tt1596350
+1296,The Three Caballeros,1944,13055,no,fantasy|comedy|musical,tt0038166
+1297,Magnum Force,1973,12992,no,action|crime thriller,tt0070355
+1298,A Passage to India,1984,12934,no,drama,tt0087892
+1299,Gigi,1958,12932,no,musical|romantic comedy,tt0051658
+1300,Hard Target,1993,12927,no,action|martial arts|thriller,tt0107076
+1301,Children of a Lesser God,1986,12879,no,drama|romance,tt0090830
+1302,The SpongeBob Movie: Sponge Out of Water,2015,12872,no,adventure|teen|family,tt2279373
+1303,Alvin and the Chipmunks: The Road Chip,2015,12797,no,fantasy|comedy|adventure,tt2974918
+1304,The Kids Are All Right,2010,12796,no,drama|comedy|comedy drama,tt0842926
+1305,A Star Is Born,1954,12778,no,drama|musical|romance,tt0047522
+1306,Red Sonja,1985,12755,no,fantasy|action|adventure,tt0089893
+1307,Little Big Man,1970,12737,no,drama|action|war,tt0065988
+1308,Mildred Pierce,1945,12727,no,drama|film noir,tt0037913
+1309,Atlantic City,1980,12717,no,drama|crime|romance,tt0080388
+1310,Game of Death,1978,12681,no,drama|action|cantopop,tt0077594
+1311,The Motorcycle Diaries,2004,12525,no,drama|adventure|biographical,tt0318462
+1312,Battle: Los Angeles,2011,12523,no,action|war|science fiction,tt1217613
+1313,Around the World in 80 Days,2004,12477,no,comedy|action|adventure,tt0327437
+1314,RoboCop 3,1993,12445,no,cyberpunk|action|science fiction,tt0107978
+1315,Shadow of a Doubt,1943,12441,no,drama|action|film noir,tt0036342
+1316,Fantastic Voyage,1966,12440,no,action|science fiction,tt0060397
+1317,Drive Angry,2011,12391,no,fantasy|action|exploitation,tt1502404
+1318,The Family,2013,12388,no,comedy|action|crime,tt2404311
+1319,Date Night,2010,12367,no,comedy|action|buddy,tt1279935
+1320,The African Queen,1951,12349,no,drama|romantic comedy,tt0043265
+1321,A Place in the Sun,1951,12325,no,drama|film noir|romance,tt0043924
+1322,The Seven Year Itch,1955,12322,no,comedy|romantic comedy,tt0048605
+1323,Defiance,2008,12308,no,drama|war,tt1034303
+1324,The Last Song,2010,12297,no,drama|teen|romance,tt1294226
+1325,Philomena,2013,12203,no,drama|biographical|LGBTQ-related,tt2431286
+1326,Lara Croft: Tomb Raider – The Cradle of Life,2003,12185,no,fantasy|action|girls with guns,tt0325703
+1327,Cat on a Hot Tin Roof,1958,12127,no,drama,tt0051459
+1328,Harvey,1950,12044,no,fantasy|comedy,tt0042546
+1329,What to Expect When You're Expecting,2012,12000,no,romantic comedy,tt1586265
+1330,Timecop,1994,11957,no,action|adventure|science fiction,tt0111438
+1331,Machete Kills,2013,11955,no,comedy|action|science fiction,tt2002718
+1332,My Week with Marilyn,2011,11929,no,drama|biographical,tt1655420
+1333,Killer Elite,2011,11923,no,drama|action|vigilante,tt1448755
+1334,Gentlemen Prefer Blondes,1953,11878,no,drama|comedy|musical,tt0045810
+1335,Manhattan,1979,11813,no,drama|romantic comedy,tt0079522
+1336,The Forbidden Kingdom,2008,11756,no,fantasy|action|martial arts,tt0865556
+1337,Planes: Fire & Rescue,2014,11720,no,comedy|children's,tt2980706
+1338,Monte Carlo,2011,11672,no,family|romantic comedy,tt1067774
+1339,Sudden Impact,1983,11655,no,action|rape and revenge,tt0086383
+1340,Dr. Jekyll and Mr. Hyde,1931,11599,no,horror|science fiction,tt0022835
+1341,His Girl Friday,1940,11547,no,drama|comedy of remarriage|romantic comedy,tt0032599
+1342,An American in Paris,1951,11545,no,musical,tt0043278
+1343,Conan the Barbarian,2011,11445,no,fantasy|action|adventure,tt0816462
+1344,An Inconvenient Truth,2006,11431,no,documentary,tt0497116
+1345,Gilda,1946,11371,no,drama|film noir|romance,tt0038559
+1346,Zorba the Greek,1964,11363,no,drama|musical,tt0057831
+1347,Peter Rabbit,2018,11288,no,fantasy|comedy|adventure,tt5117670
+1348,Marvin's Room,1996,11191,no,drama,tt0116999
+1349,The Trouble with Harry,1955,11186,no,drama|crime|mystery,tt0048750
+1350,Mirror Mirror,2012,11135,no,fantasy|adventure|family,tt1667353
+1351,Daylight,1996,11078,no,action|disaster,tt0116040
+1352,Four Rooms,1995,11067,no,drama|comedy,tt0113101
+1353,Murder by Numbers,2002,10982,no,crime|thriller,tt0264935
+1354,Gorillas in the Mist,1988,10958,no,drama|biographical|historical drama,tt0095243
+1355,The Last Stand,2013,10915,no,action|crime|thriller,tt1549920
+1356,Bridget Jones: The Edge of Reason,2004,10883,no,drama|romantic comedy|LGBTQ-related,tt0317198
+1357,The Kite Runner,2007,10863,no,drama,tt0419887
+1358,G-Force,2009,10795,no,action|science fiction|science fiction comedy,tt0436339
+1359,Confessions of a Shopaholic,2009,10749,no,romantic comedy,tt1093908
+1360,Assassins,1995,10717,no,action|crime|thriller,tt0112401
+1361,Suspicion,1941,10704,no,romance|mystery|thriller,tt0034248
+1362,The SpongeBob Movie: Sponge on the Run,2020,10658,no,comedy|live-action/animated,tt4823776
+1363,Modern Times,1936,10607,no,tragicomedy|silent|comedy drama,tt0027977
+1364,Bullets Over Broadway,1994,10604,no,comedy|gangster|romantic comedy,tt0109348
+1365,Transporter 2,2005,10582,no,action|thriller,tt0388482
+1366,The Public Enemy,1931,10555,no,drama|film noir|action,tt0022286
+1367,Anacondas: The Hunt for the Blood Orchid,2004,10533,no,action|horror,tt0366174
+1368,New Year's Eve,2011,10503,no,romantic comedy|Christmas,tt1598822
+1369,Letters to Juliet,2010,10497,no,drama|comedy drama|romantic comedy,tt0892318
+1370,Parker,2013,10444,no,action|heist|thriller,tt1904996
+1371,The Adventures of Robin Hood,1938,10352,no,drama|action|swashbuckler,tt0029843
+1372,The King and I,1956,10349,no,drama|musical|romance,tt0049408
+1373,Alvin and the Chipmunks: Chipwrecked,2011,10302,no,fantasy|comedy|musical,tt1615918
+1374,The Pink Panther 2,2009,10147,no,comedy,tt0838232
+1375,Shanghai Noon,2000,10143,no,comedy|Western|action,tt0184894
+1376,The Big Country,1958,9994,no,drama|Western,tt0051411
+1377,The Shallows,2016,9976,no,drama|horror|thriller,tt4052882
+1378,You Can't Take It With You,1938,9937,no,romantic comedy,tt0030993
+1379,Shanghai Knights,2003,9935,no,comedy|Western|action,tt0300471
+1380,Jackie,2016,9913,no,drama|biographical,tt1619029
+1381,Around the World in 80 Days,1956,9901,no,fantasy|adventure|action comedy,tt0048960
+1382,Beasts of the Southern Wild,2012,9893,no,drama|fantasy|magic realist,tt2125435
+1383,Quo Vadis,1951,9889,no,drama|sword-and-sandal,tt0043949
+1384,Prizzi's Honor,1985,9842,no,drama|crime|romantic comedy,tt0089841
+1385,Becoming Jane,2007,9838,no,drama|biographical|romance,tt0416508
+1386,The Peacemaker,1997,9794,no,action|thriller,tt0119874
+1387,Zabriskie Point,1970,9794,no,drama,tt0066601
+1388,Mrs. Miniver,1942,9779,no,drama|war|romance,tt0035093
+1389,Ace in the Hole,1951,9777,no,drama|film noir,tt0043338
+1390,The Asphalt Jungle,1950,9728,no,drama|film noir|heist,tt0042208
+1391,Hannah Montana: The Movie,2009,9680,no,comedy|musical|teen,tt1114677
+1392,Wait Until Dark,1967,9660,no,drama|horror|crime,tt0062467
+1393,Collateral Beauty,2016,9606,no,drama|fantasy|comedy drama,tt4682786
+1394,Coming Home,1978,9596,no,drama|war|romance,tt0077362
+1395,Red River,1948,9587,no,drama|action|Western,tt0040724
+1396,Righteous Kill,2008,9573,no,drama|thriller|crime,tt1034331
+1397,Grand Hotel,1932,9463,no,drama|romance,tt0022958
+1398,Splendor in the Grass,1961,9376,no,drama|romance|coming-of-age,tt0055471
+1399,Smurfs: The Lost Village,2017,9307,no,fantasy|children's,tt2398241
+1400,The Greatest Show on Earth,1952,9302,no,drama,tt0044672
+1401,The Eiger Sanction,1975,9285,no,action|thriller,tt0072926
+1402,Vantage Point,2008,9202,no,action|crime|thriller,tt0443274
+1403,The Net,1995,9112,no,techno-thriller|mystery|thriller,tt0113957
+1404,The Ugly Truth,2009,9043,no,romantic comedy,tt1142988
+1405,City Lights,1931,9017,no,tragicomedy|comedy drama|romantic comedy,tt0021749
+1406,Mogambo,1953,8966,no,drama|adventure|romance,tt0046085
+1407,Sky Captain and the World of Tomorrow,2004,8912,no,action|adventure|science fiction,tt0346156
+1408,The Smurfs 2,2013,8887,no,fantasy|comedy|family,tt2017020
+1409,Beverly Hills Chihuahua,2008,8801,no,comedy|children's,tt1014775
+1410,Saludos Amigos,1942,8800,no,musical|live-action/animated|documentary,tt0036326
+1411,The French Lieutenant's Woman,1981,8762,no,drama|romance|historical drama,tt0082416
+1412,Transporter 3,2008,8712,no,action|thriller,tt1129442
+1413,Double Impact,1991,8672,no,action|martial arts,tt0101764
+1414,Key Largo,1948,8617,no,drama|comedy|film noir,tt0040506
+1415,Mr. Popper's Penguins,2011,8520,no,comedy|family,tt1396218
+1416,Angels with Dirty Faces,1938,8504,no,drama|film noir|action,tt0029870
+1417,Limelight,1952,8333,no,drama|tragicomedy|musical,tt0044837
+1418,Missing,1982,8311,no,drama|biographical|thriller,tt0084335
+1419,Garfield: A Tail of Two Kitties,2006,8306,no,comedy|children's|live-action/animated,tt0455499
+1420,The Enforcer,1976,8276,no,action|crime|thriller,tt0074483
+1421,The Barefoot Contessa,1954,8272,no,drama|romance|flashback,tt0046754
+1422,White Heat,1949,8196,no,drama|action|film noir,tt0042041
+1423,Transamerica,2005,8181,no,drama|comedy|buddy,tt0407265
+1424,The Heiress,1949,8153,no,drama|romance|historical drama,tt0041452
+1425,Sullivan's Travels,1942,8017,no,drama|romantic comedy,tt0034240
+1426,Mutiny on the Bounty,1962,7993,no,drama|action,tt0056264
+1427,Lady and the Tramp,2019,7958,no,musical|romance|children's,tt8096832
+1428,To Be or Not to Be,1942,7899,no,war|comedy drama,tt0035446
+1429,Fun and Fancy Free,1947,7846,no,fantasy|musical|romantic comedy,tt0039404
+1430,A Fantastic Woman,2017,7766,no,drama|LGBTQ-related,tt5639354
+1431,Before Night Falls,2000,7747,no,drama|romance|biographical,tt0247196
+1432,Beginners,2010,7740,no,drama|romantic comedy|LGBTQ-related,tt1532503
+1433,Family Plot,1976,7572,no,drama|comedy|horror,tt0074512
+1434,Frantic,1988,7571,no,action|crime|mystery,tt0095174
+1435,For Whom the Bell Tolls,1942,7545,no,drama|war|romance,tt0035896
+1436,Café Society,2016,7535,no,comedy|comedy drama,tt4513674
+1437,Cimarron,1931,7403,no,drama|Western|epic,tt0021746
+1438,Don Juan DeMarco,1995,7363,no,drama|comedy drama|romantic comedy,tt0112883
+1439,The Lost Weekend,1945,7358,no,drama|film noir|flashback,tt0037884
+1440,Anna and the King,1999,7289,no,drama|biographical|romance,tt0166485
+1441,Duck Soup,1933,7211,no,comedy|musical,tt0023969
+1442,Niagara,1953,7208,no,drama|film noir,tt0046126
+1443,The Reluctant Dragon,1941,7203,no,anthology,tt0034091
+1444,The Young Victoria,2009,7186,no,drama|biographical|teen,tt0962736
+1445,Gentleman's Agreement,1947,7167,no,drama|social problem,tt0039416
+1446,The Last Legion,2007,7162,no,drama|action|adventure,tt0462396
+1447,The Big Heat,1953,7113,no,drama|film noir|mystery,tt0045555
+1448,Down by Law,1986,7086,no,drama|comedy|independent,tt0090967
+1449,My Darling Clementine,1946,7061,no,drama|Western,tt0038762
+1450,"Now, Voyager",1942,7045,no,drama|romance,tt0035140
+1451,Wuthering Heights,1939,6954,no,drama|romance,tt0032145
+1452,Written on the Wind,1956,6939,no,drama,tt0049966
+1453,The Purple Rose of Cairo,1985,6875,no,fantasy|romantic comedy,tt0089853
+1454,Monsieur Verdoux,1947,6848,no,comedy|comedy drama,tt0039631
+1455,Sayonara,1957,6753,no,drama|romance,tt0050933
+1456,Everything You Always Wanted to Know About Sex*,1972,6687,no,parody,tt0068555
+1457,Ninotchka,1939,6671,no,romantic comedy,tt0031725
+1458,The Song of Bernadette,1943,6653,no,drama|biographical,tt0036377
+1459,Ratchet & Clank,2016,6649,no,science fiction|action comedy,tt2865120
+1460,The Bad and the Beautiful,1952,6646,no,drama|flashback,tt0044391
+1461,Little Buddha,1993,6631,no,drama,tt0107426
+1462,War and Peace,1956,6588,no,drama|war|romance,tt0049934
+1463,Arizona Dream,1993,6537,no,drama|fantasy|adventure,tt0106307
+1464,The Tuxedo,2002,6506,no,comedy|fantasy|action,tt0290095
+1465,Yankee Doodle Dandy,1942,6462,no,drama|war|musical,tt0035575
+1466,Dolphin Tale,2011,6428,no,drama|children's,tt1564349
+1467,Going My Way,1944,6422,no,drama|musical|comedy drama,tt0036872
+1468,If I Stay,2014,6388,no,drama|romance|teen,tt1355630
+1469,A Night at the Opera,1935,6364,no,musical,tt0026778
+1470,Another 48 Hrs.,1990,6344,no,comedy|action|buddy,tt0099044
+1471,Foreign Correspondent,1940,6313,no,drama|film noir|war,tt0032484
+1472,Torn Curtain,1966,6300,no,spy|thriller|political thriller,tt0061107
+1473,How to Marry a Millionaire,1953,6296,no,comedy|musical|comedy drama,tt0045891
+1474,Johnny Guitar,1954,6202,no,drama|Western,tt0047136
+1475,Melody Time,1948,6174,no,musical|children's|live-action/animated,tt0040580
+1476,My Blueberry Nights,2007,6086,no,drama|road movie|romance,tt0765120
+1477,The Bounty Hunter,2010,6034,no,action|romantic comedy,tt1038919
+1478,16 Blocks,2006,5975,no,drama|action|crime,tt0450232
+1479,Total Eclipse,1995,5874,no,drama|biographical|LGBTQ-related,tt0114702
+1480,Victory Through Air Power,1943,5848,no,documentary|war|propaganda,tt0036497
+1481,Celebrity,1998,5833,no,comedy|comedy drama,tt0120533
+1482,Mr. Deeds Goes to Town,1936,5803,no,comedy drama|romantic comedy,tt0027996
+1483,Jezebel,1938,5801,no,drama|romance,tt0030287
+1484,Little Caesar,1931,5744,no,drama|film noir|action,tt0021079
+1485,Viva Zapata!,1952,5737,no,drama|Western|war,tt0045296
+1486,The Lady from Shanghai,1947,5700,no,drama|film noir,tt0040525
+1487,Lost Horizon,1937,5688,no,drama|fantasy|science fiction,tt0029162
+1488,Mutiny on the Bounty,1935,5666,no,adventure|historical|trial,tt0026752
+1489,A Countess from Hong Kong,1967,5617,no,romantic comedy,tt0061523
+1490,All the King's Men,1950,5577,no,drama|film noir,tt0041113
+1491,Pride and Prejudice,1940,5556,no,drama|romantic comedy,tt0032943
+1492,To Rome with Love,2012,5543,no,comedy|magic realist|romantic comedy,tt1859650
+1493,Topkapi,1964,5422,no,comedy|heist|crime,tt0058672
+1494,The Fifth Estate,2013,5250,no,drama|biographical|thriller,tt1837703
+1495,Pillow Talk,1959,5208,no,romantic comedy,tt0053172
+1496,Lust for Life,1956,5129,no,drama|biographical,tt0049456
+1497,88 Minutes,2007,5116,no,drama|psychological thriller|crime,tt0411061
+1498,Topaz,1969,5105,no,thriller|political thriller,tt0065112
+1499,Sleeper,1973,4893,no,comedy|science fiction|science fiction comedy,tt0070707
+1500,The Nun's Story,1959,4794,no,drama|biographical,tt0053131
+1501,Zelig,1983,4755,no,comedy|fantasy|mockumentary,tt0086637
+1502,Joyeux Noël,2005,4643,no,drama|war|historical,tt0424205
+1503,The Awful Truth,1937,4513,no,comedy of remarriage|romantic comedy,tt0028597
+1504,How to Steal a Million,1966,4416,no,comedy|heist|romantic comedy,tt0060522
+1505,20 Days in Mariupol,2023,4290,no,documentary|war,tt24082438
+1506,Love and Death,1975,4285,no,parody,tt0073312
+1507,Open Season 3,2010,4064,no,comedy|buddy|family,tt1646926
+1508,The Great Ziegfeld,1936,3894,no,drama|biographical|musical,tt0027698
+1509,"One, Two, Three",1961,3873,no,comedy,tt0055256
+1510,Born Yesterday,1950,3389,no,comedy drama|romantic comedy,tt0042276
+1511,Magic in the Moonlight,2014,3376,no,drama|comedy|romantic comedy,tt2870756
+1512,The Broadway Melody,1930,3316,no,musical|romance,tt0019729
+1513,Take the Money and Run,1969,3004,no,comedy|heist,tt0065063
+1514,Cavalcade,1933,2426,no,drama|war,tt0023876
+1515,Dodgeball: A True Underdog Story,2004,2398,yes,comedy,
+1516,The Life of Emile Zola,1937,2061,no,drama|biographical,tt0029146
+1517,Gordy,1994,1956,no,drama|buddy|comedy drama,tt0113199
+1518,Jungle Book,1942,1600,no,fantasy|action,tt0034928
+1519,Zeitgeist: The Movie,2007,331,no,documentary|war,tt1166827
