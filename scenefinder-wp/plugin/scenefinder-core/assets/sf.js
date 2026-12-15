@@ -77,6 +77,12 @@
     root.dataset.theme = next; safe(function () { ls.setItem('sf_theme', next); });
   });
 
+  // --- poster rails: arrow buttons on desktop (touch devices just swipe) ---
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.sf-rail__btn'); if (!b) return;
+    var r = b.parentNode.querySelector('.sf-rail'); if (r) r.scrollBy({ left: Number(b.dataset.dir) * r.clientWidth * 0.85, behavior: 'smooth' });
+  });
+
   // --- open a collapsed scene when it is the link target ---
   function openHash() { var id = safe(function () { return decodeURIComponent(location.hash.slice(1)); }); if (!id) return; var e = d.getElementById(id); if (e && e.tagName === 'DETAILS') { e.open = true; e.scrollIntoView(); } }
   addEventListener('hashchange', openHash); openHash();

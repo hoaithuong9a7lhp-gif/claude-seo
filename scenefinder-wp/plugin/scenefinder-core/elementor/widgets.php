@@ -61,17 +61,22 @@ class SF_W_Movie_Grid extends SF_Widget {
         $this->add_control('source', ['label' => 'Show', 'type' => Controls_Manager::SELECT, 'default' => 'featured', 'options' => ['featured' => 'Featured movies', 'all' => 'All movies (A–Z)', 'mood' => 'One mood', 'slugs' => 'Hand-picked']]);
         $this->add_control('mood', ['label' => 'Mood', 'type' => Controls_Manager::SELECT, 'options' => $moods, 'condition' => ['source' => 'mood']]);
         $this->add_control('slugs', ['label' => 'Movie slugs', 'type' => Controls_Manager::TEXTAREA, 'placeholder' => 'white-chicks-2004, step-brothers-2008', 'condition' => ['source' => 'slugs']]);
+        $this->add_control('layout', ['label' => 'Layout', 'type' => Controls_Manager::SELECT, 'default' => 'grid', 'options' => ['grid' => 'Grid', 'row' => 'Swipeable row']]);
+        $this->add_control('title', ['label' => 'Row heading', 'type' => Controls_Manager::TEXT, 'description' => 'Empty = the mood name. A "See all" link is added automatically.', 'condition' => ['layout' => 'row']]);
         $this->add_control('count', ['label' => 'How many', 'type' => Controls_Manager::NUMBER, 'default' => 12, 'min' => 1, 'max' => 200]);
-        $this->add_control('columns', ['label' => 'Columns on desktop', 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 2, 'max' => 8]);
+        $this->add_control('columns', ['label' => 'Columns on desktop', 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 2, 'max' => 8, 'condition' => ['layout' => 'grid']]);
     }
-    protected function output($s) { return do_shortcode(sprintf('[sf_movie_grid source="%s" mood="%s" slugs="%s" count="%d" columns="%d"]', esc_attr($s['source']), esc_attr($s['mood'] ?? ''), esc_attr($s['slugs'] ?? ''), $s['count'], $s['columns'])); }
+    protected function output($s) { return do_shortcode(sprintf('[sf_movie_grid source="%s" mood="%s" slugs="%s" count="%d" columns="%d" layout="%s" title="%s"]', esc_attr($s['source']), esc_attr($s['mood'] ?? ''), esc_attr($s['slugs'] ?? ''), $s['count'], $s['columns'] ?: 6, esc_attr($s['layout'] ?? 'grid'), esc_attr($s['title'] ?? ''))); }
 }
 
 class SF_W_Featured_Scenes extends SF_Widget {
     public function get_name() { return 'sf-featured-scenes'; }
     public function get_title() { return 'Featured scenes'; }
     public function get_icon() { return 'eicon-posts-grid'; }
-    protected function content_controls() { $this->add_control('count', ['label' => 'How many', 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 1, 'max' => 24]); }
+    protected function content_controls() {
+        $this->add_control('layout', ['label' => 'Layout', 'type' => Controls_Manager::SELECT, 'default' => 'row', 'options' => ['row' => 'Swipeable row', 'cards' => 'Card grid']]);
+        $this->add_control('count', ['label' => 'How many', 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 1, 'max' => 24]);
+    }
     protected function output($s) { return sf_featured_scenes($s); }
 }
 
@@ -124,6 +129,14 @@ class SF_W_Disclosure extends SF_Widget {
     public function get_icon() { return 'eicon-info-circle-o'; }
     protected function content_controls() { $this->add_control('note', ['type' => Controls_Manager::RAW_HTML, 'raw' => 'The Amazon Associates disclosure line. The wording is required by the programme and is not editable here.']); }
     protected function output($s) { return sf_disclosure(); }
+}
+
+class SF_W_Poster_Wall extends SF_Widget {
+    public function get_name() { return 'sf-poster-wall'; }
+    public function get_title() { return 'Hero poster wall'; }
+    public function get_icon() { return 'eicon-background'; }
+    protected function content_controls() { $this->add_control('note', ['type' => Controls_Manager::RAW_HTML, 'raw' => 'A faded wall of posters behind a hero section. Put it in the same container as your headline; it sits behind the other widgets.']); }
+    protected function output($s) { return sf_poster_wall(); }
 }
 
 class SF_W_Movie_Header extends SF_Widget {
@@ -185,7 +198,7 @@ class SF_W_Save_Cta extends SF_Widget {
 }
 
 function sf_register_elementor_widgets($manager) {
-    foreach (['Finder', 'Movie_Grid', 'Featured_Scenes', 'Scene_Links', 'Moods', 'Collections', 'Guides', 'Watchlist', 'Disclosure', 'Movie_Header', 'Where_To_Watch', 'Scenes', 'Movie_About', 'Similar', 'Save_Cta'] as $w) {
+    foreach (['Finder', 'Movie_Grid', 'Featured_Scenes', 'Scene_Links', 'Moods', 'Collections', 'Guides', 'Watchlist', 'Disclosure', 'Poster_Wall', 'Movie_Header', 'Where_To_Watch', 'Scenes', 'Movie_About', 'Similar', 'Save_Cta'] as $w) {
         $class = "SF_W_$w";
         $manager->register(new $class());
     }

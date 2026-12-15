@@ -27,17 +27,17 @@ add_action('wp_enqueue_scripts', function () {
 
 // Apply the saved (or default) light/dark choice before first paint, so there is no flash.
 add_action('wp_head', function () {
-    $mode = get_theme_mod('sf_mode', 'auto');
+    $mode = get_theme_mod('sf_mode', 'dark');
     $default = in_array($mode, ['dark', 'light'], true) ? "'$mode'" : 'null';
     echo "<script>try{var t=localStorage.getItem('sf_theme')||$default;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n";
-    echo '<meta name="theme-color" content="#101114">' . "\n";
+    echo '<meta name="theme-color" content="#0b0b0f">' . "\n";
 }, 1);
 
 add_action('customize_register', function ($wp) {
     $wp->add_section('scenefinder', ['title' => 'SceneFinder look', 'priority' => 30]);
-    $wp->add_setting('sf_mode', ['default' => 'auto', 'sanitize_callback' => function ($v) { return in_array($v, ['auto', 'dark', 'light'], true) ? $v : 'auto'; }]);
+    $wp->add_setting('sf_mode', ['default' => 'dark', 'sanitize_callback' => function ($v) { return in_array($v, ['auto', 'dark', 'light'], true) ? $v : 'auto'; }]);
     $wp->add_control('sf_mode', ['section' => 'scenefinder', 'label' => 'Default appearance', 'type' => 'select', 'choices' => ['auto' => 'Follow the visitor\'s device', 'dark' => 'Dark', 'light' => 'Light']]);
-    foreach (['sf_accent_dark' => ['Accent colour (dark mode)', '#e7c66b'], 'sf_accent_light' => ['Accent colour (light mode)', '#765807']] as $id => [$label, $def]) {
+    foreach (['sf_accent_dark' => ['Accent colour (dark mode)', '#d7263d'], 'sf_accent_light' => ['Accent colour (light mode)', '#c81e33']] as $id => [$label, $def]) {
         $wp->add_setting($id, ['default' => $def, 'sanitize_callback' => 'sanitize_hex_color']);
         $wp->add_control(new WP_Customize_Color_Control($wp, $id, ['section' => 'scenefinder', 'label' => $label, 'description' => 'Used for buttons and links. Keep enough contrast with the background.']));
     }

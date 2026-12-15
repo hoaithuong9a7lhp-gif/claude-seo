@@ -6,9 +6,20 @@ Gồm 2 gói cài đặt trong `dist/`:
 | File | Là gì |
 |---|---|
 | `dist/scenefinder-theme.zip` | Theme: header, footer, giao diện sáng/tối, trang phim / collection / guide |
-| `dist/scenefinder-core.zip` | Plugin: dữ liệu phim, scene finder, khối "Where to watch", link Amazon, 15 widget Elementor |
+| `dist/scenefinder-core.zip` | Plugin: dữ liệu phim, scene finder, khối "Where to watch", link Amazon, 16 widget Elementor |
 
 Bản Astro + Cloudflare trong `../scenefinder/` vẫn giữ nguyên; đây là một bản song song, dùng chung dữ liệu.
+
+## Giao diện
+
+Phong cách điện ảnh: nền đen mặc định, hero lớn có tường poster mờ phía sau, các hàng phim cuộn ngang theo mood (vuốt trên điện thoại, nút mũi tên trên máy tính), trang phim có dải màu nền riêng cho từng phim. Vẫn đổi sang nền sáng được bằng nút "Switch theme".
+
+- Không dùng tên, logo hay bố cục độc quyền của dịch vụ streaming nào, và **không có nút Play**: site không phát phim, nút chính luôn là "Where to watch".
+- Không có hàng "Top 10" hay "Trending": site chưa có dữ liệu xếp hạng nên không bịa.
+- Dưới mỗi poster có năm và rating của Mỹ (PG, PG-13, R).
+- Các lựa chọn này là **giả thuyết thiết kế** cho khán giả Mỹ xem trên điện thoại, chưa có số liệu kiểm chứng. Nên so sánh tỉ lệ click "Where to watch" trong Click report trước và sau khi đổi.
+
+Cập nhật từ bản trước: tải lại 2 file zip, rồi chạy Import với ô "overwrite" được tick (ghi đè bố cục trang chủ; mất chỉnh sửa tay trên các mục đã import).
 
 ## Cài đặt (khoảng 10 phút)
 
@@ -28,7 +39,7 @@ Nếu dùng WP-CLI: `wp scenefinder import` (thêm `--update` để ghi đè n�
 | Muốn sửa | Làm ở đâu |
 |---|---|
 | Trang chủ, trang Find | Pages → mở trang → **Edit with Elementor**. Kéo, thả, đổi thứ tự, sửa chữ, xoá khối. |
-| Thêm khối SceneFinder | Trong Elementor, tìm nhóm **SceneFinder** ở bảng widget (15 widget). |
+| Thêm khối SceneFinder | Trong Elementor, tìm nhóm **SceneFinder** ở bảng widget (16 widget). |
 | Màu, bo góc của từng khối | Chọn widget → tab **Style**. |
 | Màu chủ đạo, chế độ sáng/tối, logo, ghi chú footer | Appearance → Customize → **SceneFinder look** và **Site Identity**. |
 | Menu header / footer | Appearance → Menus. |
@@ -40,9 +51,9 @@ Nếu dùng WP-CLI: `wp scenefinder import` (thêm `--update` để ghi đè n�
 
 Không dùng Elementor vẫn chạy: mọi widget đều có shortcode tương ứng (`[sf_finder]`, `[sf_movie_grid]`, `[sf_where_to_watch]`…).
 
-### 15 widget
+### 16 widget
 
-Scene finder · Movie grid · Featured scenes · Scene link list · Mood list · Collection cards · Guide cards · Watchlist · Affiliate disclosure · Movie: title & poster · Movie: where to watch · Movie: scenes explained · Movie: about, worth watching, cast · Movie: similar movies · Movie: save to watchlist.
+Scene finder · Movie grid · Featured scenes · Scene link list · Mood list · Collection cards · Guide cards · Watchlist · Affiliate disclosure · Hero poster wall · Movie: title & poster · Movie: where to watch · Movie: scenes explained · Movie: about, worth watching, cast · Movie: similar movies · Movie: save to watchlist.
 
 ## Các nguyên tắc đã được giữ nguyên trong code
 

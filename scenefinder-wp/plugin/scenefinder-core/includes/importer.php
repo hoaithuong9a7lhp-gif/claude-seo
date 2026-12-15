@@ -149,12 +149,13 @@ function sf_import($update = false) {
         'Saw a funny movie scene online? SceneFinder tells you which movie it is, what the scene is about, where to watch it legally and what to watch next.',
         '<!-- wp:html --><p class="sf-eyebrow">Movie discovery &amp; streaming guide</p><!-- /wp:html -->' . sf_block_h('Saw a scene? Find the movie.', 1) . "<!-- wp:html -->$hero_lead<!-- /wp:html -->\n" . sf_block_sc('[sf_finder target="find" examples="two FBI agents dress up as women"]')
             . sf_block_h('Scenes people keep asking about') . sf_block_sc('[sf_featured_scenes]') . sf_block_h('What are you in the mood for?') . sf_block_sc('[sf_moods]')
-            . sf_block_h('Featured comedies') . sf_block_p('Editor\'s selection — not a popularity ranking.', 'sf-muted') . sf_block_sc('[sf_movie_grid source="featured" count="12"]')
+            . sf_block_sc('[sf_movie_grid source="featured" count="18" layout="row" title="Featured comedies"]') . sf_block_sc('[sf_movie_grid source="mood" mood="laugh-out-loud" count="18" layout="row"]') . sf_block_sc('[sf_movie_grid source="mood" mood="family-comedy" count="18" layout="row"]')
             . sf_block_h('Collections') . sf_block_sc('[sf_collections]') . sf_block_h('Guides') . sf_block_sc('[sf_guides]'),
-        [sf_el_section([sf_el_text('<p class="sf-eyebrow">Movie discovery &amp; streaming guide</p>'), sf_el_h('Saw a scene? Find the movie.', 'h1'), sf_el_text($hero_lead), sf_el_widget('sf-finder', ['examples' => 'two FBI agents dress up as women', 'target' => 'find', 'placeholder' => 'Describe the scene or type a title'])]),
-         sf_el_section([sf_el_h('Scenes people keep asking about'), sf_el_widget('sf-featured-scenes', ['count' => 6])]),
-         sf_el_section([sf_el_h('What are you in the mood for?'), sf_el_widget('sf-moods', ['style' => 'chips'])]),
-         sf_el_section([sf_el_h('Featured comedies'), sf_el_text('<p class="sf-muted">Editor\'s selection — not a popularity ranking.</p>'), sf_el_widget('sf-movie-grid', ['source' => 'featured', 'count' => 12, 'columns' => 6])]),
+        [sf_el_section([sf_el_widget('sf-poster-wall'), sf_el_text('<p class="sf-eyebrow">Movie discovery &amp; streaming guide</p>'), sf_el_h('Saw a scene? Find the movie.', 'h1'), sf_el_text($hero_lead), sf_el_widget('sf-finder', ['examples' => "two FBI agents dress up as women\nbig guy sings a thousand miles in the car\nkid slaps aftershave on his face", 'target' => 'find', 'placeholder' => 'Describe the scene or type a title'])], ['css_classes' => 'sf-hero']),
+         sf_el_section([sf_el_h('Scenes people keep asking about'), sf_el_widget('sf-featured-scenes', ['count' => 10, 'layout' => 'row'])]),
+         sf_el_section([sf_el_widget('sf-movie-grid', ['source' => 'featured', 'count' => 18, 'layout' => 'row', 'title' => 'Featured comedies'])]),
+         sf_el_section(array_map(function ($mood) { return sf_el_widget('sf-movie-grid', ['source' => 'mood', 'mood' => $mood, 'count' => 18, 'layout' => 'row']); }, ['laugh-out-loud', 'family-comedy', 'classic-comedy', 'action-comedy', 'romantic-comedy'])),
+         sf_el_section([sf_el_h('Browse by mood'), sf_el_widget('sf-moods', ['style' => 'chips'])]),
          sf_el_section([sf_el_h('Collections'), sf_el_widget('sf-collections', ['show' => 'curated'])]),
          sf_el_section([sf_el_h('Guides'), sf_el_widget('sf-guides', [])])]);
     $page('watchlist', 'watchlist', 'Your watchlist', '', sf_block_sc('[sf_watchlist]'));

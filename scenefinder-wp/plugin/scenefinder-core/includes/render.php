@@ -10,15 +10,39 @@ function sf_poster($m, $eager = false) {
         return sprintf('<img class="sf-poster" src="%s" alt="%s" width="300" height="450" loading="%s" decoding="async"%s>', esc_url($m['poster']), esc_attr("{$m['title']} ({$m['year']}) poster"), $eager ? 'eager' : 'lazy', $eager ? ' fetchpriority="high"' : '');
     }
     // No licensed artwork: a typographic placeholder (pure CSS, zero requests) instead of an unlicensed poster.
-    $h = 0;
-    foreach (str_split($m['slug']) as $c) $h = ($h * 31 + ord($c)) % 360;
-    return sprintf('<div class="sf-poster sf-poster--ph" role="img" aria-label="%s" style="background:linear-gradient(155deg,hsl(%d 42%% 26%%),hsl(%d 46%% 11%%))"><span class="sf-poster__y">%d</span><span class="sf-poster__t">%s</span></div>',
+    // The gradient is drawn by ::before from two CSS variables, so page builders that defer
+    // background images on elements cannot blank the poster.
+    $h = sf_hue($m['slug']);
+    return sprintf('<div class="sf-poster sf-poster--ph" role="img" aria-label="%s" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%)"><span class="sf-poster__y">%d</span><span class="sf-poster__t">%s</span></div>',
         esc_attr("{$m['title']} ({$m['year']})"), $h, ($h + 40) % 360, $m['year'], esc_html($m['title']));
 }
 
+function sf_hue($slug) { $h = 0; foreach (str_split($slug) as $c) $h = ($h * 31 + ord($c)) % 360; return $h; }
+
 function sf_movie_card($m, $note = '', $cta = 'card') {
-    return sprintf('<a href="%s" class="sf-mcard" data-ev="internal_cta" data-label="%s">%s<span class="sf-mcard__t">%s</span><span class="sf-mcard__m">%d%s</span></a>',
-        esc_url($m['url']), esc_attr($cta), sf_poster($m), esc_html($m['title']), $m['year'], $note ? ' · ' . esc_html($note) : '');
+    // Year and US rating under every poster: the two facts people use to decide at a glance.
+    $meta = $m['year'] . ($m['rating'] ? ' · ' . $m['rating'] : '') . ($note ? ' · ' . $note : '');
+    return sprintf('<a href="%s" class="sf-mcard" data-ev="internal_cta" data-label="%s">%s<span class="sf-mcard__t">%s</span><span class="sf-mcard__m">%s</span></a>',
+        esc_url($m['url']), esc_attr($cta), sf_poster($m), esc_html($m['title']), esc_html($meta));
+}
+
+/** Horizontal, swipeable row of posters with an optional heading and "see all" link. */
+function sf_rail($movies, $title = '', $more_url = '', $cta = 'rail') {
+    if (!$movies) return '';
+    $out = '<div class="sf-railwrap">';
+    if ($title) $out .= '<div class="sf-rail__head"><h2 class="sf-h2">' . esc_html($title) . '</h2>' . ($more_url ? '<a href="' . esc_url($more_url) . '">See all<span class="screen-reader-text"> ' . esc_html($title) . '</span> ›</a>' : '') . '</div>';
+    $out .= '<button type="button" class="sf-rail__btn" data-dir="-1" aria-label="Scroll back">‹</button><ul class="sf-rail">';
+    foreach ($movies as $m) $out .= '<li>' . sf_movie_card($m, '', $cta) . '</li>';
+    return $out . '</ul><button type="button" class="sf-rail__btn" data-dir="1" aria-label="Scroll forward">›</button></div>';
+}
+
+/** Decorative poster wall for a hero background. Purely visual: hidden from assistive tech, no links. */
+function sf_poster_wall($a = []) {
+    $all = sf_catalogue();
+    if (!$all) return '';
+    $out = '<div class="sf-wall" aria-hidden="true"><div class="sf-wall__g">';
+    for ($i = 0; $i < 30; $i++) { $m = $all[($i * 7) % count($all)]; $out .= str_replace(' role="img"', '', preg_replace('/ aria-label="[^"]*"/', '', sf_poster($m))); }
+    return $out . '</div></div>';
 }
 
 function sf_grid($movies, $cols = 6, $cta = 'grid') {
@@ -160,13 +184,13 @@ function sf_where_to_watch($m, $a = []) {
 
 function sf_movie_header($m) {
     if (!$m) return '';
-    $facts = array_filter([$m['runtime'] ? floor($m['runtime'] / 60) . 'h ' . ($m['runtime'] % 60) . 'm' : '', $m['rating'], implode(', ', array_slice($m['genre_names'], 0, 3))]);
-    $out = '<header class="sf-mhead"><div class="sf-mhead__p">' . sf_poster($m, true) . '</div><div class="sf-mhead__b">';
+    $facts = array_filter([(string) $m['year'], $m['runtime'] ? floor($m['runtime'] / 60) . 'h ' . ($m['runtime'] % 60) . 'm' : '', implode(', ', array_slice($m['genre_names'], 0, 3))]);
+    $out = '<div class="sf-mhero" style="--sf-hue:' . sf_hue($m['slug']) . '"><header class="sf-mhead"><div class="sf-mhead__p">' . sf_poster($m, true) . '</div><div class="sf-mhead__b">';
     $out .= '<p class="sf-eyebrow" data-sf-social hidden>Found the movie you were looking for</p>';
     $out .= '<h1 class="sf-h1">' . esc_html($m['title']) . ' <span class="sf-muted sf-h1__y">(' . (int) $m['year'] . ')</span></h1>';
-    $out .= '<p class="sf-muted sf-small">' . esc_html(implode(' · ', $facts)) . '</p>';
+    $out .= '<p class="sf-facts">' . ($m['rating'] ? '<span class="sf-badge">' . esc_html($m['rating']) . '</span>' : '') . '<span>' . esc_html(implode(' · ', $facts)) . '</span></p>';
     if ($m['cast']) $out .= '<p class="sf-muted sf-small sf-clamp">With ' . esc_html(implode(', ', array_slice(wp_list_pluck($m['cast'], 'name'), 0, 3))) . '</p>';
-    $out .= '<div class="sf-mhead__a"><a href="#watch" class="sf-btn" data-ev="internal_cta" data-label="hero-watch">Where to watch</a>' . sf_save_button($m) . '</div></div></header>';
+    $out .= '<div class="sf-mhead__a"><a href="#watch" class="sf-btn" data-ev="internal_cta" data-label="hero-watch">Where to watch</a>' . sf_save_button($m) . '</div></div></header></div>';
     return $out;
 }
 
@@ -255,15 +279,19 @@ function sf_sticky_cta($m) {
 }
 
 function sf_featured_scenes($a = []) {
-    $a += ['count' => 6];
-    $out = '<ul class="sf-cards sf-cards--3">'; $n = 0;
+    $a += ['count' => 6, 'layout' => 'row'];
+    $row = $a['layout'] === 'row';
+    $out = ''; $n = 0;
     foreach (sf_catalogue() as $m) {
         if (!$m['featured'] || !$m['scenes']) continue;
         if ($n++ >= (int) $a['count']) break;
-        $s = $m['scenes'][0];
-        $out .= '<li><a href="' . esc_url($m['url'] . '#' . $s['slug']) . '" class="sf-card sf-pad-s sf-linkcard" data-ev="internal_cta" data-label="home-scene"><span class="sf-linkcard__t">' . esc_html($s['title']) . '</span><span class="sf-muted sf-small">' . esc_html($m['title']) . ' (' . (int) $m['year'] . ')</span></a></li>';
+        $s = $m['scenes'][0]; $h = sf_hue($m['slug']);
+        $out .= $row
+            ? sprintf('<li><a href="%s" class="sf-scard" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%)" data-ev="internal_cta" data-label="home-scene"><span class="sf-scard__k">The scene</span><span class="sf-scard__t">%s</span><span class="sf-scard__m">%s (%d)</span></a></li>', esc_url($m['url'] . '#' . $s['slug']), $h, ($h + 40) % 360, esc_html($s['title']), esc_html($m['title']), $m['year'])
+            : '<li><a href="' . esc_url($m['url'] . '#' . $s['slug']) . '" class="sf-card sf-pad-s sf-linkcard" data-ev="internal_cta" data-label="home-scene"><span class="sf-linkcard__t">' . esc_html($s['title']) . '</span><span class="sf-muted sf-small">' . esc_html($m['title']) . ' (' . (int) $m['year'] . ')</span></a></li>';
     }
-    return $out . '</ul>';
+    if (!$out) return '';
+    return $row ? '<div class="sf-railwrap"><button type="button" class="sf-rail__btn" data-dir="-1" aria-label="Scroll back">‹</button><ul class="sf-rail sf-rail--wide">' . $out . '</ul><button type="button" class="sf-rail__btn" data-dir="1" aria-label="Scroll forward">›</button></div>' : '<ul class="sf-cards sf-cards--3">' . $out . '</ul>';
 }
 
 function sf_scene_links($a = []) {
@@ -340,12 +368,16 @@ add_action('init', function () {
     add_shortcode('sf_finder', function ($a) { return sf_finder((array) $a); });
     add_shortcode('sf_search', function ($a) { return sf_search_form((array) $a); });
     add_shortcode('sf_movie_grid', function ($a) {
-        $a = shortcode_atts(['source' => 'featured', 'mood' => '', 'slugs' => '', 'count' => 12, 'columns' => 6], $a);
+        $a = shortcode_atts(['source' => 'featured', 'mood' => '', 'slugs' => '', 'count' => 12, 'columns' => 6, 'layout' => 'grid', 'title' => ''], $a);
         $all = sf_catalogue();
         if ($a['source'] === 'slugs') $all = array_filter(array_map('sf_movie_by_slug', array_map('trim', explode(',', $a['slugs']))));
         elseif ($a['source'] === 'mood') $all = array_filter($all, function ($m) use ($a) { return in_array($a['mood'], $m['moods'], true); });
         elseif ($a['source'] === 'featured') $all = array_filter($all, function ($m) { return $m['featured']; });
-        return sf_grid(array_slice(array_values($all), 0, max(1, (int) $a['count'])), $a['columns'], 'grid-' . $a['source']);
+        $list = array_slice(array_values($all), 0, max(1, (int) $a['count']));
+        if ($a['layout'] !== 'row') return sf_grid($list, $a['columns'], 'grid-' . $a['source']);
+        $term = $a['source'] === 'mood' ? get_term_by('slug', $a['mood'], 'sf_mood') : null;
+        $more = $term ? get_term_link($term) : ($a['source'] === 'slugs' ? '' : get_post_type_archive_link('sf_movie'));
+        return sf_rail($list, $a['title'] ?: ($term ? $term->name : ''), is_string($more) ? $more : '', 'rail-' . ($a['mood'] ?: $a['source']));
     });
     add_shortcode('sf_featured_scenes', function ($a) { return sf_featured_scenes((array) $a); });
     add_shortcode('sf_scene_links', function ($a) { return sf_scene_links((array) $a); });
@@ -353,6 +385,7 @@ add_action('init', function () {
     add_shortcode('sf_collections', function ($a) { return sf_collection_cards((array) $a); });
     add_shortcode('sf_guides', function ($a) { return sf_guide_cards((array) $a); });
     add_shortcode('sf_watchlist', 'sf_watchlist');
+    add_shortcode('sf_poster_wall', 'sf_poster_wall');
     add_shortcode('sf_disclosure', 'sf_disclosure');
     add_shortcode('sf_movie_cards', function ($a) {
         $a = shortcode_atts(['slugs' => ''], $a);
