@@ -5,6 +5,8 @@ if (!defined('ABSPATH')) exit;
 add_action('admin_init', function () {
     register_setting('scenefinder', 'sf_amazon_tag', ['sanitize_callback' => function ($v) { $v = trim((string) $v); return $v === '' || sf_valid_tag($v) ? $v : (string) get_option('sf_amazon_tag', ''); }]);
     register_setting('scenefinder', 'sf_campaign_tags', ['sanitize_callback' => 'sanitize_textarea_field']);
+    register_setting('scenefinder', 'sf_fb_domain_verification', ['sanitize_callback' => function ($v) { return preg_replace('/[^a-z0-9]/i', '', (string) $v); }]);
+    register_setting('scenefinder', 'sf_share_image', ['sanitize_callback' => 'esc_url_raw']);
     register_setting('scenefinder', 'sf_track_pageviews', ['sanitize_callback' => 'absint']);
     register_setting('scenefinder', 'sf_movie_layout', ['sanitize_callback' => 'absint']);
 });
@@ -52,6 +54,8 @@ function sf_settings_page() {
     }
     echo '</select><p class="description">Pick an Elementor template to use it for <em>every</em> movie page: edit that one template by drag and drop and all movie pages follow. The import creates one called "SceneFinder – Movie page". The built-in layout loads no Elementor files, so it is the fastest choice for visitors arriving on a phone.</p></td></tr></table>';
 
+    echo '<h2>Facebook</h2><table class="form-table"><tr><th><label for="sf_fb_dv">Domain verification code</label></th><td><input id="sf_fb_dv" class="regular-text" name="sf_fb_domain_verification" value="' . esc_attr(get_option('sf_fb_domain_verification', '')) . '"><p class="description">From Meta Business settings &rsaquo; Brand safety &rsaquo; Domains &rsaquo; Add &rsaquo; &ldquo;Meta tag&rdquo;. Paste only the code inside content="&hellip;". Save, then press Verify in Meta.</p></td></tr>'
+        . '<tr><th><label for="sf_share">Default share image URL</label></th><td><input id="sf_share" class="regular-text" type="url" name="sf_share_image" value="' . esc_attr(get_option('sf_share_image', '')) . '"><p class="description">1200&times;630. Leave empty to use the bundled SceneFinder card. Movie pages use their own card; a featured image overrides both.</p></td></tr></table>';
     echo '<h2>4. Click counters</h2><p><label><input type="checkbox" name="sf_track_pageviews" value="1" ' . checked(get_option('sf_track_pageviews', 1), 1, false) . '> Count page views as well as clicks (turn off on very busy sites and use your analytics tool instead)</label></p>';
     submit_button();
     echo '</form></div>';

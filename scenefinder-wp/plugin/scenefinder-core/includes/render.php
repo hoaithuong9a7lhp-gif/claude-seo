@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) exit;
 
 function sf_poster($m, $eager = false) {
     if (!empty($m['poster'])) {
-        return sprintf('<img class="sf-poster" src="%s" alt="%s" width="300" height="450" loading="%s" decoding="async"%s>', esc_url($m['poster']), esc_attr("{$m['title']} ({$m['year']}) poster"), $eager ? 'eager' : 'lazy', $eager ? ' fetchpriority="high"' : '');
+        return sprintf('<img class="sf-poster" src="%s" alt="%s" width="300" height="450" loading="%s" decoding="async"%s>', esc_url($m['poster']), esc_attr("{$m['title']} ({$m['year']}) cover"), $eager ? 'eager' : 'lazy', $eager ? ' fetchpriority="high"' : '');
     }
     // No licensed artwork: a typographic placeholder (pure CSS, zero requests) instead of an unlicensed poster.
     // The gradient is drawn by ::before from two CSS variables, so page builders that defer
@@ -41,7 +41,7 @@ function sf_poster_wall($a = []) {
     $all = sf_catalogue();
     if (!$all) return '';
     $out = '<div class="sf-wall" aria-hidden="true"><div class="sf-wall__g">';
-    for ($i = 0; $i < 30; $i++) { $m = $all[($i * 7) % count($all)]; $out .= str_replace(' role="img"', '', preg_replace('/ aria-label="[^"]*"/', '', sf_poster($m))); }
+    for ($i = 0; $i < 30; $i++) { $m = $all[($i * 7) % count($all)]; $out .= str_replace(' role="img"', '', preg_replace(['/ aria-label="[^"]*"/', '/ alt="[^"]*"/'], ['', ' alt=""'], sf_poster($m))); }
     return $out . '</div></div>';
 }
 

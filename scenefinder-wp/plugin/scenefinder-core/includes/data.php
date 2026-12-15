@@ -16,7 +16,7 @@ function sf_movie($post) {
         'cast' => (array) ($g('cast') ?: []), 'scenes' => (array) ($g('scenes') ?: []),
         'tags' => wp_list_pluck($genres, 'slug'), 'genre_names' => wp_list_pluck($genres, 'name'),
         'moods' => wp_list_pluck($moods, 'slug'), 'mood_terms' => array_map(function ($t) { return ['slug' => $t->slug, 'name' => $t->name]; }, $moods),
-        'poster' => (string) get_the_post_thumbnail_url($id, 'medium'), 'featured' => $g('featured') === '1', 'demo' => $g('demo') === '1',
+        'poster' => sf_cover_url($id, $post->post_name), 'featured' => $g('featured') === '1', 'demo' => $g('demo') === '1',
     ];
 }
 
@@ -24,14 +24,14 @@ function sf_movie($post) {
 function sf_catalogue() {
     static $mem = null;
     if ($mem !== null) return $mem;
-    $cached = get_transient('sf_catalogue');
+    $cached = get_transient('sf_catalogue_' . SF_VERSION);
     if (is_array($cached)) return $mem = $cached;
     $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'fields' => 'ids']);
     $mem = array_values(array_filter(array_map('sf_movie', $ids)));
-    set_transient('sf_catalogue', $mem, DAY_IN_SECONDS);
+    set_transient('sf_catalogue_' . SF_VERSION, $mem, DAY_IN_SECONDS);
     return $mem;
 }
-function sf_flush_catalogue() { delete_transient('sf_catalogue'); }
+function sf_flush_catalogue() { delete_transient('sf_catalogue_' . SF_VERSION); }
 add_action('save_post_sf_movie', 'sf_flush_catalogue', 99);
 add_action('deleted_post', 'sf_flush_catalogue');
 add_action('set_object_terms', 'sf_flush_catalogue');
@@ -118,4 +118,26 @@ function sf_countries() { return ['US' => 'United States', 'GB' => 'United Kingd
 function sf_page_url($key) {
     $id = (int) get_option("sf_page_$key");
     return $id && get_post_status($id) === 'publish' ? get_permalink($id) : home_url('/');
+}
+
+/** Cover image: the featured image when one is set, else the bundled illustrated cover, else '' (CSS placeholder). */
+function sf_cover_url($id, $slug) {
+    $u = (string) get_the_post_thumbnail_url($id, 'medium_large');
+    if ($u) return $u;
+    return is_readable(SF_DIR . 'assets/posters/' . $slug . '.webp') ? SF_URL . 'assets/posters/' . $slug . '.webp' : '';
+}
+
+/** Share image (1200x630) for the current view: featured image, bundled per-movie card, or the site default. */
+function sf_share_image() {
+    $custom = (string) get_option('sf_share_image', '');
+    if (is_singular()) {
+        $id = get_queried_object_id();
+        $u = (string) get_the_post_thumbnail_url($id, 'large');
+        if ($u) return $u;
+        if (is_singular('sf_movie')) {
+            $slug = get_post_field('post_name', $id);
+            if (is_readable(SF_DIR . 'assets/og/' . $slug . '.jpg')) return SF_URL . 'assets/og/' . $slug . '.jpg';
+        }
+    }
+    return $custom ?: SF_URL . 'assets/og/default.jpg';
 }

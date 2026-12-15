@@ -68,6 +68,13 @@ add_action('wp_head', function () {
         echo '<meta property="og:site_name" content="' . esc_attr($name) . '">' . "\n" . '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";
         if ($desc) echo '<meta property="og:description" content="' . esc_attr($desc) . '">' . "\n";
         echo '<meta property="og:type" content="' . (is_singular('sf_movie') ? 'video.movie' : (is_singular('sf_guide') ? 'article' : 'website')) . '">' . "\n";
+        // Share card: without og:image Facebook picks an arbitrary image (or none) for the link preview.
+        $img = sf_share_image();
+        $own = strpos($img, SF_URL . 'assets/og/') === 0;
+        if (is_singular()) echo '<meta property="og:url" content="' . esc_url(get_permalink()) . '">' . "\n";
+        echo '<meta property="og:image" content="' . esc_url($img) . '">' . "\n";
+        if ($own) echo '<meta property="og:image:width" content="1200">' . "\n" . '<meta property="og:image:height" content="630">' . "\n";
+        echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
         if (is_post_type_archive()) echo '<link rel="canonical" href="' . esc_url(get_post_type_archive_link(get_queried_object()->name)) . '">' . "\n";
         if (is_tax('sf_mood')) echo '<link rel="canonical" href="' . esc_url(get_term_link(get_queried_object())) . '">' . "\n";
     }
@@ -109,3 +116,9 @@ add_action('wp_head', function () {
 
 // Author archives are thin pages on a guide site: keep them out of the XML sitemap.
 add_filter('wp_sitemaps_add_provider', function ($provider, $name) { return $name === 'users' ? false : $provider; }, 10, 2);
+
+/** Meta (Facebook) domain verification tag, from SceneFinder > Settings. Printed on every page so Meta can read it on the home page. */
+add_action('wp_head', function () {
+    $code = (string) get_option('sf_fb_domain_verification', '');
+    if ($code !== '') echo '<meta name="facebook-domain-verification" content="' . esc_attr($code) . '">' . "\n";
+}, 1);

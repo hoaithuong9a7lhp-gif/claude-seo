@@ -95,3 +95,16 @@ Chạy trên WordPress 7.2 + Elementor 4.4.3 + PHP 8.3 (cơ sở dữ liệu SQL
 cd ../scenefinder && node scripts/export-wp.mjs   # xuất lại catalogue.json
 cd ../scenefinder-wp && ./build.sh                # đóng gói lại 2 file zip
 ```
+
+## Ảnh bìa (thumbnail) và ảnh chia sẻ Facebook
+
+- `plugin/scenefinder-core/assets/posters/<slug>.webp` (600×900): ảnh bìa minh hoạ cho 40 phim, tự vẽ bằng icon + màu + tên phim. Không phải poster chính thức, không dùng ảnh phim hay hình diễn viên.
+- `plugin/scenefinder-core/assets/og/<slug>.jpg` (1200×630): ảnh hiện khi dán link phim lên Facebook; `og/default.jpg` dùng cho các trang còn lại.
+- Thứ tự ưu tiên: **Featured image** của bài (nếu bạn tự đặt) → ảnh bìa có sẵn → ô màu CSS.
+- Thêm phim mới: thêm một dòng vào bảng `A` trong `tools/make-covers.mjs`, rồi `cd tools && npm install && node make-covers.mjs`.
+- Bản quyền thành phần: icon Phosphor (MIT), font Anton và Inter (SIL OFL 1.1).
+
+## Kết nối domain với Facebook
+
+**SceneFinder → Settings → Facebook**: dán mã xác minh domain (Meta Business settings → Brand safety → Domains → Add → Meta tag) và, nếu muốn, URL ảnh chia sẻ mặc định. Plugin tự in thẻ `facebook-domain-verification`, `og:image`, `og:url`, `twitter:card`.
+Sau khi đổi ảnh, dán link vào Sharing Debugger của Meta và bấm "Scrape Again" để Facebook lấy ảnh mới.
