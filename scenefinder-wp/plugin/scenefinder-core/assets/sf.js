@@ -37,9 +37,18 @@
   }
   d.querySelectorAll('a[data-amz]').forEach(function (a) { if (/[?&]tag=/.test(a.href)) a.dataset.tag = safe(function () { return new URL(a.href).searchParams.get('tag'); }) || ''; });
 
+  // Where the visit came from, in four buckets. Decided once per visit from the link's UTM tags or the referring site's name.
+  var src = safe(function () { return ss.getItem('sf_src'); });
+  if (src === null) {
+    var ref = safe(function () { return new URL(d.referrer).hostname; }) || '';
+    src = fromFb ? 'facebook' : /email|newsletter/i.test((utm.utm_medium || '') + ' ' + (utm.utm_source || '')) ? 'email'
+      : utm.utm_source ? 'other' : /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|brave)\./i.test(ref) ? 'search'
+      : /(^|\.)(facebook|fb|instagram)\.(com|me)$/i.test(ref) ? 'facebook' : (ref && ref !== location.hostname ? 'other' : '');
+    safe(function () { ss.setItem('sf_src', src); });
+  }
   // --- counters: aggregate only, no identifiers ---
   var w = innerWidth, hash = safe(function () { return decodeURIComponent(location.hash.slice(1)); }) || '';
-  var base = { path: location.pathname, ptype: cfg.ptype || '', device: w < 768 ? 'mobile' : (w < 1100 ? 'tablet' : 'desktop'), src: fromFb ? 'facebook' : (utm.utm_source ? 'other' : ''), variant: variants.join(',') };
+  var base = { path: location.pathname, ptype: cfg.ptype || '', device: w < 768 ? 'mobile' : (w < 1100 ? 'tablet' : 'desktop'), src: src, variant: variants.join(',') };
   var sceneEl = hash && d.getElementById(hash);
   function payload(event, extra) { return Object.assign({ event: event, movie: cfg.slug || '' }, base, utm, extra || {}); }
   function post(body) {

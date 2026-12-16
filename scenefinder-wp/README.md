@@ -142,6 +142,15 @@ Thêm bìa cho phim mới: tạo ảnh dọc 2:3 không chữ, lưu thành `<slu
 
 Lưu ý: ảnh AI không được bảo hộ bản quyền theo cách ảnh tự chụp/vẽ được bảo hộ ở Mỹ, và việc "gợi lại" một bộ phim vẫn có rủi ro pháp lý nhỏ; đây không phải tư vấn pháp lý.
 
+## Quản lý một hoặc nhiều site (bản 1.6.0) — menu SceneFinder › Sites
+
+- **This site**: danh sách kiểm tra đi theo đúng luồng của một lượt truy cập: Setup (https, permalink, cho phép Google, nội dung đã nhập, trang pháp lý) → Traffic (mã xác minh Facebook, lượt vào 7 ngày, tụt hơn 50% so với tuần trước, tỷ lệ traffic không phụ thuộc Facebook) → Money (Tracking ID, sản phẩm, quảng cáo, email, báo cáo Amazon, dữ liệu demo còn sót) → Measurement (bảng đếm, số trang mỗi lượt, test đang chạy) → Search (trang mỏng noindex, sitemap, lượt vào từ tìm kiếm). Mỗi mục có nút mở đúng chỗ sửa.
+- **All sites**: dán `https://site.com/ | key` của các site khác (lấy ở tab This site của từng site). Một bảng cho tất cả: sức khoẻ, việc cần sửa đầu tiên, lượt vào 7 ngày và so với tuần trước, trang/lượt, % từ Facebook, % từ tìm kiếm, click có trả tiền, hoa hồng đã xác nhận 30 ngày, phiên bản. Site nhiều lỗi nhất xếp trên; site không trả lời hiện rõ lý do. Đọc lại mỗi 10 phút.
+- **Copy settings**: xuất toàn bộ cài đặt SceneFinder thành một đoạn text, dán sang site khác. Không kèm Tracking ID, mã xác minh Facebook và key của site.
+- API: `GET /wp-json/sf/v1/status` kèm header `X-SF-Key`. Chỉ trả số tổng hợp, không có dữ liệu người dùng; key chỉ đọc, đổi được bằng nút "Make a new key".
+- Nguồn truy cập giờ chia 5 nhóm: facebook, search (Google, Bing…), email, other, direct. Quyết định một lần mỗi lượt vào từ UTM hoặc tên site giới thiệu.
+- Đã thử trên WordPress cục bộ với số liệu giả lập (đã xoá): key sai/thiếu bị từ chối 403, site không tồn tại báo lỗi, copy settings chạy được, lượt vào từ Google và từ email được ghi đúng nhóm. Chưa thử: hai site thật trên hai hosting khác nhau, hosting chặn REST API hoặc có tường lửa.
+
 ## Lớp chuyển đổi doanh thu (bản 1.4.0)
 
 > **1.4.1 – chỉ giữ link ra ngoài có thể sinh tiền** (Monetization › Modules › "Only link out where it can earn", mặc định bật): ẩn các link tìm kiếm tới dịch vụ chưa có chương trình affiliate (Apple TV, YouTube, Netflix, Tubi…); dịch vụ đã xác minh nhưng chưa có affiliate hiện tên dạng chữ, không link. Khi thêm chương trình cùng slug trong Affiliate links, nút tự trở lại kèm "(paid link)". Link Amazon giữ nguyên.

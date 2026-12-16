@@ -81,7 +81,7 @@ function sf_event_store($b) {
         'pos' => $clip($b['pos'] ?? '', 32), 'ptype' => $pick($b['ptype'] ?? '', ['home', 'movie', 'collection', 'guide', 'shop', 'mood', 'find', 'list', 'page']),
         'movie' => sanitize_title($clip($b['movie'] ?? '', 80)), 'scene' => sanitize_title($clip($b['scene'] ?? '', 80)),
         'variant' => preg_replace('/[^a-z0-9:,_-]/i', '', $clip($b['variant'] ?? '', 64)), 'device' => $pick($b['device'] ?? '', ['mobile', 'tablet', 'desktop']),
-        'src' => $pick($b['src'] ?? '', ['facebook', 'other']), 'country' => preg_match('/^[A-Z]{2}$/', $cc) && $cc !== 'XX' ? $cc : '', 'paid' => empty($b['paid']) ? 0 : 1,
+        'src' => $pick($b['src'] ?? '', ['facebook', 'search', 'email', 'other']), 'country' => preg_match('/^[A-Z]{2}$/', $cc) && $cc !== 'XX' ? $cc : '', 'paid' => empty($b['paid']) ? 0 : 1,
     ];
     $n = max(1, min(500, (int) ($b['n'] ?? 1)));
     $t = sf_events_table();
