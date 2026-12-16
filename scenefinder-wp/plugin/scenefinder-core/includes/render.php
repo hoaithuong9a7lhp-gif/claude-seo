@@ -13,8 +13,24 @@ function sf_poster($m, $eager = false) {
     // The gradient is drawn by ::before from two CSS variables, so page builders that defer
     // background images on elements cannot blank the poster.
     $h = sf_hue($m['slug']);
-    return sprintf('<div class="sf-poster sf-poster--ph" role="img" aria-label="%s" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%)"><span class="sf-poster__y">%d</span><span class="sf-poster__t">%s</span></div>',
+    return sprintf('<div class="sf-poster sf-poster--ph" role="img" aria-label="%s" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%);--sf-art:url(' . esc_url(SF_URL . 'assets/genres/' . sf_genre_art($m) . '.webp') . ')"><span class="sf-poster__y">%d</span><span class="sf-poster__t">%s</span></div>',
         esc_attr("{$m['title']} ({$m['year']})"), $h, ($h + 40) % 360, $m['year'], esc_html($m['title']));
+}
+
+/**
+ * Which bundled genre illustration a movie without its own cover gets. The 16 illustrations are original vector art
+ * (no film stills, no actors), so every page has a cover without using artwork the site has no licence for.
+ * The most telling genre wins: a horror comedy gets the horror art, a plain drama gets the drama art.
+ */
+function sf_genre_art($m) {
+    $tags = ' ' . implode(' ', (array) ($m['tags'] ?? [])) . ' ';
+    $map = ['horror' => 'horror|slasher|monster|ghost|vampire|zombie|supernatural', 'scifi' => 'science-fiction|sci-fi|post-apocalyptic|dystopian|cyberpunk|alien|time-travel|superhero',
+        'western' => 'western', 'war' => 'war|historical|epic|samurai', 'musical' => 'musical|music|dance|concert', 'family' => 'children|family|christmas|animated|animation|fairy-tale',
+        'fantasy' => 'fantasy|sword|magic', 'documentary' => 'documentar|biograph|docudrama', 'crime' => 'crime|noir|heist|gangster|prison|mafia|detective', 'romance' => 'romantic|romance|lgbtq',
+        'action' => 'action|martial-arts|spy|disaster|buddy-cop', 'thriller' => 'thriller|mystery|suspense', 'adventure' => 'adventure|road|survival|swashbuckler|sports',
+        'comedy' => 'comedy|parody|satire|teen|buddy|mockumentary|slapstick', 'drama' => 'drama|coming-of-age|independent'];
+    foreach ($map as $art => $re) if (preg_match('/[ -](' . $re . ')/', $tags)) return $art;
+    return 'default';
 }
 
 function sf_hue($slug) { $h = 0; foreach (str_split($slug) as $c) $h = ($h * 31 + ord($c)) % 360; return $h; }

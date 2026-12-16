@@ -266,3 +266,7 @@ Một trang công khai `/trending/` (shortcode `[sf_trending]`) liệt kê phim 
 - **Từ khoá:** trang quản trị liệt kê các tiêu đề đang hot mà site chưa có trang ("No page yet") để ưu tiên viết.
 - Khi nguồn trả "too many requests", phần đã lấy được giữ lại và phần còn lại tự lấy tiếp sau 2 phút. Lỗi nguồn không làm trống trang: trang giữ danh sách tốt gần nhất.
 - Cần WP-Cron chạy trên hosting. Plugin cache trang phải xoá cache `/trending/` mỗi ngày thì khách mới thấy danh sách mới.
+
+## 1.7.1 — Bìa theo thể loại cho mọi phim chưa có ảnh
+
+Phim chưa có bìa riêng (toàn bộ kho bulk) giờ hiện một trong 16 hình minh hoạ vector theo thể loại (`assets/genres/*.webp`, tổng 254 KB): horror, scifi, western, war, musical, family, fantasy, documentary, crime, romance, action, thriller, adventure, comedy, drama, default. Tên phim và năm vẫn in đè lên, mỗi phim một lớp màu riêng. Hình gốc SVG nằm trong `brand/svg/genres/`. Đây là hình minh hoạ gốc, không phải poster thật của phim: poster thật có bản quyền và site chưa có giấy phép dùng. Gắn Featured image cho một phim thì bìa riêng đó thay hình thể loại.

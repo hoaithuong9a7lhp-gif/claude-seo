@@ -1,6 +1,6 @@
 # Cài đặt SceneFinder (WordPress) — khoảng 15 phút
 
-Bộ file: `scenefinder-core.zip` (plugin 1.7.0), `scenefinder-theme.zip` (theme 1.1.0), `scenefinder-brand.zip` (logo, banner, thumbnail gốc SVG + PNG).
+Bộ file: `scenefinder-core.zip` (plugin 1.7.1), `scenefinder-theme.zip` (theme 1.1.0), `scenefinder-brand.zip` (logo, banner, thumbnail gốc SVG + PNG).
 
 ## Cần có trước
 - Hosting WordPress 6.4+ và PHP 7.4+ (nên 8.1+), có https.

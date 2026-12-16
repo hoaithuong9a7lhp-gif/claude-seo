@@ -166,6 +166,8 @@ details.sf-card > summary h3 { display: inline; }
 .sf-poster--ph, .sf-scard { position: relative; isolation: isolate; }
 .sf-poster--ph::before, .sf-scard::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: radial-gradient(120% 70% at 20% 0%, rgb(255 255 255 / .14), transparent 60%), linear-gradient(0deg, rgb(0 0 0 / .45), transparent 55%), linear-gradient(155deg, var(--sf-a, #3a2a5c), var(--sf-b, #12101c)); }
+/* Movies without their own cover: genre illustration, a colour wash that differs per film, and a dark foot so the title stays readable. */
+.sf-poster--ph::before { background: linear-gradient(0deg, rgb(0 0 0 / .92) 4%, rgb(0 0 0 / .55) 28%, transparent 48%), linear-gradient(180deg, color-mix(in srgb, var(--sf-a, #3a2a5c) 55%, transparent), transparent 38%), var(--sf-art, none) center / cover no-repeat, linear-gradient(155deg, var(--sf-a, #3a2a5c), var(--sf-b, #12101c)); }
 @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
   .sf-mcard__p { display: block; position: relative; transition: transform .18s ease; }
   .sf-mcard:hover .sf-mcard__p, .sf-mcard:focus-within .sf-mcard__p { transform: scale(1.045); z-index: 3; }

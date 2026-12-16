@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SceneFinder Core
  * Description: Movie guide data (movies, scenes, collections, guides), scene finder, compliant where-to-watch / Amazon links, and drag-and-drop Elementor widgets.
- * Version: 1.7.0
+ * Version: 1.7.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: SceneFinder
@@ -11,7 +11,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('SF_VERSION', '1.7.0');
+define('SF_VERSION', '1.7.1');
 define('SF_DIR', plugin_dir_path(__FILE__));
 define('SF_URL', plugin_dir_url(__FILE__));
 define('SF_DISCLOSURE', 'As an Amazon Associate I earn from qualifying purchases.');
