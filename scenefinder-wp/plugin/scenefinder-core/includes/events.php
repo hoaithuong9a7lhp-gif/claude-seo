@@ -83,17 +83,36 @@ function sf_event_store($b) {
         'variant' => preg_replace('/[^a-z0-9:,_-]/i', '', $clip($b['variant'] ?? '', 64)), 'device' => $pick($b['device'] ?? '', ['mobile', 'tablet', 'desktop']),
         'src' => $pick($b['src'] ?? '', ['facebook', 'search', 'email', 'other']), 'country' => preg_match('/^[A-Z]{2}$/', $cc) && $cc !== 'XX' ? $cc : '', 'paid' => empty($b['paid']) ? 0 : 1,
     ];
-    $n = max(1, min(500, (int) ($b['n'] ?? 1)));
+    $n = max(1, min(100, (int) ($b['n'] ?? 1)));
     $t = sf_events_table();
     $where = implode(' AND ', array_map(function ($k) { return "$k = %s"; }, array_keys($row)));
+    if ($row['path'] !== '' && $row['path'][0] !== '/') $row['path'] = '';
     $hit = $wpdb->query($wpdb->prepare("UPDATE $t SET n = n + %d WHERE $where", array_merge([$n], array_values($row))));
-    if (!$hit) $wpdb->insert($t, $row + ['n' => $n]);
+    if ($hit) return;
+    // New rows are limited per day, so made-up paths and labels cannot fill the database. Real rows keep counting.
+    $cap = (array) get_option('sf_ev_cap', []);
+    if (($cap['d'] ?? '') !== $row['day']) $cap = ['d' => $row['day'], 'n' => 0];
+    if ($cap['n'] >= sf_event_row_cap()) return;
+    $cap['n']++;
+    update_option('sf_ev_cap', $cap, false);
+    $wpdb->insert($t, $row + ['n' => $n]);
+}
+
+function sf_event_row_cap() { return max(100, (int) apply_filters('sf_event_row_cap', 20000)); }
+
+/** True when the browser says the request was sent by a page of this site. Stops other websites from posting counters. */
+function sf_same_site_request() {
+    $from = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+    if ($from === '' || $from === 'null') $from = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $host = strtolower((string) wp_parse_url($from, PHP_URL_HOST));
+    return $host !== '' && $host === strtolower((string) wp_parse_url(home_url('/'), PHP_URL_HOST));
 }
 
 add_action('rest_api_init', function () {
     register_rest_route('sf/v1', '/event', ['methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => function (WP_REST_Request $req) {
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-        $b = json_decode($req->get_body(), true);
+        $raw = (string) $req->get_body();
+        $b = strlen($raw) <= 16384 && sf_same_site_request() ? json_decode($raw, true, 4) : null;
         if (is_array($b) && $ua !== '' && !preg_match('/bot|crawl|spider|preview|headless/i', $ua)) {
             // One beacon may carry a small batch (impressions are counted in the browser and sent once per page).
             foreach (array_slice(isset($b['batch']) && is_array($b['batch']) ? $b['batch'] : [$b], 0, 25) as $e) sf_event_store($e);

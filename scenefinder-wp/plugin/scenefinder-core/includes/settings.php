@@ -9,6 +9,7 @@ add_action('admin_init', function () {
     register_setting('scenefinder', 'sf_share_image', ['sanitize_callback' => 'esc_url_raw']);
     register_setting('scenefinder', 'sf_index_bulk', ['sanitize_callback' => 'absint']);
     register_setting('scenefinder', 'sf_track_pageviews', ['sanitize_callback' => 'absint']);
+    register_setting('scenefinder', 'sf_harden', ['sanitize_callback' => 'absint']);
     register_setting('scenefinder', 'sf_movie_layout', ['sanitize_callback' => 'absint']);
 });
 
@@ -74,6 +75,7 @@ function sf_settings_page() {
         . '<tr><th><label for="sf_share">Default share image URL</label></th><td><input id="sf_share" class="regular-text" type="url" name="sf_share_image" value="' . esc_attr(get_option('sf_share_image', '')) . '"><p class="description">1200&times;630. Leave empty to use the bundled SceneFinder card. Movie pages use their own card; a featured image overrides both.</p></td></tr></table>';
     echo '<h2>Bulk movie pages</h2><p><label><input type="checkbox" name="sf_index_bulk" value="1" ' . checked(get_option('sf_index_bulk', 0), 1, false) . '> Let search engines index bulk-imported movie pages that have no scene notes yet</label></p><p class="description">Off by default. These pages hold facts only; indexing thousands of them at once is the pattern Google&rsquo;s scaled-content policy targets. A bulk page becomes indexable on its own as soon as you add a scene to it.</p>';
     echo '<h2>4. Click counters</h2><p><label><input type="checkbox" name="sf_track_pageviews" value="1" ' . checked(get_option('sf_track_pageviews', 1), 1, false) . '> Count page views as well as clicks (turn off on very busy sites and use your analytics tool instead)</label></p>';
+    echo '<h2>5. Security</h2><input type="hidden" name="sf_harden" value="0"><p><label><input type="checkbox" name="sf_harden" value="1" ' . checked(sf_harden_on(), true, false) . '> Keep the built-in hardening on</label></p><p class="description">Turns off XML-RPC and the file editor in wp-admin, hides user names from signed-out visitors, and sends browser security headers. Leave it on unless another plugin needs one of these. Open items are listed under <em>Sites &rsaquo; This site &rsaquo; Security</em>.</p>';
     submit_button();
     echo '</form></div>';
 }

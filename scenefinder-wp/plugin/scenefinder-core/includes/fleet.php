@@ -85,6 +85,7 @@ function sf_health_checks() {
     $add('Search', get_option('sf_index_bulk', 0) ? 'warn' : 'ok', 'Basic movie pages are kept out of Google', get_option('sf_index_bulk', 0) ? 'Thousands of thin pages are open to indexing; this can drag the whole site down.' : '', $adm('scenefinder'));
     $add('Search', 'info', 'Sitemap to submit in Search Console', home_url('/wp-sitemap.xml'));
     if ($m['sessions'] >= 200) $add('Search', $m['src']['search'] ? 'ok' : 'warn', 'Visits from search engines, 30 days: ' . number_format($m['src']['search']), $m['src']['search'] ? '' : 'None yet. Check Search Console for indexing problems.');
+    foreach (sf_security_checks() as $s) $c[] = $s;
     return $c;
 }
 
@@ -100,7 +101,7 @@ function sf_site_status() {
 
 add_action('rest_api_init', function () {
     register_rest_route('sf/v1', '/status', ['methods' => 'GET', 'permission_callback' => function (WP_REST_Request $req) {
-        $k = (string) ($req->get_header('x-sf-key') ?: $req->get_param('key'));
+        $k = (string) $req->get_header('x-sf-key'); // header only: a key in the address would end up in server logs
         return $k !== '' && hash_equals(sf_fleet_key(), $k) ? true : new WP_Error('sf_forbidden', 'Wrong or missing key.', ['status' => 403]);
     }, 'callback' => function () { nocache_headers(); return sf_site_status(); }]);
 });
@@ -109,8 +110,8 @@ function sf_fleet_sites() {
     $out = [];
     foreach (preg_split('/\R/', (string) get_option('sf_fleet_sites', '')) as $line) {
         $p = array_map('trim', explode('|', $line));
-        $u = esc_url_raw($p[0] ?? '', ['https', 'http']);
-        if ($u && !empty($p[1])) $out[] = ['url' => trailingslashit($u), 'key' => $p[1]];
+        $u = esc_url_raw($p[0] ?? '', ['https']); // https only: the key must never travel unencrypted
+        if ($u && !empty($p[1]) && preg_match('/^[A-Za-z0-9]{24,64}$/', $p[1])) $out[] = ['url' => trailingslashit($u), 'key' => $p[1]];
     }
     return array_slice($out, 0, 60);
 }
@@ -119,13 +120,42 @@ function sf_fleet_sites() {
 function sf_fleet_fetch($site, $fresh = false) {
     $ck = 'sf_fleet_' . md5($site['url']);
     if (!$fresh && is_array($hit = get_transient($ck))) return $hit;
-    $r = wp_safe_remote_get($site['url'] . 'wp-json/sf/v1/status', ['timeout' => 6, 'headers' => ['X-SF-Key' => $site['key'], 'Accept' => 'application/json']]);
+    $r = wp_safe_remote_get($site['url'] . 'wp-json/sf/v1/status', ['timeout' => 6, 'redirection' => 0, 'limit_response_size' => 200 * KB_IN_BYTES, 'headers' => ['X-SF-Key' => $site['key'], 'Accept' => 'application/json']]);
     if (is_wp_error($r)) $s = ['error' => $r->get_error_message()];
     else { $code = wp_remote_retrieve_response_code($r); $j = json_decode(wp_remote_retrieve_body($r), true);
-        $s = $code === 200 && is_array($j) && isset($j['health']) ? $j : ['error' => $code === 403 ? 'Key refused' : ($code === 404 ? 'SceneFinder 1.6+ not found there' : 'HTTP ' . $code)]; }
+        $s = $code === 200 && is_array($j) && isset($j['health']) ? sf_fleet_clean($j) : ['error' => $code === 403 ? 'Key refused' : ($code === 404 ? 'SceneFinder 1.6+ not found there' : 'HTTP ' . $code)]; }
     $s['url'] = $site['url'];
     set_transient($ck, $s, 10 * MINUTE_IN_SECONDS);
     return $s;
+}
+
+/** Another site's answer is outside data: keep only the fields the board shows, each forced to its type. */
+function sf_fleet_clean($j) {
+    $num = function ($a, $keys) { $o = []; foreach ($keys as $k) $o[$k] = (int) (is_array($a) && is_scalar($a[$k] ?? null) ? $a[$k] : 0); return $o; };
+    $period = function ($a) use ($num) { return $num($a, ['sessions', 'views', 'outbound', 'paid', 'signups']) + ['src' => $num(is_array($a) ? ($a['src'] ?? []) : [], ['facebook', 'search', 'email', 'other', 'direct'])]; };
+    $txt = function ($v, $n) { return mb_substr(sanitize_text_field(is_scalar($v) ? (string) $v : ''), 0, $n); };
+    $checks = [];
+    foreach (array_slice(is_array($j['checks'] ?? null) ? $j['checks'] : [], 0, 60) as $c) {
+        if (!is_array($c) || !in_array($c['status'] ?? '', ['ok', 'warn', 'fail', 'info'], true)) continue;
+        $checks[] = ['group' => $txt($c['group'] ?? '', 40), 'status' => $c['status'], 'label' => $txt($c['label'] ?? '', 200), 'detail' => '', 'fix' => ''];
+    }
+    $e = is_array($j['earnings30'] ?? null) ? $j['earnings30'] : [];
+    return ['version' => $txt($j['version'] ?? '', 20), 'health' => $num($j['health'] ?? [], ['ok', 'warn', 'fail', 'info']), 'checks' => $checks,
+        'd7' => $period($j['d7'] ?? []), 'prev7' => $period($j['prev7'] ?? []), 'd30' => $period($j['d30'] ?? []),
+        'earnings30' => ['confirmed' => round((float) (is_scalar($e['confirmed'] ?? null) ? $e['confirmed'] : 0), 2)]];
+}
+
+/** Pasted settings are cleaned field by field: plain text everywhere, https-only links, ad code only in the two ad fields. */
+function sf_clean_setting($v, $key = '', $ads = false) {
+    if (is_array($v)) { $o = []; foreach (array_slice($v, 0, 500, true) as $k => $x) $o[is_int($k) ? $k : sanitize_text_field((string) $k)] = sf_clean_setting($x, (string) $k, $ads); return $o; }
+    if (is_bool($v) || is_int($v) || is_float($v) || $v === null) return $v;
+    $v = wp_kses_no_null((string) $v);
+    if ($ads && in_array($key, ['ad_1', 'ad_2'], true)) return trim($v);
+    if (in_array($key, ['url', 'prime_url', 'news_action'], true)) {
+        if (!preg_match('#^https://#i', $v)) return '';
+        return strtr(esc_url_raw(strtr($v, ['{' => '%7B', '}' => '%7D']), ['https']), ['%7B' => '{', '%7D' => '}']);
+    }
+    return mb_substr(sanitize_textarea_field($v), 0, 2000);
 }
 
 function sf_settings_keys() { return ['sf_mon', 'sf_growth', 'sf_ab', 'sf_partners', 'sf_amz_extras', 'sf_products', 'sf_country_tags', 'sf_campaign_tags', 'sf_track_pageviews', 'sf_index_bulk']; }
@@ -140,16 +170,19 @@ add_action('admin_post_sf_fleet', function () {
     elseif ($do === 'refresh') { foreach (sf_fleet_sites() as $s) delete_transient('sf_fleet_' . md5($s['url'])); $msg = 'Refreshed.'; }
     elseif ($do === 'newkey') { delete_option('sf_fleet_key'); sf_fleet_key(); $msg = 'New key made. Update it wherever this site is listed.'; $tab = 'this'; }
     elseif ($do === 'import') {
-        $tab = 'copy'; $j = json_decode(wp_unslash($_POST['json'] ?? ''), true); $n = 0;
+        $tab = 'copy'; $raw = (string) wp_unslash($_POST['json'] ?? ''); $j = strlen($raw) <= 512 * KB_IN_BYTES ? json_decode($raw, true, 8) : null; $n = 0;
         if (!is_array($j) || ($j['_sf'] ?? '') !== 'settings') $msg = 'Not a SceneFinder settings text. Nothing changed.';
         else {
             $with_ads = !empty($_POST['with_ads']) && current_user_can('unfiltered_html');
             foreach (sf_settings_keys() as $k) {
                 if (!array_key_exists($k, $j)) continue;
                 $v = $j[$k];
-                if ($k === 'sf_growth' && is_array($v) && !$with_ads) { $cur = (array) get_option('sf_growth', []); $v['ad_1'] = $cur['ad_1'] ?? ''; $v['ad_2'] = $cur['ad_2'] ?? ''; }
-                if ($k === 'sf_growth' && is_array($v)) $v['news_action'] = esc_url_raw((string) ($v['news_action'] ?? ''), ['https']);
-                update_option($k, is_array($v) ? map_deep($v, function ($x) { return is_string($x) ? wp_kses_no_null($x) : $x; }) : sanitize_textarea_field((string) $v)); $n++;
+                if (in_array($k, ['sf_track_pageviews', 'sf_index_bulk'], true)) $v = empty($v) ? 0 : 1;
+                elseif (!is_array($v) && $k !== 'sf_campaign_tags') continue;
+                $v = sf_clean_setting($v, '', $with_ads && $k === 'sf_growth');
+                // Ad code already on this site is kept as it is unless the box is ticked by someone allowed to save scripts.
+                if ($k === 'sf_growth' && !$with_ads) { $cur = (array) get_option('sf_growth', []); $v['ad_1'] = $cur['ad_1'] ?? ''; $v['ad_2'] = $cur['ad_2'] ?? ''; }
+                update_option($k, $v); $n++;
             }
             $msg = "Imported $n setting groups. The Amazon tracking ID and this site's key were not touched.";
         }

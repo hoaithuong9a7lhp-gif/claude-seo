@@ -165,7 +165,8 @@ add_action('admin_post_sf_money', function () {
             $wpdb->insert($t, ['day' => $day, 'tag' => '', 'kind' => 'payout', 'status' => 'paid', 'amount' => round((float) $post('payout_amount'), 2), 'batch' => 'payout-' . wp_generate_password(8, false)]);
             $msg[] = 'Payment recorded.';
         }
-        if (!empty($_FILES['report']['tmp_name']) && is_uploaded_file($_FILES['report']['tmp_name'])) {
+        if (!empty($_FILES['report']['tmp_name']) && (int) ($_FILES['report']['size'] ?? 0) > 8 * MB_IN_BYTES) $msg[] = 'File too large (8 MB limit).';
+        elseif (!empty($_FILES['report']['tmp_name']) && is_uploaded_file($_FILES['report']['tmp_name'])) {
             $raw = (string) file_get_contents($_FILES['report']['tmp_name']); // read once, never stored on disk
             $batch = substr(sha1($raw), 0, 16);
             $type = in_array($post('type'), ['fees', 'bounty', 'orders'], true) ? $post('type') : 'fees';

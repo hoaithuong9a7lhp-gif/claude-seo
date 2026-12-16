@@ -237,3 +237,20 @@ WordPress 7.2 + SQLite + Elementor 4.4.3 chạy cục bộ, Playwright (Chromium
 - Link nội bộ (crawl 400 trang): không link hỏng, không còn link ảnh rỗng anchor; `/find/` có 325 trang link tới trong thân bài (trước: 0), nhóm `/comedy/` trung bình 47, bộ sưu tập trung bình 32 (trước: 7,2).
 
 **Chưa kiểm:** tài khoản Amazon thật và file báo cáo thật, MySQL/hosting thật, plugin cache, trình duyệt trong app Facebook trên máy thật, Elementor Pro. Ảnh `18-…` và `19-…` trong `screenshots/` dùng số liệu thử giả lập, không phải doanh thu.
+
+## 1.6.1 — Bảo mật
+
+Rà toàn bộ plugin và theme (mọi chỗ đọc dữ liệu từ trình duyệt, mọi câu SQL, mọi chỗ in ra HTML, hai REST endpoint, các form quản trị). Đã vá:
+
+| Điểm yếu | Vá |
+|---|---|
+| Bộ đếm click `sf/v1/event` nhận dữ liệu từ bất kỳ đâu, không giới hạn số dòng mới: có thể bị bơm số liệu giả hoặc làm đầy database | Chỉ nhận khi trình duyệt báo yêu cầu đến từ chính site (Origin/Referer), thân tối đa 16 KB, tối đa 20.000 dòng mới mỗi ngày (filter `sf_event_row_cap`), `n` tối đa 100 |
+| Khoá đọc số liệu `sf/v1/status` được nhận qua `?key=` nên lọt vào log máy chủ | Chỉ nhận qua header `X-SF-Key` |
+| Bảng "All sites" gửi khoá qua http và theo chuyển hướng; dữ liệu site khác trả về được dùng thẳng | Chỉ https, không theo chuyển hướng, giới hạn 200 KB, mọi trường bị ép kiểu trước khi hiển thị |
+| "Copy settings" lưu văn bản dán vào mà không lọc từng trường | Lọc từng trường: chỉ văn bản thuần, link phải là https, mã quảng cáo chỉ đổi khi tick ô và tài khoản được phép lưu script |
+| File báo cáo Amazon được đọc hết rồi mới kiểm tra dung lượng | Kiểm tra dung lượng trước khi đọc |
+| WordPress mặc định: XML-RPC mở, liệt kê được tên tài khoản, sửa file PHP ngay trong wp-admin, thiếu header bảo mật | Module `security.php` (bật sẵn, tắt ở SceneFinder › settings › 5. Security): chặn XML-RPC, ẩn `/wp/v2/users`, `?author=`, sitemap users; tắt trình sửa file; thêm `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS khi chạy https; thông báo đăng nhập sai không tiết lộ tên tài khoản |
+
+Sites › This site có thêm nhóm **Security**: tài khoản tên `admin`, quá nhiều administrator, bản cập nhật đang chờ, WP_DEBUG hiển thị lỗi, cho đăng ký tự do, bộ đếm chạm giới hạn.
+
+Không có trong plugin, phải tự làm trên hosting: mật khẩu mạnh + xác thực 2 bước cho administrator, giới hạn số lần đăng nhập sai (Cloudflare hoặc plugin chuyên dụng), cập nhật WordPress/plugin, sao lưu hằng ngày ra ngoài máy chủ, giới hạn tần suất cho `/wp-json/sf/v1/event` ở CDN.
