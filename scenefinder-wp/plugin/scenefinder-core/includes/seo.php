@@ -33,13 +33,26 @@ function sf_seo_description() {
         return $d ? (mb_strlen($d) <= 160 ? $d : preg_replace('/\s+\S*$/u', '', mb_substr($d, 0, 158)) . '…') : '';
     }
     if (is_tax('sf_mood')) return (string) get_queried_object()->description;
+    if (!is_paged() && ($a = sf_archive_seo())) return $a[1];
     return '';
+}
+
+/** Title and description for the three list pages. Numbers are counted from the catalogue, never typed in. */
+function sf_archive_seo() {
+    $c = sf_counts();
+    if (is_post_type_archive('sf_movie')) return ['All Movies A–Z: Cast, Scenes and Where to Watch', 'Browse ' . number_format_i18n($c['titles']) . ' movies by title. Each page lists the cast and director and shows where to check for it legally; ' . (int) $c['movies'] . ' also have their best-known scenes explained.'];
+    if (is_post_type_archive('sf_collection')) return ['Movie Collections: Movies Like the Ones You Love', 'Hand-picked lists of similar movies, each with the reason it is on the list. Start from a film you liked and find what to watch next.'];
+    if (is_post_type_archive('sf_guide')) return ['Movie Guides: What to Watch and Where', 'Plain-English guides to comedy movies by type, decade and mood, with the scenes people share explained and legal ways to watch.'];
+    return null;
 }
 
 add_filter('document_title_parts', function ($parts) {
     if (sf_has_seo_plugin()) return $parts;
     $t = sf_seo_title();
+    if (!$t && ($a = sf_archive_seo())) $t = $a[0];
     if ($t) $parts['title'] = $t;
+    // A long page title is not cut short by the site name: the name is dropped when the two together pass 60 characters.
+    if (!is_front_page() && isset($parts['site']) && mb_strlen($parts['title'] . ' - ' . $parts['site']) > 60) unset($parts['site']);
     return $parts;
 });
 
@@ -131,7 +144,7 @@ add_action('wp_head', function () {
 
 // Keep unreviewed bulk fact pages out of the XML sitemap for as long as they are noindex.
 add_filter('wp_sitemaps_posts_query_args', function ($args, $type) {
-    if ($type === 'sf_movie' && !get_option('sf_index_bulk', 0)) $args['meta_query'] = [['key' => '_sf_bulk', 'compare' => 'NOT EXISTS']];
+    if ($type === 'sf_movie' && !get_option('sf_index_bulk', 0)) $args['meta_query'] = ['relation' => 'OR', ['key' => '_sf_bulk', 'compare' => 'NOT EXISTS'], ['key' => '_sf_reviewed', 'value' => '1']];
     // Shopping guides without a real product are noindex, so they are left out as well.
     if ($type === 'sf_guide') $args['post__not_in'] = array_values(array_filter(get_posts(['post_type' => 'sf_guide', 'post_status' => 'publish', 'meta_key' => '_sf_commerce', 'meta_value' => '1', 'numberposts' => 50, 'fields' => 'ids']), 'sf_is_empty_shop_guide'));
     return $args;

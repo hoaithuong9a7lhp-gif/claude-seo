@@ -14,7 +14,7 @@ function sf_earnings_table() { global $wpdb; return $wpdb->prefix . 'sf_earnings
 
 function sf_event_names() {
     return ['pageview', 'session_start', 'search', 'movie_card_impression', 'cta_impression', 'movie_card_click', 'where_to_watch_click', 'streaming_provider_click',
-        'amazon_product_click', 'amazon_prime_click', 'watchlist_add', 'related_movie_click', 'collection_click', 'share_click', 'quiz_started', 'quiz_completed', 'internal_cta', 'newsletter_signup',
+        'amazon_product_click', 'amazon_prime_click', 'watchlist_add', 'related_movie_click', 'collection_click', 'share_click', 'quiz_started', 'quiz_completed', 'internal_cta', 'newsletter_signup', 'search_miss', 'search_suggest_click',
         'provider_click', 'affiliate_click']; // the last two are pre-1.4 names, still accepted from cached pages
 }
 /** Clicks that leave the site. */

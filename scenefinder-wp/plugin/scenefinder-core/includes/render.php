@@ -6,8 +6,12 @@
 if (!defined('ABSPATH')) exit;
 
 function sf_poster($m, $eager = false) {
+    if ($img = sf_poster_img($m, $eager)) return $img;
     if (!empty($m['poster'])) {
-        return sprintf('<img class="sf-poster" src="%s" alt="%s" width="300" height="450" loading="%s" decoding="async"%s>', esc_url($m['poster']), esc_attr("{$m['title']} ({$m['year']}) cover"), $eager ? 'eager' : 'lazy', $eager ? ' fetchpriority="high"' : '');
+        // Bundled covers come in two widths; the browser takes the small one for cards and phones.
+        $sm = is_readable(SF_DIR . 'assets/posters-sm/' . $m['slug'] . '.webp') && strpos($m['poster'], '/assets/posters/') !== false ? SF_URL . 'assets/posters-sm/' . $m['slug'] . '.webp' : '';
+        $set = $sm ? ' srcset="' . esc_url($sm) . ' 300w, ' . esc_url($m['poster']) . ' 600w" sizes="' . ($eager ? '(max-width: 640px) 30vw, 240px' : '(max-width: 640px) 36vw, 190px') . '"' : '';
+        return sprintf('<img class="sf-poster" src="%s"%s alt="%s" width="300" height="450" loading="%s" decoding="async"%s>', esc_url($sm ?: $m['poster']), $set, esc_attr("{$m['title']} ({$m['year']}) cover"), $eager ? 'eager' : 'lazy', $eager ? ' fetchpriority="high"' : '');
     }
     // No licensed artwork: a typographic placeholder (pure CSS, zero requests) instead of an unlicensed poster.
     // The gradient is drawn by ::before from two CSS variables, so page builders that defer
@@ -81,7 +85,7 @@ function sf_poster_wall($a = []) {
     $all = sf_catalogue();
     if (!$all) return '';
     $out = '<div class="sf-wall" aria-hidden="true"><div class="sf-wall__g">';
-    for ($i = 0; $i < 30; $i++) { $m = $all[($i * 7) % count($all)]; $out .= str_replace(' role="img"', '', preg_replace(['/ aria-label="[^"]*"/', '/ alt="[^"]*"/'], ['', ' alt=""'], sf_poster($m))); }
+    for ($i = 0; $i < 30; $i++) { $m = $all[($i * 7) % count($all)]; $out .= str_replace(' role="img"', '', preg_replace(['/ aria-label="[^"]*"/', '/ alt="[^"]*"/'], ['', ' alt=""'], preg_replace('/ srcset="[^"]*" sizes="[^"]*"/', '', sf_poster($m)))); }
     return $out . '</div></div>';
 }
 
@@ -114,12 +118,12 @@ function sf_search_form($a = []) {
 }
 
 function sf_counts() {
-    $scenes = 0;
-    foreach (sf_catalogue() as $m) $scenes += count($m['scenes']);
-    return ['movies' => sf_movie_total(), 'scenes' => $scenes];
+    $scenes = 0; $all = sf_catalogue();
+    foreach ($all as $m) $scenes += count($m['scenes']);
+    // "movies" = films with written scene notes (what the scene finder really searches). "titles" = every film page.
+    return ['movies' => count($all), 'scenes' => $scenes, 'titles' => sf_movie_total()];
 }
 
-/** Search box + results. Result views (?q=) are noindex; see seo.php. */
 function sf_finder($a = []) {
     $a += ['placeholder' => 'e.g. guy sings in the car on a date', 'button' => 'Find it', 'limit' => 6, 'examples' => '', 'action' => ''];
     $q = sf_query();
@@ -136,26 +140,45 @@ function sf_finder($a = []) {
         return $out . '</div>';
     }
     $hits = sf_find($q, max(1, min(12, (int) $a['limit'])));
-    // Titles from the wider catalogue (fact pages without scene notes): matched on the title only.
-    foreach (sf_title_search($q, 8, array_map(function ($h) { return $h['movie']['id']; }, $hits)) as $m)
+    $fixes = (array) ($GLOBALS['sf_last_fix'] ?? []);
+    // Titles, actors and directors from the whole catalogue (fact pages without scene notes), read from the search index.
+    $seen = array_map(function ($h) { return $h['movie']['id']; }, $hits);
+    if (sf_idx_ready()) {
+        $r = sf_idx_search($q, 8, $seen);
+        if (!$hits && $r['ids']) $fixes = $r['fixed'];
+        foreach ($r['ids'] as $id) if ($m = sf_movie($id)) {
+            $full = count($r['words'][$id]) >= count(array_unique(sf_tokenize($q))) && !$r['fixed'];
+            $hits[] = ['movie' => $m, 'score' => 0, 'confidence' => $full && stripos($m['title'], $q) !== false ? 'strong' : 'possible', 'matched' => ['title'], 'scene' => null, 'why' => sf_match_reason($m, $r['words'][$id])];
+        }
+    } else foreach (sf_title_search($q, 8, $seen) as $m)
         $hits[] = ['movie' => $m, 'score' => 0, 'confidence' => stripos($m['title'], $q) !== false ? 'strong' : 'possible', 'matched' => ['title'], 'scene' => null];
+    // Stray one-word brushes are dropped as soon as there is anything better to show.
+    if (array_filter($hits, function ($h) { return $h['confidence'] !== 'weak'; })) $hits = array_values(array_filter($hits, function ($h) { return $h['confidence'] !== 'weak'; }));
+    // A confident answer always comes before a possible one, whichever list it came from.
+    $rank = ['strong' => 0, 'possible' => 1, 'weak' => 2];
+    usort($hits, function ($x, $y) use ($rank) { return $rank[$x['confidence']] <=> $rank[$y['confidence']] ?: $y['score'] <=> $x['score']; });
     $c = sf_counts();
     $out .= '<section class="sf-results" aria-live="polite">';
     if (!$hits) {
-        $out .= '<div class="sf-card sf-pad"><p><strong>No confident match for “' . esc_html($q) . '”.</strong></p><p class="sf-muted sf-small">We\'d rather say "not sure" than guess. Try a different detail - a song, a place, what someone was wearing - or the name of an actor. The guide covers ' . (int) $c['movies'] . ' comedies so far, so the film may simply not be in it yet.</p></div>';
+        $out .= '<div class="sf-card sf-pad"><p><strong>No confident match for “' . esc_html($q) . '”.</strong></p><p class="sf-muted sf-small">We\'d rather say "not sure" than guess. Try a different detail - a song, a place, what someone was wearing - or the name of an actor or the title. Scene notes cover ' . (int) $c['movies'] . ' movies so far (' . number_format_i18n($c['titles']) . ' titles can be found by name), so the scene may simply not be written up yet.</p>'
+            . '<p class="sf-small"><a href="' . esc_url(sf_page_url('movies')) . '">Browse all movies A–Z</a></p></div>';
     } else {
         $labels = ['strong' => 'Strong match', 'possible' => 'Possible match', 'weak' => 'Weak match'];
-        $out .= '<p class="sf-muted sf-small">' . count($hits) . ' possible match' . (count($hits) > 1 ? 'es' : '') . ', best first. These are keyword matches against our scene notes, so read the scene before trusting a result.</p><ul class="sf-stack">';
+        if ($fixes) { $bits = []; foreach ($fixes as $from => $to) $bits[] = '“' . esc_html($from) . '” read as “' . esc_html($to) . '”'; $out .= '<p class="sf-note">Spelling adjusted: ' . implode(', ', $bits) . '.</p>'; }
+        $out .= '<p class="sf-muted sf-small">' . count($hits) . ' possible match' . (count($hits) > 1 ? 'es' : '') . ', best first. These are keyword matches against our scene notes and movie facts, so read the scene before trusting a result.</p><ul class="sf-stack">';
+        $names = ['title' => 'title', 'cast' => 'cast', 'characters' => 'characters', 'scene' => 'scene notes', 'plot' => 'plot'];
         foreach ($hits as $h) {
             $m = $h['movie'];
-            $out .= sprintf('<li><a href="%s" class="sf-card sf-hit" data-ev="movie_card_click" data-pos="find" data-label="find-%s"><span class="sf-hit__p">%s</span><span class="sf-hit__b"><span class="sf-conf sf-conf--%s">%s</span><span class="sf-hit__t">%s <span class="sf-muted">(%d)</span></span>%s</span></a></li>',
+            $why = $h['why'] ?? (!empty($h['words']) ? 'Matched “' . implode('”, “', array_slice($h['words'], 0, 5)) . '” in ' . implode(', ', array_intersect_key($names, array_flip($h['matched']))) : '');
+            $out .= sprintf('<li><a href="%s" class="sf-card sf-hit" data-ev="movie_card_click" data-pos="find" data-label="find-%s"><span class="sf-hit__p">%s</span><span class="sf-hit__b"><span class="sf-conf sf-conf--%s">%s</span><span class="sf-hit__t">%s <span class="sf-muted">(%d)</span></span>%s%s</span></a></li>',
                 esc_url($m['url'] . ($h['scene'] ? '#' . $h['scene']['slug'] : '')), esc_attr($h['confidence']), sf_poster($m), esc_attr($h['confidence']), esc_html($labels[$h['confidence']]), esc_html($m['title']), $m['year'],
-                $h['scene'] ? '<span class="sf-hit__s">Closest scene: ' . esc_html($h['scene']['title']) . '</span>' : '<span class="sf-hit__s sf-muted sf-clamp">' . esc_html($m['synopsis']) . '</span>');
+                $h['scene'] ? '<span class="sf-hit__s">Closest scene: ' . esc_html($h['scene']['title']) . '</span>' : '<span class="sf-hit__s sf-muted sf-clamp">' . esc_html($m['synopsis']) . '</span>',
+                $why ? '<span class="sf-hit__w sf-muted">' . esc_html($why) . '</span>' : '');
         }
         $out .= '</ul>';
     }
     $out .= '<p class="sf-small"><a href="' . esc_url($action) . '">Start a new search</a></p></section>';
-    $out .= '<span hidden data-sf-search="' . ($hits ? 'hit' : 'miss') . '" data-n="' . count($hits) . '"></span>';
+    $out .= '<span hidden data-sf-search="' . ($hits ? 'hit' : 'miss') . '" data-n="' . count($hits) . '" data-q="' . esc_attr(mb_strtolower(mb_substr($q, 0, 80))) . '"></span>';
     return $out . '</div>';
 }
 
@@ -258,7 +281,10 @@ function sf_share_button($m) {
 function sf_movie_header($m) {
     if (!$m) return '';
     $facts = array_filter([(string) $m['year'], $m['runtime'] ? floor($m['runtime'] / 60) . 'h ' . ($m['runtime'] % 60) . 'm' : '', implode(', ', array_slice($m['genre_names'], 0, 3))]);
-    $out = '<div class="sf-mhero" style="--sf-hue:' . sf_hue($m['slug']) . '"><header class="sf-mhead"><div class="sf-mhead__p">' . sf_poster($m, true) . '</div><div class="sf-mhead__b">';
+    $bd = sf_backdrop($m);
+    $rec = ['t' => $m['title'], 'y' => $m['year'], 'u' => $m['url'], 'p' => $m['poster'], 'a' => $m['poster'] ? '' : sf_genre_art($m)];
+    $out = '<div class="sf-mhero sf-mhero--' . esc_attr($bd['kind']) . '" style="--sf-hue:' . sf_hue($m['slug']) . '" data-sf-movie="' . esc_attr(wp_json_encode($rec)) . '">'
+        . '<img class="sf-mhero__bg" src="' . esc_url($bd['url']) . '" alt="" aria-hidden="true" decoding="async"><header class="sf-mhead"><div class="sf-mhead__p">' . sf_poster($m, true) . '</div><div class="sf-mhead__b">';
     // Revealed by sf.js only for visits that carry a Facebook utm_source. The title below is always visible to everyone.
     if (sf_mon('fb')) $out .= '<p class="sf-fb" data-sf-fb hidden><strong>Looking for the movie from that Facebook clip?</strong> <span>This is it.</span></p>';
     $out .= '<p class="sf-eyebrow" data-sf-social hidden>Found the movie you were looking for</p>';
@@ -289,6 +315,7 @@ function sf_scenes($m, $a = []) {
         $inner = ($s['characters'] ? '<p class="sf-muted sf-small">In the scene: ' . esc_html($s['characters']) . '</p>' : '')
             . (!empty($s['spoilers']) ? '<details class="sf-spoiler"><summary class="sf-chip sf-chip--warn">Spoiler warning — tap to read</summary>' . $body . '</details>' : $body);
         // The first scenes are open; the rest are collapsed so the page stays short on a phone.
+        $inner .= '<p class="sf-scene__a"><a href="#watch" class="sf-chip sf-chip--go" data-ev="where_to_watch_click" data-label="scene" data-pos="scene">Where to watch ' . esc_html($m['title']) . ' ↓</a></p>';
         $out .= $i < (int) $a['open']
             ? '<div class="sf-card sf-pad" data-scene id="' . esc_attr($s['slug']) . '"><h3 class="sf-h3">' . esc_html($s['title']) . '</h3>' . $inner . '</div>'
             : '<details class="sf-card sf-pad" data-scene id="' . esc_attr($s['slug']) . '"><summary><h3 class="sf-h3">' . esc_html($s['title']) . '</h3></summary>' . $inner . '</details>';
@@ -360,9 +387,35 @@ function sf_night_for($m) {
  * The default movie page, top to bottom. The theme uses this unless an Elementor layout replaces it.
  * Order follows the visit: name the film, where to watch, the scene, what to watch next, then optional shopping.
  */
+/**
+ * Common questions about a movie, answered only from facts already on the page (cast, director, runtime, rating, our scene notes).
+ * Plain HTML on purpose: no FAQPage structured data, and no availability claim that has not been checked.
+ */
+function sf_movie_faq($m) {
+    if (!$m) return '';
+    $t = $m['title']; $qa = [];
+    foreach (array_slice((array) $m['scenes'], 0, 2) as $s)
+        $qa[] = ['What movie is the “' . $s['title'] . '” scene from?', 'It is from ' . $t . ' (' . $m['year'] . '). ' . wp_trim_words($s['what'], 32, '…'), '#' . $s['slug'], 'Read the full scene'];
+    if ($m['cast']) $qa[] = ["Who is in $t?", 'The cast includes ' . implode(', ', array_slice(wp_list_pluck($m['cast'], 'name'), 0, 6)) . '.'];
+    if ($m['director']) $qa[] = ["Who directed $t?", "$t was directed by {$m['director']}."];
+    if ($m['runtime']) $qa[] = ["How long is $t?", 'The running time is ' . floor($m['runtime'] / 60) . ' h ' . ($m['runtime'] % 60) . ' min (' . $m['runtime'] . ' minutes).'];
+    if ($m['rating']) $qa[] = ["What is $t rated?", "It carries an MPA rating of {$m['rating']} in the United States."];
+    $qa[] = ["Where can I watch $t?", 'Streaming catalogues change often and differ by country, so we only name a service after checking it. The “Where to watch” section on this page shows what has been checked and when, and gives search links so you can confirm on the service itself before paying.', '#watch', 'Go to Where to watch'];
+    if (count($qa) < 3) return '';
+    $out = '<section class="sf-sec" aria-labelledby="faq-h"><h2 id="faq-h" class="sf-h2">Quick answers about ' . esc_html($t) . '</h2><div class="sf-faq">';
+    foreach ($qa as $x) $out .= '<details class="sf-card sf-pad-s"><summary><h3 class="sf-h3">' . esc_html($x[0]) . '</h3></summary><p>' . esc_html($x[1]) . (isset($x[2]) ? ' <a href="' . esc_attr($x[2]) . '">' . esc_html($x[3]) . '</a>' : '') . '</p></details>';
+    return $out . '</div></section>';
+}
+
+/** "Recently viewed" rail. Filled by sf.js from this browser's own storage; nothing is sent to the server. Hidden when empty. */
+function sf_recent() {
+    static $done = false; if ($done) return ''; $done = true;
+    return '<section class="sf-sec" data-sf-recent hidden aria-labelledby="recent-h"><h2 id="recent-h" class="sf-h2">Recently viewed</h2><ul class="sf-rail"></ul></section>';
+}
+
 function sf_movie_page($m) {
-    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_ad_slot(1) . sf_movie_similar($m) . sf_newsletter() . sf_movie_about($m)
-        . sf_movie_products($m) . (sf_night_for($m) ? sf_movie_night() : '') . sf_prime_module() . sf_ad_slot(2) . sf_explore($m) . sf_save_cta($m);
+    return sf_movie_header($m) . sf_where_to_watch($m) . sf_scenes($m) . sf_ad_slot(1) . sf_movie_similar($m) . sf_newsletter() . sf_movie_about($m) . sf_movie_faq($m)
+        . sf_movie_products($m) . (sf_night_for($m) ? sf_movie_night() : '') . sf_prime_module() . sf_ad_slot(2) . sf_explore($m) . sf_recent() . sf_save_cta($m);
 }
 
 /**
@@ -406,8 +459,12 @@ function sf_featured_scenes($a = []) {
         if (!$m['featured'] || !$m['scenes']) continue;
         if ($n++ >= (int) $a['count']) break;
         $s = $m['scenes'][0]; $h = sf_hue($m['slug']);
+        $img = empty($s['image']) && !empty($m['poster']) ? $m['poster'] : sf_scene_image($m, $s); $smf = 'assets/posters-sm/' . $m['slug'] . '.webp';
+        $set = strpos($img, '/assets/posters/') !== false && is_readable(SF_DIR . $smf) ? ' srcset="' . esc_url(SF_URL . $smf) . ' 300w, ' . esc_url($img) . ' 600w" sizes="(max-width: 900px) 70vw, 352px"' : '';
+        // Image card: the movie's backdrop (or the scene's own picture) under a dark gradient, with one line of what happens.
         $out .= $row
-            ? sprintf('<li><a href="%s" class="sf-scard" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%)" data-ev="internal_cta" data-label="home-scene"><span class="sf-scard__k">The scene</span><span class="sf-scard__t">%s</span><span class="sf-scard__m">%s (%d)</span></a></li>', esc_url($m['url'] . '#' . $s['slug']), $h, ($h + 40) % 360, esc_html($s['title']), esc_html($m['title']), $m['year'])
+            ? sprintf('<li><a href="%s" class="sf-scard sf-scard--img" style="--sf-a:hsl(%d 46%% 30%%);--sf-b:hsl(%d 50%% 10%%)" data-ev="internal_cta" data-label="home-scene"><img class="sf-scard__i" src="%s"%s alt="" loading="lazy" decoding="async"><span class="sf-scard__k">The scene</span><span class="sf-scard__t">%s</span><span class="sf-scard__d">%s</span><span class="sf-scard__m">%s (%d) · Read the scene →</span></a></li>',
+                esc_url($m['url'] . '#' . $s['slug']), $h, ($h + 40) % 360, esc_url($img), $set, esc_html($s['title']), esc_html(wp_trim_words($s['what'], 16, '…')), esc_html($m['title']), $m['year'])
             : '<li><a href="' . esc_url($m['url'] . '#' . $s['slug']) . '" class="sf-card sf-pad-s sf-linkcard" data-ev="internal_cta" data-label="home-scene"><span class="sf-linkcard__t">' . esc_html($s['title']) . '</span><span class="sf-muted sf-small">' . esc_html($m['title']) . ' (' . (int) $m['year'] . ')</span></a></li>';
     }
     if (!$out) return '';
@@ -512,6 +569,7 @@ add_action('init', function () {
         $a = shortcode_atts(['slugs' => ''], $a);
         return sf_movie_rows(array_map(function ($s) { return ['movie' => trim($s)]; }, explode(',', $a['slugs'])));
     });
+    add_shortcode('sf_recent', 'sf_recent');
     add_shortcode('sf_count', function ($a) { $a = shortcode_atts(['of' => 'movies'], $a); $c = sf_counts(); return (string) (int) ($c[$a['of']] ?? 0); });
     add_shortcode('sf_movie_header', $movie(function ($m) { return sf_movie_header($m); }));
     add_shortcode('sf_where_to_watch', $movie('sf_where_to_watch'));
@@ -520,3 +578,6 @@ add_action('init', function () {
     add_shortcode('sf_similar', $movie('sf_movie_similar'));
     add_shortcode('sf_save_cta', $movie(function ($m) { return sf_save_cta($m); }));
 });
+
+// Home page: the visitor's own "Recently viewed" row under the page content (hidden until there is something to show).
+add_filter('the_content', function ($c) { return is_front_page() && in_the_loop() && is_main_query() ? $c . sf_recent() : $c; }, 20);

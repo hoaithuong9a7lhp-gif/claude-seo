@@ -37,7 +37,7 @@ function sf_catalogue() {
     set_transient('sf_catalogue_' . SF_VERSION, $mem, DAY_IN_SECONDS);
     return $mem;
 }
-function sf_flush_catalogue() { delete_transient('sf_catalogue_' . SF_VERSION); }
+function sf_flush_catalogue() { delete_transient('sf_catalogue_' . SF_VERSION); delete_transient('sf_vocab_' . SF_VERSION); }
 add_action('save_post_sf_movie', 'sf_flush_catalogue', 99);
 add_action('deleted_post', 'sf_flush_catalogue');
 add_action('set_object_terms', 'sf_flush_catalogue');
@@ -180,10 +180,11 @@ function sf_movie_total() { $c = wp_count_posts('sf_movie'); return (int) ($c->p
 /** Title search across every movie, most notable first. Used to extend the scene finder to the bulk catalogue. */
 function sf_title_search($q, $limit = 8, $exclude = []) {
     if (mb_strlen($q) < 3) return [];
+    if (sf_idx_ready()) return array_values(array_filter(array_map('sf_movie', sf_idx_search($q, $limit, $exclude)['ids'])));
     $ids = get_posts(['post_type' => 'sf_movie', 'post_status' => 'publish', 's' => $q, 'search_columns' => ['post_title'], 'numberposts' => $limit, 'fields' => 'ids',
         'post__not_in' => $exclude, 'no_found_rows' => true, 'orderby' => 'relevance', 'suppress_filters' => false]);
     return array_values(array_filter(array_map('sf_movie', $ids)));
 }
 
 /** True when a movie page is an unreviewed bulk fact page that should stay out of search engines. */
-function sf_is_thin($m) { return $m && !empty($m['bulk']) && !get_option('sf_index_bulk', 0); }
+function sf_is_thin($m) { return $m && !empty($m['bulk']) && !get_option('sf_index_bulk', 0) && !get_post_meta($m['id'], '_sf_reviewed', true); }

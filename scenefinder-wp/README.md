@@ -270,3 +270,8 @@ Một trang công khai `/trending/` (shortcode `[sf_trending]`) liệt kê phim 
 ## 1.7.1 — Bìa theo thể loại cho mọi phim chưa có ảnh
 
 Phim chưa có bìa riêng (toàn bộ kho bulk) giờ hiện một trong 16 hình minh hoạ vector theo thể loại (`assets/genres/*.webp`, tổng 254 KB): horror, scifi, western, war, musical, family, fantasy, documentary, crime, romance, action, thriller, adventure, comedy, drama, default. Tên phim và năm vẫn in đè lên, mỗi phim một lớp màu riêng. Hình gốc SVG nằm trong `brand/svg/genres/`. Đây là hình minh hoạ gốc, không phải poster thật của phim: poster thật có bản quyền và site chưa có giấy phép dùng. Gắn Featured image cho một phim thì bìa riêng đó thay hình thể loại.
+
+## 1.8.0 — Nâng cấp giao diện, tìm kiếm, cổng duyệt index, bảng Content health
+
+Chi tiết: `CHANGELOG.md`. Báo cáo: `SEO-AUDIT.md`, `PERFORMANCE-REPORT.md`, `CONTENT-AUDIT.md`, `TEST-REPORT.md`. Ảnh chụp trước/sau: `screenshots/1.8.0/`.
+Cách nâng cấp không mất dữ liệu: mục cuối của `SETUP.md`.

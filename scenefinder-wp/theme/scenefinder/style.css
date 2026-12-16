@@ -1,7 +1,7 @@
 /*
 Theme Name: SceneFinder
 Description: Fast, mobile-first movie guide theme. Works with Elementor (drag and drop) and the block editor. Needs the SceneFinder Core plugin for movie data and widgets.
-Version: 1.1.0
+Version: 1.2.0
 Requires at least: 6.4
 Requires PHP: 7.4
 Author: SceneFinder
@@ -20,7 +20,7 @@ img { max-width: 100%; height: auto; }
 .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sft-skip:focus { position: absolute; left: .5rem; top: .5rem; z-index: 50; width: auto; height: auto; clip-path: none; padding: .5rem .75rem; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
 
-.sft-wrap { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1rem; }
+.sft-wrap { width: 100%; max-width: 80rem; margin: 0 auto; padding: 0 1rem; }
 @media (min-width: 640px) { .sft-wrap { padding: 0 1.5rem; } }
 .sft-narrow { max-width: 48rem; }
 .sft-main { flex: 1; }
@@ -82,7 +82,7 @@ img { max-width: 100%; height: auto; }
 .sft-content .sf-rows { margin-top: 1rem; }
 
 /* Elementor: keep the theme's width, rhythm and type inside the builder */
-body .e-con { --container-max-width: 61rem; }
+body .e-con { --container-max-width: 77rem; }
 .elementor .e-con.e-parent { padding: 1.5rem 1rem 0; --widgets-spacing: .75rem; --widgets-spacing-row: .75rem; gap: .75rem; }
 @media (min-width: 640px) { .elementor .e-con.e-parent { padding-left: 1.5rem; padding-right: 1.5rem; padding-top: 2.5rem; } }
 .elementor-widget-heading h1.elementor-heading-title { font-size: clamp(2.25rem, 7vw, 3.75rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; color: var(--text); max-width: 42rem; }

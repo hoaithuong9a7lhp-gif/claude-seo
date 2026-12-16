@@ -68,6 +68,8 @@
   if (cfg.pageviews) first.push(payload('pageview', { scene: sceneEl && sceneEl.hasAttribute('data-scene') ? hash : '' }));
   var sr = d.querySelector('[data-sf-search]');
   if (sr) first.push(payload('search', { label: sr.dataset.sfSearch }));
+  // A search with no result is kept as text + count only (no visitor attached), so editors can see what is missing.
+  if (sr && sr.dataset.sfSearch === 'miss' && sr.dataset.q) first.push(payload('search_miss', { label: sr.dataset.q }));
   if (first.length) post({ batch: first });
   d.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-ev]');
@@ -177,7 +179,80 @@
     var r = b.parentNode.querySelector('.sf-rail'); if (r) r.scrollBy({ left: Number(b.dataset.dir) * r.clientWidth * 0.85, behavior: 'smooth' });
   });
 
-  // --- open a collapsed scene when it is the link target ---
-  function openHash() { var id = safe(function () { return decodeURIComponent(location.hash.slice(1)); }); if (!id) return; var e = d.getElementById(id); if (e && e.tagName === 'DETAILS') { e.open = true; e.scrollIntoView(); } }
+  // --- a link to one scene (e.g. from a Facebook post): open it, mark it and stop below the sticky header ---
+  var mv = safe(function () { return JSON.parse(d.querySelector('[data-sf-movie]').dataset.sfMovie); });
+  function openHash() {
+    var id = safe(function () { return decodeURIComponent(location.hash.slice(1)); }); if (!id) return;
+    var e = d.getElementById(id); if (!e) return;
+    if (e.tagName === 'DETAILS') e.open = true;
+    if (!e.hasAttribute('data-scene')) return;
+    [].forEach.call(d.querySelectorAll('[data-scene].is-target'), function (x) { x.classList.remove('is-target'); });
+    e.classList.add('is-target');
+    if (mv && !e.querySelector('.sf-scene__from')) {
+      var p = d.createElement('p'); p.className = 'sf-eyebrow sf-scene__from'; p.textContent = 'The scene you were looking for · ' + mv.t + ' (' + mv.y + ')';
+      (e.tagName === 'DETAILS' ? e.querySelector('summary') : e).insertAdjacentElement(e.tagName === 'DETAILS' ? 'afterend' : 'afterbegin', p);
+    }
+    e.scrollIntoView({ block: 'start' });
+  }
   addEventListener('hashchange', openHash); openHash();
+  // Images above the scene finish loading after the first jump; settle on the scene once more.
+  addEventListener('load', function () { var t = d.querySelector('[data-scene].is-target'); if (t && scrollY > 0) t.scrollIntoView({ block: 'start' }); });
+
+  // --- recently viewed: kept in this browser only ---
+  function esc(t) { var x = d.createElement('span'); x.textContent = t == null ? '' : String(t); return x.innerHTML; }
+  var recent = safe(function () { return JSON.parse(ls.getItem('sf_recent')); }) || [];
+  if (!Array.isArray(recent)) recent = [];
+  var box = d.querySelector('[data-sf-recent]');
+  if (box) {
+    var own = location.origin + '/', items = recent.filter(function (r) { return r && typeof r.u === 'string' && r.u.indexOf(own) === 0 && (!mv || r.u !== mv.u); }).slice(0, 10);
+    if (items.length) {
+      box.querySelector('ul').innerHTML = items.map(function (r) {
+        var img = r.p && r.p.indexOf(own) === 0 ? '<img class="sf-poster" src="' + esc(r.p) + '" alt="" width="300" height="450" loading="lazy" decoding="async">'
+          : '<div class="sf-poster sf-poster--ph"' + (/^[a-z]+$/.test(r.a || '') && cfg.art ? ' style="--sf-art:url(' + cfg.art + r.a + '.webp)"' : '') + '><span class="sf-poster__y">' + esc(r.y) + '</span><span class="sf-poster__t">' + esc(r.t) + '</span></div>';
+        return '<li><article class="sf-mcard">' + img + '<a class="sf-mcard__l" href="' + esc(r.u) + '" data-ev="movie_card_click" data-label="recent" data-pos="recent"><span class="sf-mcard__t">' + esc(r.t) + '</span></a><span class="sf-mcard__m">' + esc(r.y) + '</span></article></li>';
+      }).join('');
+      box.hidden = false;
+    }
+  }
+  if (mv && mv.u) {
+    recent = [mv].concat(recent.filter(function (r) { return r && r.u !== mv.u; })).slice(0, 12);
+    safe(function () { ls.setItem('sf_recent', JSON.stringify(recent)); });
+  }
+
+  // --- search suggestions while typing (titles, actors, scenes; small JSON answers from the site's own index) ---
+  if (cfg.suggest) [].forEach.call(d.querySelectorAll('.sf-search input[name=q]'), function (inp, n) {
+    var form = inp.form, list = d.createElement('ul'), timer, seq = 0, cur = -1, cache = {};
+    list.className = 'sf-suggest'; list.id = 'sf-sg-' + n; list.setAttribute('role', 'listbox'); list.hidden = true;
+    form.classList.add('sf-search--sg'); form.appendChild(list);
+    inp.setAttribute('autocomplete', 'off'); inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', list.id); inp.setAttribute('aria-expanded', 'false');
+    function close() { list.hidden = true; cur = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+    function show(items) {
+      if (!items.length || d.activeElement !== inp) return close();
+      list.innerHTML = items.map(function (it, i) {
+        return '<li role="option" id="' + list.id + '-' + i + '"><a href="' + esc(it.u) + '" tabindex="-1" data-ev="search_suggest_click" data-label="' + (it.s ? 'scene' : 'title') + '"><span class="sf-suggest__t">' + esc(it.t) + ' <span class="sf-muted">(' + esc(it.y) + ')</span></span>' + (it.s ? '<span class="sf-suggest__s">Scene: ' + esc(it.s) + '</span>' : '') + '</a></li>';
+      }).join('');
+      list.hidden = false; cur = -1; inp.setAttribute('aria-expanded', 'true');
+    }
+    inp.addEventListener('input', function () {
+      var q = inp.value.trim(); clearTimeout(timer);
+      if (q.length < 2) return close();
+      if (cache[q]) return show(cache[q]);
+      timer = setTimeout(function () {
+        var my = ++seq;
+        fetch(cfg.suggest + (cfg.suggest.indexOf('?') < 0 ? '?' : '&') + 'q=' + encodeURIComponent(q), { credentials: 'omit' }).then(function (r) { return r.json(); })
+          .then(function (j) { cache[q] = (j && j.items) || []; if (my === seq) show(cache[q]); }).catch(function () {});
+      }, 220);
+    });
+    inp.addEventListener('keydown', function (e) {
+      var opts = list.querySelectorAll('li');
+      if (e.key === 'Escape') return close();
+      if (list.hidden || !opts.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + opts.length + 1) % (opts.length + 1);
+        [].forEach.call(opts, function (o, i) { o.classList.toggle('is-on', i === cur); });
+        if (cur < opts.length && cur >= 0) inp.setAttribute('aria-activedescendant', opts[cur].id); else inp.removeAttribute('aria-activedescendant');
+      } else if (e.key === 'Enter' && cur >= 0 && cur < opts.length) { e.preventDefault(); opts[cur].querySelector('a').click(); }
+    });
+    d.addEventListener('click', function (e) { if (!form.contains(e.target)) close(); });
+  });
 })();
