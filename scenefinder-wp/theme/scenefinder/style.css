@@ -1,7 +1,7 @@
 /*
 Theme Name: SceneFinder
 Description: Fast, mobile-first movie guide theme. Works with Elementor (drag and drop) and the block editor. Needs the SceneFinder Core plugin for movie data and widgets.
-Version: 1.0.0
+Version: 1.1.0
 Requires at least: 6.4
 Requires PHP: 7.4
 Author: SceneFinder
@@ -32,6 +32,9 @@ img { max-width: 100%; height: auto; }
 .sft-header__in { display: flex; height: 3.5rem; align-items: center; justify-content: space-between; gap: .75rem; }
 .sft-logo { display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; font-weight: 900; letter-spacing: -.03em; color: var(--text); text-decoration: none; }
 .sft-logo img { max-height: 2rem; width: auto; }
+.sft-logo__l { display: none; }
+:root[data-theme='light'] .sft-logo__d { display: none; } :root[data-theme='light'] .sft-logo__l { display: block; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .sft-logo__d { display: none; } :root:not([data-theme='dark']) .sft-logo__l { display: block; } }
 .sft-nav { display: flex; align-items: center; gap: .25rem; font-size: .875rem; }
 .sft-nav ul { display: none; list-style: none; margin: 0; padding: 0; gap: .25rem; }
 @media (min-width: 720px) { .sft-nav ul { display: flex; } }

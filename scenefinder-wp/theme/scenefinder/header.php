@@ -13,8 +13,13 @@
   <div class="sft-wrap sft-header__in">
     <a href="<?php echo esc_url(home_url('/')); ?>" class="sft-logo" aria-label="<?php echo esc_attr(get_bloginfo('name')); ?> home">
       <?php if (has_custom_logo()) : echo wp_get_attachment_image(get_theme_mod('custom_logo'), 'medium', false, ['alt' => get_bloginfo('name')]); else : ?>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="var(--accent)"/><path d="M10 9.2v5.6l5-2.8z" fill="var(--accent-ink)"/></svg>
-        <?php bloginfo('name'); ?>
+        <?php if (strcasecmp(trim(get_bloginfo('name')), 'SceneFinder') === 0) : $sft = get_template_directory_uri() . '/assets/'; ?>
+          <img class="sft-logo__d" src="<?php echo esc_url($sft . 'logo-dark.svg'); ?>" alt="SceneFinder" width="147" height="32">
+          <img class="sft-logo__l" src="<?php echo esc_url($sft . 'logo-light.svg'); ?>" alt="SceneFinder" width="147" height="32">
+        <?php else : // another site name: brand icon plus the name as text ?>
+          <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/icon.svg'); ?>" alt="" width="26" height="26" style="border-radius:6px">
+          <?php bloginfo('name'); ?>
+        <?php endif; ?>
       <?php endif; ?>
     </a>
     <nav aria-label="Primary" class="sft-nav">

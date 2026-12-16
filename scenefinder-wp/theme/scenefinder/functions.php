@@ -57,3 +57,11 @@ function sft_is_elementor($id = 0) {
 function sft_missing_plugin() {
     echo '<div class="sft-wrap sft-pt"><p>Activate the <strong>SceneFinder Core</strong> plugin to show movie pages.</p></div>';
 }
+
+// Bundled favicon, used until a Site Icon is chosen under Appearance > Customize > Site Identity.
+add_action('wp_head', 'sft_default_icon'); add_action('admin_head', 'sft_default_icon'); add_action('login_head', 'sft_default_icon');
+function sft_default_icon() {
+    if (has_site_icon()) return;
+    $a = esc_url(get_template_directory_uri() . '/assets/');
+    echo '<link rel="icon" href="' . $a . 'icon.svg" type="image/svg+xml"><link rel="icon" href="' . $a . 'favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="' . $a . 'favicon-180.png">' . "\n";
+}
