@@ -261,3 +261,11 @@ details.sf-card > summary h3 { display: inline; }
 .sf-news__f input { flex: 1 1 14rem; min-height: 2.75rem; padding: 0 .9rem; border-radius: .5rem; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.35); color: inherit; font: inherit; }
 .sf-news .sf-note { grid-column: 1 / -1; margin: 0; }
 @media (min-width: 800px) { .sf-news { grid-template-columns: 1fr 1fr; } }
+
+/* Trending list */
+ol.sf-trend { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .5rem; }
+.sf-trend__i { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .25rem .75rem; margin: 0; }
+.sf-trend__r { font-size: 1.25rem; font-weight: 700; text-align: center; color: var(--muted); }
+.sf-trend__m { font-size: .75rem; color: var(--muted); margin-left: .25rem; white-space: nowrap; }
+.sf-trend__m--up, .sf-trend__m--new { color: var(--ok); font-weight: 600; }
+@media (max-width: 560px) { .sf-trend__i { grid-template-columns: 2rem minmax(0, 1fr); } .sf-trend__i > .sf-chip, .sf-trend__i > .sf-trend__x { grid-column: 2; justify-self: start; } }

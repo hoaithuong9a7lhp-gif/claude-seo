@@ -85,6 +85,7 @@ function sf_health_checks() {
     $add('Search', get_option('sf_index_bulk', 0) ? 'warn' : 'ok', 'Basic movie pages are kept out of Google', get_option('sf_index_bulk', 0) ? 'Thousands of thin pages are open to indexing; this can drag the whole site down.' : '', $adm('scenefinder'));
     $add('Search', 'info', 'Sitemap to submit in Search Console', home_url('/wp-sitemap.xml'));
     if ($m['sessions'] >= 200) $add('Search', $m['src']['search'] ? 'ok' : 'warn', 'Visits from search engines, 30 days: ' . number_format($m['src']['search']), $m['src']['search'] ? '' : 'None yet. Check Search Console for indexing problems.');
+    if (sf_trends_cfg('on')) { $td = sf_trends_data(); $stale = !$td['day'] || strtotime($td['day']) < time() - 4 * DAY_IN_SECONDS; $add('Search', $stale ? 'warn' : 'ok', 'Trending page is fresh' . ($td['day'] ? ' (' . $td['day'] . ')' : ''), $stale ? ($td['error'] ?: 'No new list for several days. Check that WP-Cron runs on this host.') : '', $adm('scenefinder-trends')); }
     foreach (sf_security_checks() as $s) $c[] = $s;
     return $c;
 }

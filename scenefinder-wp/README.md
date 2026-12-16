@@ -254,3 +254,15 @@ Rà toàn bộ plugin và theme (mọi chỗ đọc dữ liệu từ trình duy�
 Sites › This site có thêm nhóm **Security**: tài khoản tên `admin`, quá nhiều administrator, bản cập nhật đang chờ, WP_DEBUG hiển thị lỗi, cho đăng ký tự do, bộ đếm chạm giới hạn.
 
 Không có trong plugin, phải tự làm trên hosting: mật khẩu mạnh + xác thực 2 bước cho administrator, giới hạn số lần đăng nhập sai (Cloudflare hoặc plugin chuyên dụng), cập nhật WordPress/plugin, sao lưu hằng ngày ra ngoài máy chủ, giới hạn tần suất cho `/wp-json/sf/v1/event` ở CDN.
+
+## 1.7.0 — Trang Trending tự cập nhật (menu SceneFinder › Trending)
+
+Một trang công khai `/trending/` (shortcode `[sf_trending]`) liệt kê phim và series được tra cứu nhiều nhất hôm qua trên toàn thế giới, viết bằng tiếng Anh, tự làm mới.
+
+- **Nguồn:** Wikimedia Pageviews API (bài được xem nhiều nhất trên Wikipedia tiếng Anh trong ngày; số liệu công khai). Nguồn ra một danh sách mỗi ngày, vài giờ sau 0h UTC; site kiểm tra mỗi giờ. Không có nguồn nào miễn phí, được phép dùng thương mại mà cập nhật từng phút.
+- **Lọc:** chỉ giữ tiêu đề Wikipedia mô tả là film hoặc series (người, mùa phim, nhạc phim, danh sách bị loại). Chủ đề nhạy cảm bị loại theo danh sách từ có sẵn (murder, war crime, porn, documentary, election…), thêm từ riêng và ẩn từng tiêu đề trong trang quản trị. Phim hạng NC-17/X bị loại.
+- **Nội dung:** mỗi dòng là số đo thật (thứ hạng, lượt xem, lên/xuống so với hôm trước, số ngày liên tiếp) và dữ kiện trong kho phim. Không có câu nào do máy viết, không đoán lý do phim đang hot.
+- **Liên kết:** phim đã có trong kho → link về trang phim của site; chưa có → link tìm trên Prime Video (có nhãn paid link khi đã có tracking ID); phim chưa phát hành → không có link.
+- **Từ khoá:** trang quản trị liệt kê các tiêu đề đang hot mà site chưa có trang ("No page yet") để ưu tiên viết.
+- Khi nguồn trả "too many requests", phần đã lấy được giữ lại và phần còn lại tự lấy tiếp sau 2 phút. Lỗi nguồn không làm trống trang: trang giữ danh sách tốt gần nhất.
+- Cần WP-Cron chạy trên hosting. Plugin cache trang phải xoá cache `/trending/` mỗi ngày thì khách mới thấy danh sách mới.

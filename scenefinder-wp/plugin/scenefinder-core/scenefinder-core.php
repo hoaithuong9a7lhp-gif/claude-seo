@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SceneFinder Core
  * Description: Movie guide data (movies, scenes, collections, guides), scene finder, compliant where-to-watch / Amazon links, and drag-and-drop Elementor widgets.
- * Version: 1.6.1
+ * Version: 1.7.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: SceneFinder
@@ -11,13 +11,13 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('SF_VERSION', '1.6.1');
+define('SF_VERSION', '1.7.0');
 define('SF_DIR', plugin_dir_path(__FILE__));
 define('SF_URL', plugin_dir_url(__FILE__));
 define('SF_DISCLOSURE', 'As an Amazon Associate I earn from qualifying purchases.');
 define('SF_FRESH_DAYS', 30);
 
-foreach (['security', 'cpt', 'data', 'finder', 'affiliate', 'partners', 'commerce', 'render', 'seo', 'events', 'monetize', 'growth', 'fleet', 'importer', 'settings'] as $f) require SF_DIR . "includes/$f.php";
+foreach (['security', 'cpt', 'data', 'finder', 'affiliate', 'partners', 'commerce', 'render', 'seo', 'events', 'monetize', 'growth', 'fleet', 'trends', 'importer', 'settings'] as $f) require SF_DIR . "includes/$f.php";
 
 register_activation_hook(__FILE__, function () {
     sf_register_types();
